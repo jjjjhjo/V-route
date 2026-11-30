@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CURATED_ROUTES } from './curatedRoutes.ts';
+import { getPlace } from './masterData.ts';
+import type { LanguageCode } from '../types/kroute.ts';
+
+const ALL_LANGS: LanguageCode[] = ['ko', 'en', 'ja', 'es', 'zh', 'ru'];
+
+test('CURATED_ROUTES defines 16 complete multi-language courses with valid PLACES ids', () => {
+  assert.equal(CURATED_ROUTES.length, 16);
+
+  const ids = new Set<string>();
+  for (const route of CURATED_ROUTES) {
+    assert.ok(!ids.has(route.id), `Duplicate curated route id: ${route.id}`);
+    ids.add(route.id);
+    assert.ok(route.days.length >= 1, `${route.id} must have at least 1 day`);
+
+    for (const lang of ALL_LANGS) {
+      assert.ok(route.regionLabel[lang].trim().length > 0, `${route.id} missing regionLabel.${lang}`);
+      assert.ok(route.durationLabel[lang].trim().length > 0, `${route.id} missing durationLabel.${lang}`);
+      assert.ok(route.title[lang].trim().length > 0, `${route.id} missing title.${lang}`);
+      assert.ok(route.subtitle[lang].trim().length > 0, `${route.id} missing subtitle.${lang}`);
+    }
+
+    for (const day of route.days) {
+      assert.ok(day.placeIds.length >= 2, `${route.id} day must have >= 2 stops`);
+      for (const placeId of day.placeIds) {
+        const place = getPlace(placeId);
+        assert.ok(place, `${route.id} references unknown placeId "${placeId}"`);
+      }
+    }
+  }
+});

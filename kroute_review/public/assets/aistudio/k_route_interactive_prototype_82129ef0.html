@@ -1,0 +1,3143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>K-ROUTE — Your Korea, Your Route.</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & GLOBAL RESET (ZERO UI BREAKAGE ARCHITECTURE)
+       ========================================================================= */
+    :root {
+      --bg-backdrop: #DCE5F0;
+      --bg-canvas: #F4F7FB;
+      --surface-white: #FFFFFF;
+      --royal-blue: #2563EB;
+      --royal-blue-hover: #1D4ED8;
+      --sky-tint: #EFF6FF;
+      --sky-border: #DBEAFE;
+      --slate-primary: #0F172A;
+      --slate-secondary: #475569;
+      --slate-muted: #94A3B8;
+      --line-stroke: #334155;
+      --ease-spring: cubic-bezier(0.2, 0.78, 0.22, 1);
+      --motion-press: 180ms;
+      --motion-ui: 280ms;
+      --motion-view: 380ms;
+      --glass-blur: 22px;
+      --glass-saturation: 165%;
+      --glass-fill: radial-gradient(135% 150% at 0% 0%, rgba(255,255,255,.92) 0%, rgba(255,255,255,.46) 42%, transparent 76%), linear-gradient(145deg, rgba(255,255,255,.72) 0%, rgba(248,251,255,.48) 48%, rgba(220,233,250,.38) 100%);
+      --glass-fill-strong: radial-gradient(130% 150% at 0% 0%, rgba(255,255,255,.98) 0%, rgba(255,255,255,.64) 38%, transparent 76%), linear-gradient(145deg, rgba(255,255,255,.82) 0%, rgba(249,252,255,.62) 52%, rgba(228,239,253,.5) 100%);
+      --glass-fill-active: radial-gradient(130% 145% at 0% 0%, rgba(255,255,255,.96) 0%, rgba(255,255,255,.55) 44%, transparent 76%), linear-gradient(145deg, rgba(255,255,255,.84), rgba(219,234,254,.62));
+      --glass-edge: rgba(255,255,255,.76);
+      --glass-depth: 0 14px 34px rgba(42,58,82,.085), 0 3px 9px rgba(42,58,82,.045), inset 0 1.5px 0 rgba(255,255,255,.96), inset 1px 0 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.3);
+      --glass-depth-soft: 0 8px 22px rgba(42,58,82,.065), inset 0 1.5px 0 rgba(255,255,255,.94), inset 1px 0 0 rgba(255,255,255,.48), inset 0 -1px 0 rgba(255,255,255,.28);
+      --glass-sheen: linear-gradient(118deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,.12) 22%, transparent 45%, transparent 72%, rgba(255,255,255,.16) 100%);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-backdrop);
+      color: var(--slate-primary);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+      border: none;
+      outline: none;
+      background: none;
+      margin: 0;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 3px solid rgba(37,99,235,.38);
+      outline-offset: 2px;
+    }
+
+    /* Centered Mobile-First App Shell (Normal Document Flow — Never Clips) */
+    .app-shell {
+      max-width: 440px;
+      width: 100%;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(ellipse at 92% 4%, rgba(191, 219, 254, 0.78) 0%, transparent 42%),
+        radial-gradient(ellipse at 4% 32%, rgba(255, 255, 255, 0.96) 0%, transparent 38%),
+        radial-gradient(ellipse at 84% 74%, rgba(219, 234, 254, 0.58) 0%, transparent 40%),
+        linear-gradient(155deg, #F8FAFD 0%, #F1F5FB 48%, #EEF3FA 100%);
+      padding-bottom: 96px;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Hide Scrollbars on Horizontal Chip Strips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* =========================================================================
+       2. GENUINE LIQUID GLASS SURFACES
+       ========================================================================= */
+    .liquid-glass {
+      position: relative;
+      isolation: isolate;
+      background: var(--glass-fill);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      border: 1px solid var(--glass-edge);
+      box-shadow: var(--glass-depth);
+    }
+
+    .liquid-glass-pill {
+      position: relative;
+      isolation: isolate;
+      background: var(--glass-fill-strong);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      border: 1px solid var(--glass-edge);
+      box-shadow: var(--glass-depth-soft);
+      color: var(--slate-primary);
+      transition: transform var(--motion-ui) var(--ease-spring), background-color var(--motion-ui) ease, color var(--motion-ui) ease, box-shadow var(--motion-ui) ease;
+    }
+
+    .liquid-glass::before,
+    .liquid-glass-pill::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(210px circle at var(--glass-x, 50%) var(--glass-y, 0%), rgba(255,255,255,.62) 0%, rgba(219,234,254,.2) 28%, transparent 72%), var(--glass-sheen);
+      transition: background 110ms ease-out, opacity 260ms ease;
+      pointer-events: none;
+    }
+    .liquid-glass.glass-following::before,
+    .liquid-glass-pill.glass-following::before { opacity: .98; }
+    .liquid-glass.glass-releasing::before,
+    .liquid-glass-pill.glass-releasing::before { opacity: 0; }
+
+    .liquid-glass-pill:active {
+      transform: scale(0.95);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255,255,255,.9);
+    }
+
+    /* =========================================================================
+       3. STICKY LIQUID GLASS TOP BAR
+       ========================================================================= */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 12px 14px 10px;
+    }
+
+    .top-header-inner {
+      border-radius: 20px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      padding: 0;
+      flex: 1;
+      min-width: 0;
+    }
+    .brand-group > div { min-width: 0; }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--royal-blue);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--slate-primary);
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    .brand-tagline {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--slate-secondary);
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    .lang-btn {
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--slate-primary);
+      flex-shrink: 0;
+      cursor: pointer;
+      max-width: 128px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .language-picker { position: relative; flex: 0 0 auto; }
+    .language-trigger svg { flex: 0 0 auto; }
+    .language-current-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .language-menu {
+      position: absolute;
+      top: calc(100% + 9px);
+      right: 0;
+      z-index: 42;
+      display: grid;
+      gap: 4px;
+      width: min(214px, calc(100vw - 40px));
+      max-height: min(65dvh, 360px);
+      overflow-y: auto;
+      padding: 8px;
+      border-radius: 20px;
+      transform-origin: top right;
+      overscroll-behavior: contain;
+    }
+    .language-menu[hidden] { display: none !important; }
+    .language-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 11px;
+      border-radius: 13px;
+      color: var(--slate-primary);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      background: transparent;
+    }
+    .language-option:hover,
+    .language-option[aria-selected="true"] {
+      background: var(--glass-fill-active);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.92), 0 3px 10px rgba(37,99,235,.08);
+      color: var(--royal-blue);
+    }
+    .language-option-check { opacity: 0; color: var(--royal-blue); font-size: 14px; }
+    .language-option[aria-selected="true"] .language-option-check { opacity: 1; }
+    .planner-select-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--slate-secondary);
+      margin: 2px 0 6px;
+    }
+    .planner-select {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      color: var(--slate-primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .city-card-sub {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .royal-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--royal-blue);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       4. VIEW CONTAINER & SHARED GLASS MOTION
+       ========================================================================= */
+
+    .view-section {
+      display: none;
+      padding: 4px 14px 16px;
+      min-width: 0;
+    }
+
+    .view-section.is-active {
+      display: block;
+      animation: liquidViewIn var(--motion-view) var(--ease-spring) both;
+    }
+
+    .stage-panel {
+      display: none;
+      min-width: 0;
+    }
+
+    .stage-panel.is-active {
+      display: block;
+      animation: liquidViewIn var(--motion-view) var(--ease-spring) both;
+    }
+
+    @keyframes liquidViewIn {
+      from { opacity: 0; transform: translateY(12px) scale(.99); filter: blur(4px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    /* =========================================================================
+       5. TAB 1: EXPLORE — STAGE 1 (SOUTH KOREA OVERVIEW) & STAGE 2 (CITY ATLAS)
+       ========================================================================= */
+    .atlas-card {
+      border-radius: 24px;
+      background: var(--surface-white);
+      box-shadow: 0 10px 30px rgba(37, 99, 235, 0.08);
+      border: 1px solid rgba(219, 234, 254, 0.85);
+      overflow: hidden;
+    }
+
+    .overview-header {
+      padding: 4px 2px 12px;
+      min-width: 0;
+    }
+
+    .overview-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--slate-primary);
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .overview-sub {
+      font-size: 13px;
+      color: var(--slate-secondary);
+      line-height: 1.45;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .overview-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--sky-tint);
+      color: var(--royal-blue);
+      border: 1px solid var(--sky-border);
+      flex-shrink: 0;
+      max-width: 102px;
+      text-align: center;
+      white-space: normal;
+      line-height: 1.2;
+    }
+
+    .overview-list-action { margin: 12px 0 2px; }
+    .overview-list-action.is-open { position: sticky; top: 66px; z-index: 12; padding: 4px 0; }
+    #overview-list-button {
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 14px;
+      border-radius: 15px;
+      color: var(--royal-blue);
+      font-size: 12px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+      background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(219,234,254,.68));
+      border: 1px solid rgba(255,255,255,.94);
+      box-shadow: 0 5px 16px rgba(37,99,235,.1), inset 0 1px 0 #fff;
+      transition: transform .3s var(--ease-spring), box-shadow .3s ease;
+    }
+    #overview-list-button:active { transform: scale(.98); box-shadow: inset 0 2px 5px rgba(37,99,235,.1); }
+    .overview-list-arrow { font-size: 15px; line-height: 1; }
+    #city-quick-grid[hidden] { display: none !important; }
+    #city-quick-grid { scroll-margin-top: 118px; }
+    html.has-view-transition .view-section.is-active,
+    html.view-transition-running .view-section.is-active { animation: none !important; }
+
+    .korea-svg-wrap {
+      padding: 6px 12px 14px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    }
+
+    .korea-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* City Quick-Select Grid under Stage 1 Map */
+    .city-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+      min-width: 0;
+    }
+
+    .city-card-btn {
+      background: linear-gradient(145deg, rgba(255,255,255,.9), rgba(255,255,255,.66));
+      backdrop-filter: blur(14px) saturate(170%);
+      -webkit-backdrop-filter: blur(14px) saturate(170%);
+      border-radius: 18px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255,255,255,.92);
+      box-shadow: 0 5px 18px rgba(15,23,42,.055), inset 0 1px 0 rgba(255,255,255,.95);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      min-width: 0;
+      transition: transform 0.2s var(--ease-spring), border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .city-card-btn:hover {
+      border-color: rgba(37,99,235,.3);
+      box-shadow: 0 10px 24px rgba(37,99,235,.13), inset 0 1px 0 rgba(255,255,255,.95);
+      transform: translateY(-2px);
+    }
+
+    .city-card-btn:active {
+      transform: scale(0.975);
+      box-shadow: 0 2px 8px rgba(37,99,235,.12), inset 0 2px 4px rgba(37,99,235,.07);
+    }
+
+    .province-map-pin,
+    .atlas-hub-pin,
+    .atlas-place-pin {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform var(--motion-ui) var(--ease-spring), filter var(--motion-ui) ease;
+      cursor: pointer;
+    }
+
+    .province-map-pin .pin-halo {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pinHaloBreathe 3.2s ease-in-out infinite;
+    }
+
+    @keyframes pinHaloBreathe {
+      0%, 100% { opacity: .72; transform: scale(.92); }
+      50% { opacity: .96; transform: scale(1.06); }
+    }
+
+    .province-map-pin .pin-hit { fill: transparent; pointer-events: all; }
+    .province-map-pin:hover,
+    .province-map-pin:focus-visible,
+    .atlas-hub-pin:hover,
+    .atlas-place-pin:hover {
+      transform: scale(1.12);
+      filter: drop-shadow(0 3px 5px rgba(37,99,235,.35));
+      outline: none;
+    }
+    .province-map-pin:active,
+    .atlas-hub-pin:active,
+    .atlas-place-pin:active { transform: scale(1.16); }
+    .province-map-pin:focus-visible .pin-hit { stroke: #2563EB; stroke-width: 1; }
+    .province-map-pin.glass-following,
+    .atlas-hub-pin.glass-following,
+    .atlas-place-pin.glass-following { filter: drop-shadow(0 4px 8px rgba(37,99,235,.42)); }
+    .province-map-pin.glass-following .pin-halo { fill: rgba(96,165,250,.34); opacity: 1; }
+
+    .city-card-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--slate-primary);
+      display: block;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .city-card-sub {
+      font-size: 11px;
+      color: var(--slate-secondary);
+      margin-top: 2px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .city-card-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--sky-tint);
+      color: var(--royal-blue);
+      flex-shrink: 0;
+      max-width: 78px;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    /* Stage 2: Top Map Box (height: 225px) + Connector Bridge (height: 34px) + Active Card */
+    .city-map-box {
+      height: 225px;
+      width: 100%;
+      position: relative;
+      background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%);
+    }
+
+    .city-map-overlay-bar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .city-map-overlay-bar > * {
+      pointer-events: auto;
+    }
+
+    .map-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 68%;
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .city-line-svg {
+      width: 100%;
+      height: 225px;
+      display: block;
+    }
+
+    /* Dedicated Inline SVG Connector Bridge (height: 34px) */
+    .connector-bridge-svg {
+      width: 100%;
+      height: 34px;
+      display: block;
+      background: linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 100%);
+    }
+
+    /* Highlighted Active Place Card Directly Attached Beneath Connector Bridge */
+    .active-place-panel {
+      padding: 14px 16px 16px;
+      background: var(--surface-white);
+      border-top: 1px solid #EFF6FF;
+    }
+
+    .place-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag-district {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--sky-tint);
+      color: var(--royal-blue);
+    }
+
+    .tag-category {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #F1F5F9;
+      color: var(--slate-secondary);
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .tag-verified {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #F8FAFC;
+      color: var(--slate-secondary);
+      border: 1px solid #E2E8F0;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .place-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .place-title-ko {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--slate-primary);
+      margin: 0;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .place-title-en {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--slate-secondary);
+      margin: 2px 0 0;
+      overflow-wrap: anywhere;
+    }
+
+    .heart-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      font-size: 16px;
+      color: var(--slate-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s var(--ease-spring);
+    }
+
+    .heart-btn.is-saved {
+      background: var(--sky-tint);
+      border-color: var(--sky-border);
+      color: var(--royal-blue);
+    }
+
+    .place-summary {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--slate-secondary);
+      margin: 8px 0 0;
+      overflow-wrap: anywhere;
+    }
+
+    .place-btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .place-btn-row > button { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+
+    .btn-primary-blue {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--royal-blue);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+      transition: background-color 0.2s, transform 0.18s var(--ease-spring);
+    }
+
+    .btn-primary-blue:hover {
+      background: var(--royal-blue-hover);
+    }
+
+    .btn-primary-blue:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary-sky {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--sky-tint);
+      color: var(--royal-blue);
+      border: 1px solid var(--sky-border);
+      font-size: 12.5px;
+      font-weight: 800;
+      transition: transform 0.18s var(--ease-spring), background-color 0.2s;
+    }
+
+    .btn-secondary-sky:active {
+      transform: scale(0.97);
+    }
+
+    /* Horizontal Scrollable Neighborhood Pills */
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 14px 2px 10px;
+    }
+
+    .filter-pill {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: linear-gradient(145deg, rgba(255,255,255,.86), rgba(255,255,255,.58));
+      backdrop-filter: blur(12px) saturate(170%);
+      -webkit-backdrop-filter: blur(12px) saturate(170%);
+      color: var(--slate-secondary);
+      border: 1px solid rgba(255,255,255,.9);
+      box-shadow: 0 3px 10px rgba(15,23,42,.035), inset 0 1px 0 rgba(255,255,255,.95);
+      transition: all 0.34s var(--ease-spring);
+    }
+
+    .filter-pill.is-active {
+      background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(219,234,254,.76));
+      color: var(--royal-blue);
+      border-color: rgba(37,99,235,.35);
+      box-shadow: 0 5px 16px rgba(37,99,235,.16), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(37,99,235,.08);
+      transform: translateY(-1px);
+    }
+    .filter-pill:active { transform: scale(.94); }
+
+    .list-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px 10px;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .list-section-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--slate-primary);
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .list-section-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--royal-blue);
+      flex-shrink: 0;
+    }
+
+    /* Vertical Curated Place Cards List */
+    .vertical-place-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .place-list-card {
+      background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(255,255,255,.76));
+      backdrop-filter: blur(12px) saturate(160%);
+      -webkit-backdrop-filter: blur(12px) saturate(160%);
+      border-radius: 20px;
+      padding: 14px 15px;
+      border: 1.5px solid rgba(255,255,255,.9);
+      box-shadow: 0 5px 16px rgba(15, 23, 42, 0.045), inset 0 1px 0 rgba(255,255,255,.9);
+      cursor: pointer;
+      min-width: 0;
+      transition: border-color 0.28s, box-shadow 0.32s, transform 0.32s var(--ease-spring), background 0.3s;
+    }
+
+    .place-list-card.is-selected {
+      border-color: rgba(37,99,235,.44);
+      background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(239,246,255,.88));
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.14), inset 0 1px 0 #fff;
+      animation: glassSelectPop var(--motion-ui) var(--ease-spring) both;
+    }
+    .place-list-card:active { transform: scale(.985); }
+
+    @keyframes glassSelectPop {
+      0% { transform: scale(.985); }
+      72% { transform: scale(1.004); }
+      100% { transform: scale(1); }
+    }
+
+    /* =========================================================================
+       6. TAB 2: MY ROUTE (PLACE-ONLY DAY-BY-DAY PLANNER)
+       ========================================================================= */
+    .day-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 12px;
+    }
+
+    .day-tab-group { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 3px; }
+
+    .day-delete-btn {
+      width: 25px;
+      height: 25px;
+      flex: 0 0 auto;
+      border-radius: 999px;
+      color: var(--slate-secondary);
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(148,163,184,.26);
+      font-size: 15px;
+      line-height: 1;
+      transition: color .25s ease, background .25s ease, transform .25s var(--ease-spring);
+    }
+    .day-delete-btn:hover:not(:disabled) { color: #B91C1C; background: #FEF2F2; }
+    .day-delete-btn:active:not(:disabled) { transform: scale(.975); }
+    .day-delete-btn:disabled { opacity: .3; cursor: default; }
+
+    .bulk-days-disclosure { margin: -3px 0 14px; }
+    .bulk-days-disclosure > summary {
+      width: fit-content;
+      max-width: 100%;
+      padding: 7px 12px;
+      border-radius: 999px;
+      color: var(--royal-blue);
+      background: rgba(255,255,255,.7);
+      border: 1px solid rgba(37,99,235,.18);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      list-style: none;
+    }
+    .bulk-days-disclosure > summary::-webkit-details-marker { display: none; }
+    .bulk-days-panel {
+      display: flex;
+      align-items: end;
+      gap: 8px;
+      margin-top: 9px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(219,234,254,.9);
+    }
+    .bulk-days-field { display: grid; gap: 5px; flex: 1; min-width: 0; }
+    .bulk-days-field label { font-size: 10.5px; font-weight: 700; color: var(--slate-secondary); }
+    .bulk-days-field input {
+      width: 100%; min-width: 0; height: 38px; padding: 0 10px;
+      border: 1px solid #CBD5E1; border-radius: 11px; background: #fff;
+      color: var(--slate-primary); font-size: 13px; font-weight: 700;
+    }
+    .bulk-days-submit {
+      min-height: 38px; padding: 0 13px; border-radius: 11px;
+      color: #fff; background: var(--royal-blue); font-size: 11.5px; font-weight: 800;
+      white-space: nowrap;
+    }
+    .bulk-days-submit:disabled { opacity: .45; cursor: default; }
+
+    .route-search-box { margin-bottom: 14px; }
+    .route-search-label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 800; color: var(--slate-primary); }
+    .route-search-field { position: relative; }
+    .route-search-field::before {
+      content: ''; position: absolute; left: 13px; top: 50%; width: 13px; height: 13px;
+      border: 1.8px solid #64748B; border-radius: 50%; transform: translateY(-58%); pointer-events: none;
+    }
+    .route-search-field::after {
+      content: ''; position: absolute; left: 26px; top: calc(50% + 5px); width: 6px; height: 1.8px;
+      border-radius: 2px; background: #64748B; transform: rotate(45deg); transform-origin: left center; pointer-events: none;
+    }
+    #route-place-search {
+      width: 100%; min-width: 0; height: 44px; padding: 0 13px 0 42px;
+      border: 1px solid #D8E1EE; border-radius: 14px; outline: none;
+      background: rgba(248,250,252,.9); color: var(--slate-primary); font-size: 12.5px;
+      transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+    #route-place-search:focus { background: #fff; border-color: rgba(37,99,235,.55); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+    .route-search-results { display: grid; gap: 7px; margin-top: 9px; }
+    .route-search-results[hidden] { display: none !important; }
+    .route-search-results:not([hidden]) { max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+    .route-search-result {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-width: 0; padding: 9px 10px; border-radius: 13px;
+      background: #F8FAFC; border: 1px solid #E2E8F0;
+    }
+    .route-search-result-copy { min-width: 0; overflow-wrap: anywhere; }
+    .route-search-result-copy strong { display: block; font-size: 11.8px; color: var(--slate-primary); }
+    .route-search-result-copy span { display: block; margin-top: 3px; font-size: 10px; color: var(--slate-secondary); }
+    .route-search-empty { padding: 10px 2px 2px; color: var(--slate-secondary); font-size: 11.5px; }
+
+    .day-pill {
+      flex-shrink: 0;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(255,255,255,.62));
+      backdrop-filter: blur(12px) saturate(170%);
+      -webkit-backdrop-filter: blur(12px) saturate(170%);
+      color: var(--slate-secondary);
+      border: 1px solid #E2E8F0;
+      transition: all 0.34s var(--ease-spring);
+    }
+
+    .day-pill.is-active {
+      background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(219,234,254,.78));
+      color: var(--royal-blue);
+      border-color: rgba(37,99,235,.34);
+      box-shadow: 0 5px 16px rgba(37,99,235,.16), inset 0 1px 0 #fff;
+      transform: translateY(-1px);
+    }
+    .day-pill:active { transform: scale(.94); }
+
+    .day-add-pill {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(219,234,254,.68));
+      backdrop-filter: blur(12px) saturate(170%);
+      -webkit-backdrop-filter: blur(12px) saturate(170%);
+      color: var(--royal-blue);
+      border: 1px dashed rgba(37,99,235,.42);
+      box-shadow: 0 4px 12px rgba(37,99,235,.08), inset 0 1px 0 #fff;
+      transition: transform .28s var(--ease-spring), box-shadow .28s ease;
+    }
+    .day-add-pill:active { transform: scale(.94); box-shadow: inset 0 2px 5px rgba(37,99,235,.1); }
+    .day-add-pill:disabled { opacity: .45; cursor: default; }
+
+    .planner-box {
+      background: var(--surface-white);
+      border-radius: 22px;
+      padding: 16px;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+      margin-bottom: 14px;
+    }
+
+    .step-label-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .step-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--sky-tint);
+      color: var(--royal-blue);
+      border: 1px solid var(--sky-border);
+    }
+
+    .step-heading {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--slate-primary);
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .step-subtext {
+      font-size: 11.5px;
+      color: var(--slate-secondary);
+      margin: 0 0 12px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .neighborhood-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .nb-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: linear-gradient(145deg, rgba(255,255,255,.84), rgba(255,255,255,.56));
+      backdrop-filter: blur(12px) saturate(170%);
+      -webkit-backdrop-filter: blur(12px) saturate(170%);
+      color: var(--slate-secondary);
+      border: 1px solid rgba(255,255,255,.9);
+      box-shadow: 0 3px 10px rgba(15,23,42,.035), inset 0 1px 0 rgba(255,255,255,.95);
+      transition: all 0.32s var(--ease-spring);
+    }
+
+    .nb-chip.is-active {
+      background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(219,234,254,.76));
+      color: var(--royal-blue);
+      border-color: var(--royal-blue);
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(37,99,235,.12), inset 0 1px 0 #fff;
+      transform: translateY(-1px);
+    }
+    .nb-chip:active { transform: scale(.94); }
+
+    .matching-places-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #F1F5F9;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quick-place-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+    }
+
+    .quick-add-btn {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--royal-blue);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(37,99,235,.2), inset 0 1px 0 rgba(255,255,255,.25);
+      transition: transform .26s var(--ease-spring), box-shadow .26s ease, background .26s ease;
+    }
+    .quick-add-btn:active { transform: scale(.94); box-shadow: inset 0 2px 5px rgba(15,23,42,.16); }
+
+    .quick-add-btn.is-added {
+      background: var(--sky-tint);
+      color: var(--royal-blue);
+      border: 1px solid var(--sky-border);
+    }
+    .quick-add-btn:disabled { opacity: .8; cursor: default; }
+    .btn-primary-blue:disabled { opacity: .78; cursor: default; box-shadow: none; }
+
+    /* Timeline Numbered Cards */
+    .timeline-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .timeline-card {
+      background: var(--surface-white);
+      min-width: 0;
+      border-radius: 20px;
+      padding: 14px;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
+    }
+
+    .timeline-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .timeline-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--royal-blue);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .timeline-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      color: var(--slate-secondary);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: var(--sky-tint);
+      color: var(--royal-blue);
+      border-color: var(--sky-border);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .note-input {
+      width: 100%;
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      font-size: 12px;
+      color: var(--slate-primary);
+    }
+
+    .note-input:focus {
+      border-color: var(--royal-blue);
+      background: #FFFFFF;
+    }
+
+    .ext-map-bar {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #F1F5F9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ext-map-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--slate-muted);
+    }
+
+    .ext-map-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+      justify-content: flex-end;
+    }
+
+    .ext-btn {
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: center;
+    }
+
+    .ext-naver {
+      background: rgba(3, 199, 90, 0.14);
+      color: #028A3F;
+    }
+
+    .ext-kakao {
+      background: rgba(254, 229, 0, 0.52);
+      color: #1E293B;
+    }
+
+    .ext-google {
+      background: var(--sky-tint);
+      color: var(--royal-blue);
+    }
+
+    /* =========================================================================
+       7. FIXED LIQUID GLASS BOTTOM NAVIGATION BAR
+       ========================================================================= */
+    .bottom-nav {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 412px;
+      z-index: 35;
+      border-radius: 999px;
+      padding: 6px;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--glass-fill);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      border: 1px solid var(--glass-edge);
+      box-shadow: var(--glass-depth);
+      overflow: hidden;
+    }
+
+    .nav-glass-indicator {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 0;
+      height: 100%;
+      border-radius: 999px;
+      pointer-events: none;
+      background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(219,234,254,.78));
+      border: 1px solid rgba(255,255,255,.96);
+      box-shadow: 0 5px 18px rgba(37,99,235,.14), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(37,99,235,.08);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      transition: transform var(--motion-view) var(--ease-spring), width var(--motion-view) var(--ease-spring), height var(--motion-view) var(--ease-spring);
+    }
+
+    .nav-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      padding: 10px 6px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--slate-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 0;
+      transition: color 0.28s ease, transform 0.28s var(--ease-spring);
+    }
+    .nav-btn > span:not(.nav-count) { min-width: 0; overflow-wrap: anywhere; text-align: center; }
+
+    .nav-btn.is-active {
+      color: var(--royal-blue);
+      text-shadow: 0 1px 0 rgba(255,255,255,.72);
+    }
+    .nav-btn:active { transform: scale(.94); }
+
+    .nav-count {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    .nav-btn.is-active .nav-count {
+      background: rgba(37,99,235,.12);
+      color: var(--royal-blue);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .city-grid { grid-template-columns: 1fr; }
+      .overview-header { padding-left: 2px; padding-right: 2px; }
+      .overview-badge { max-width: 82px; padding-left: 7px; padding-right: 7px; }
+      .bottom-nav { width: calc(100% - 20px); bottom: 10px; gap: 2px; padding: 5px; }
+      .nav-btn { flex-direction: column; gap: 2px; padding: 7px 2px; font-size: 10.5px; line-height: 1.12; }
+      .nav-btn > svg { width: 14px; height: 14px; flex-shrink: 0; }
+      .nav-count { position: absolute; top: 2px; right: 4px; font-size: 9px; padding: 0 4px; }
+      .place-btn-row > button { flex: 1 1 100%; }
+    }
+
+    /* =========================================================================
+       8. LIQUID GLASS BOTTOM DETAIL SHEET & TOAST NOTIFICATION
+       ========================================================================= */
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(7px) saturate(125%);
+      -webkit-backdrop-filter: blur(7px) saturate(125%);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-overlay.is-open {
+      display: flex;
+    }
+
+    .sheet-card {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 28px 28px 0 0;
+      padding: 16px 20px 30px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      animation: liquidViewIn var(--motion-view) var(--ease-spring) both;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--slate-primary);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 28px);
+      white-space: normal;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .toast-banner.is-visible {
+      display: inline-flex;
+      animation: liquidViewIn var(--motion-press) var(--ease-spring) both;
+    }
+
+    .empty-state {
+      background: var(--surface-white);
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 20px;
+      padding: 28px 18px;
+      text-align: center;
+    }
+    .detail-highlight {
+      background: var(--glass-fill);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      border: 1px solid var(--glass-edge);
+      box-shadow: var(--glass-depth-soft);
+      padding: 12px;
+      border-radius: 14px;
+    }
+
+    /* One shared glass material for panels, cards, chips, and controls */
+    .atlas-card,
+    .city-card-btn,
+    #overview-list-button,
+    .filter-pill,
+    .place-list-card,
+    .day-pill,
+    .day-add-pill,
+    .nb-chip,
+    .planner-box,
+    .timeline-card,
+    .empty-state,
+    .quick-place-row,
+    .route-search-result,
+    .bulk-days-panel,
+    .bulk-days-disclosure > summary,
+    .day-delete-btn,
+    .heart-btn,
+    .ctrl-btn {
+      position: relative;
+      isolation: isolate;
+    }
+
+    .atlas-card,
+    .city-card-btn:not(:hover),
+    #overview-list-button,
+    .filter-pill:not(.is-active),
+    .place-list-card:not(.is-selected),
+    .day-pill:not(.is-active),
+    .day-add-pill:not(:active),
+    .nb-chip:not(.is-active),
+    .planner-box,
+    .timeline-card,
+    .empty-state,
+    .quick-place-row,
+    .route-search-result,
+    .bulk-days-panel,
+    .bulk-days-disclosure > summary,
+    .day-delete-btn,
+    .heart-btn:not(.is-saved),
+    .ctrl-btn {
+      background: var(--glass-fill);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      border-color: var(--glass-edge);
+      box-shadow: var(--glass-depth-soft);
+    }
+
+    :where(.atlas-card, .city-card-btn, #overview-list-button, .filter-pill, .place-list-card, .day-pill, .day-add-pill, .nb-chip, .planner-box, .timeline-card, .empty-state, .quick-place-row, .route-search-result, .bulk-days-panel, .bulk-days-disclosure > summary, .day-delete-btn, .heart-btn, .ctrl-btn)::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(210px circle at var(--glass-x, 50%) var(--glass-y, 0%), rgba(255,255,255,.62) 0%, rgba(219,234,254,.2) 28%, transparent 72%), var(--glass-sheen);
+      opacity: .68;
+      transition: background 110ms ease-out, opacity 260ms ease;
+      pointer-events: none;
+    }
+    :where(.atlas-card, .city-card-btn, #overview-list-button, .filter-pill, .place-list-card, .day-pill, .day-add-pill, .nb-chip, .planner-box, .timeline-card, .empty-state, .quick-place-row, .route-search-result, .bulk-days-panel, .bulk-days-disclosure > summary, .day-delete-btn, .heart-btn, .ctrl-btn).glass-following::before { opacity: .98; }
+    :where(.atlas-card, .city-card-btn, #overview-list-button, .filter-pill, .place-list-card, .day-pill, .day-add-pill, .nb-chip, .planner-box, .timeline-card, .empty-state, .quick-place-row, .route-search-result, .bulk-days-panel, .bulk-days-disclosure > summary, .day-delete-btn, .heart-btn, .ctrl-btn).glass-releasing::before { opacity: 0; }
+
+    .btn-primary-blue,
+    .quick-add-btn {
+      background-image: linear-gradient(125deg, rgba(255,255,255,.28), transparent 52%), linear-gradient(145deg, #4384F4 0%, #2563EB 58%, #1D4ED8 100%);
+      border: 1px solid rgba(255,255,255,.54);
+      box-shadow: 0 8px 20px rgba(37,99,235,.2), inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(15,23,42,.12);
+    }
+    .btn-primary-blue:hover:not(:disabled) {
+      background-color: var(--royal-blue-hover);
+      background-image: linear-gradient(125deg, rgba(255,255,255,.24), transparent 52%), linear-gradient(145deg, #3474E8 0%, #1D4ED8 100%);
+    }
+    .btn-secondary-sky {
+      background: var(--glass-fill-strong);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+      border-color: var(--glass-edge);
+      box-shadow: var(--glass-depth-soft);
+    }
+    .quick-add-btn.is-added {
+      background: var(--glass-fill-strong);
+      border-color: var(--glass-edge);
+      box-shadow: var(--glass-depth-soft);
+    }
+
+    button:not(:disabled),
+    input:not(:disabled),
+    select:not(:disabled) {
+      transition-duration: var(--motion-ui) !important;
+      transition-timing-function: var(--ease-spring) !important;
+    }
+    button:not(:disabled):active { transform: scale(.975); }
+    #overview-list-button:active { transform: scale(.975); }
+    .nav-glass-indicator {
+      background: var(--glass-fill-strong);
+      border-color: rgba(255,255,255,.9);
+      box-shadow: 0 6px 20px rgba(37,99,235,.13), inset 0 1.5px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(37,99,235,.08);
+    }
+
+    .city-card-btn:hover,
+    .place-list-card.is-selected,
+    .filter-pill.is-active,
+    .day-pill.is-active,
+    .nb-chip.is-active,
+    .heart-btn.is-saved,
+    .quick-add-btn.is-added {
+      background: var(--glass-fill-active);
+      border-color: rgba(37,99,235,.34);
+      box-shadow: 0 10px 26px rgba(37,99,235,.13), inset 0 1.5px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(37,99,235,.09);
+    }
+    .day-add-pill { border-style: solid; }
+
+    @supports not (backdrop-filter: blur(1px)) {
+      .liquid-glass,
+      .liquid-glass-pill,
+      .atlas-card,
+      .city-card-btn,
+      .filter-pill,
+      .place-list-card,
+      .day-pill,
+      .day-add-pill,
+      .nb-chip,
+      .planner-box,
+      .timeline-card,
+      .empty-state,
+      .quick-place-row,
+      .route-search-result,
+      #overview-list-button,
+      .bulk-days-panel,
+      .bulk-days-disclosure > summary,
+      .day-delete-btn,
+      .heart-btn,
+      .ctrl-btn {
+        background-color: rgba(248,251,255,.94);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      button:not(:disabled), input:not(:disabled), select:not(:disabled) {
+        transition-duration: .01ms !important;
+        transition-timing-function: linear !important;
+      }
+      button:not(:disabled):active,
+      #overview-list-button:active { transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- =======================================================================
+       1. STICKY LIQUID GLASS TOP BAR
+       ======================================================================= -->
+  <header class="top-header">
+    <div class="liquid-glass top-header-inner">
+      <button type="button" class="brand-group" onclick="goKoreaOverview()">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="18" r="2.5" fill="currentColor"></circle>
+            <circle cx="18" cy="6" r="2.5" fill="currentColor"></circle>
+            <path d="M6 15.5V12a4 4 0 0 1 4-4h5.5"></path>
+          </svg>
+        </span>
+        <div>
+          <div class="brand-title">K-ROUTE</div>
+          <div class="brand-tagline">Your Korea, Your Route.</div>
+        </div>
+      </button>
+
+      <div class="language-picker" id="language-picker">
+        <button type="button" id="language-menu-trigger" class="liquid-glass-pill lang-btn language-trigger" onclick="toggleLanguageMenu()" aria-haspopup="listbox" aria-expanded="false" aria-controls="language-menu" data-i18n-aria="language" aria-label="언어 선택">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
+          </svg>
+          <span class="language-current-label" id="language-current-label">한국어</span>
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"></path></svg>
+        </button>
+        <div id="language-menu" class="liquid-glass language-menu" role="listbox" data-i18n-aria="language" aria-label="언어 선택" aria-hidden="true" hidden onkeydown="handleLanguageMenuKeydown(event)"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       2. TAB 1: 지도 탐색 (EXPLORE — 2-STAGE LINE-ART ATLAS)
+       ======================================================================= -->
+  <section id="view-explore" class="view-section is-active">
+
+    <!-- STAGE 1: SOUTH KOREA OVERVIEW -->
+    <div id="stage-overview" class="stage-panel is-active">
+      <div class="overview-header">
+        <p class="overview-sub" data-i18n="overviewSub">여행할 지역을 선택하면 동네와 추천 장소를 둘러볼 수 있어요</p>
+      </div>
+
+      <div id="overview-map-card" class="atlas-card">
+        <div class="korea-svg-wrap">
+          <!-- Generous 20% inner padding inside viewBox="0 0 360 230" so nothing is cropped -->
+          <svg viewBox="0 0 360 230" preserveAspectRatio="xMidYMid meet" aria-label="South Korea Minimalist Line-Art Map">
+            <!-- Architectural Latitude & Longitude Hairlines -->
+            <line x1="48" y1="74" x2="312" y2="74" stroke="#94A3B8" stroke-width="0.6" stroke-dasharray="3 3" opacity="0.45" />
+            <line x1="48" y1="142" x2="312" y2="142" stroke="#94A3B8" stroke-width="0.6" stroke-dasharray="3 3" opacity="0.45" />
+            <line x1="146" y1="36" x2="146" y2="202" stroke="#94A3B8" stroke-width="0.6" stroke-dasharray="3 3" opacity="0.45" />
+            <line x1="224" y1="36" x2="224" y2="202" stroke="#94A3B8" stroke-width="0.6" stroke-dasharray="3 3" opacity="0.45" />
+
+            <!-- Subtle Inland Mountain Ridge Contour -->
+            <path d="M 146 62 Q 186 56 208 82 T 212 144 Q 180 162 150 148 T 146 62 Z"
+                  fill="none" stroke="#94A3B8" stroke-width="0.8" stroke-dasharray="2 3" opacity="0.55" />
+
+            <!-- Korean Peninsula Coastline Silhouette -->
+            <path d="M 124 56
+                     L 144 46 L 168 42 L 194 42 L 212 50 L 224 66 L 234 90
+                     L 242 114 L 242 138 L 234 156 L 220 168 L 196 173 L 170 176
+                     L 146 176 L 128 168 L 120 154 L 124 138 L 130 120 L 120 104
+                     L 126 86 L 118 72 L 126 62 Z"
+                  fill="#EFF6FF"
+                  stroke="#334155"
+                  stroke-width="1.6"
+                  stroke-linejoin="round"
+                  stroke-linecap="round" />
+
+            <!-- High-Speed Rail / Route Line-Art Connectors -->
+            <path d="M 148 74 L 148 134 L 220 164" fill="none" stroke="#2563EB" stroke-width="1.15" stroke-dasharray="3 3" opacity="0.55" />
+            <path d="M 148 74 L 224 140 L 220 164" fill="none" stroke="#2563EB" stroke-width="1.15" stroke-dasharray="3 3" opacity="0.55" />
+
+            <!-- Ulleungdo & Dokdo -->
+            <circle cx="264" cy="84" r="2.2" fill="none" stroke="#334155" stroke-width="1.1" />
+            <circle cx="277" cy="89" r="1.3" fill="#334155" />
+
+            <!-- Jeju Island -->
+            <path d="M 112 195 C 112 187, 156 187, 156 195 C 156 203, 112 203, 112 195 Z"
+                  fill="#EFF6FF"
+                  stroke="#334155"
+                  stroke-width="1.6" />
+
+            <!-- Interactive 6 City Pins Rendered by JS -->
+            <g id="korea-pins-layer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="overview-list-action" id="overview-list-action">
+        <button type="button" id="overview-list-button" onclick="toggleProvinceList()" aria-expanded="false" aria-controls="city-quick-grid">
+          <span id="overview-list-label" data-i18n="listView">지역 목록 펼쳐 보기</span><span class="overview-list-arrow" id="overview-list-arrow" aria-hidden="true">↓</span>
+        </button>
+      </div>
+
+      <!-- Region list unfolds below the map on demand -->
+      <div id="city-quick-grid" class="city-grid" hidden></div>
+    </div>
+
+    <!-- STAGE 2: CITY LINE-ART MAP + CONNECTOR BRIDGE + ACTIVE PLACE CARD -->
+    <div id="stage-city" class="stage-panel">
+      <div id="unified-map-card" class="atlas-card">
+        <!-- Top Map Box (height: 225px) -->
+        <div class="city-map-box">
+          <div class="city-map-overlay-bar">
+            <button type="button" class="liquid-glass-pill map-pill" onclick="goKoreaOverview()">
+              <span>←</span>
+              <span data-i18n="koreaMap">전국 지도</span>
+            </button>
+            <div class="liquid-glass-pill map-pill">
+              <span class="royal-dot"></span>
+              <span id="stage2-city-pill">서울 Seoul</span>
+            </div>
+          </div>
+
+          <svg id="city-line-svg" class="city-line-svg" viewBox="0 0 360 225" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+
+        <!-- Dedicated Inline SVG Connector Bridge (height: 34px) -->
+        <svg id="connector-bridge-svg" class="connector-bridge-svg" viewBox="0 0 360 34" preserveAspectRatio="none" aria-hidden="true">
+          <path id="bridge-glow-path" d="" fill="none" stroke="rgba(37, 99, 235, 0.16)" stroke-width="6" stroke-linecap="round" />
+          <path id="bridge-main-path" d="" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" />
+          <circle id="bridge-top-dot" cx="180" cy="2" r="3.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.5" />
+          <circle id="bridge-bottom-dot" cx="180" cy="31" r="4" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.5" />
+        </svg>
+
+        <!-- Highlighted Active Place Card Directly Attached Beneath Bridge -->
+        <div id="active-place-panel" class="active-place-panel"></div>
+      </div>
+
+      <!-- Horizontal Scrollable Neighborhood Filter Pills -->
+      <div id="explore-neighborhood-strip" class="filter-strip no-scrollbar"></div>
+
+      <!-- Vertical Curated Place Cards List -->
+      <div class="list-section-header">
+        <h2 class="list-section-title" id="explore-list-title">추천 장소 목록</h2>
+        <span class="list-section-count" id="explore-list-count">11곳</span>
+      </div>
+      <div id="explore-place-list" class="vertical-place-list"></div>
+    </div>
+
+  </section>
+
+  <!-- =======================================================================
+       3. TAB 2: 내 일정 (MY ROUTE — PLACE-ONLY DAY-BY-DAY PLANNER)
+       ======================================================================= -->
+  <section id="view-route" class="view-section">
+    <!-- Day Selector Pills -->
+    <div id="route-day-strip" class="day-strip no-scrollbar"></div>
+
+    <details class="bulk-days-disclosure" id="bulk-days-disclosure">
+      <summary data-i18n="addDaysMore">여러 날 한 번에 추가</summary>
+      <div class="bulk-days-panel">
+        <div class="bulk-days-field">
+          <label for="route-add-days-input" data-i18n="addDaysLabel">추가할 일수</label>
+          <input id="route-add-days-input" type="number" min="1" max="59" value="7" inputmode="numeric" data-i18n-aria="addDaysLabel" aria-label="추가할 일수">
+        </div>
+        <button type="button" class="bulk-days-submit" onclick="addDaysFromInput()" data-i18n="addDaysButton">일 추가</button>
+      </div>
+    </details>
+
+    <section class="planner-box route-search-box" aria-labelledby="route-search-title">
+      <label class="route-search-label" id="route-search-title" for="route-place-search" data-i18n="routeSearchTitle">장소 검색</label>
+      <div class="route-search-field">
+        <input id="route-place-search" type="search" data-i18n-placeholder="routeSearchPlaceholder" placeholder="장소 이름, 지역, 동네 검색" autocomplete="off" oninput="updateRouteSearch(this.value)" aria-controls="route-search-results">
+      </div>
+      <div id="route-search-results" class="route-search-results" hidden></div>
+    </section>
+
+    <!-- Selected places for the active day -->
+    <div class="list-section-header" style="padding-top: 2px;">
+      <h2 class="step-heading" id="planner-step2-heading" data-i18n="step2">선택한 장소 일정</h2>
+      <span class="list-section-count" id="planner-stop-count">3곳</span>
+    </div>
+
+    <div id="planner-timeline-stack" class="timeline-stack"></div>
+  </section>
+
+  <!-- =======================================================================
+       4. TAB 3: 저장함 (SAVED PLACES)
+       ======================================================================= -->
+  <section id="view-saved" class="view-section">
+    <div class="planner-box" style="margin-bottom: 12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div>
+          <h2 class="step-heading" data-i18n="savedTitle">저장한 장소</h2>
+          <p class="step-subtext" style="margin: 4px 0 0;" data-i18n="savedHelp">하트로 저장한 장소를 모아보고 현재 선택한 일정에 담을 수 있어요.</p>
+        </div>
+        <span class="overview-badge" id="saved-badge-count">2곳</span>
+      </div>
+    </div>
+
+    <div id="saved-list-stack" class="timeline-stack"></div>
+  </section>
+
+  <!-- =======================================================================
+       5. FIXED LIQUID GLASS BOTTOM NAVIGATION BAR
+       ======================================================================= -->
+  <nav class="liquid-glass bottom-nav" data-i18n-aria="mainNav" aria-label="주요 메뉴">
+    <span class="nav-glass-indicator" id="nav-glass-indicator" aria-hidden="true"></span>
+    <button type="button" class="nav-btn is-active" id="nav-explore" onclick="switchTab('explore')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+        <line x1="8" y1="2" x2="8" y2="18"></line>
+        <line x1="16" y1="6" x2="16" y2="22"></line>
+      </svg>
+      <span data-i18n="explore">지도 탐색</span>
+    </button>
+
+    <button type="button" class="nav-btn" id="nav-route" onclick="switchTab('route')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+      </svg>
+      <span data-i18n="route">내 일정</span>
+      <span class="nav-count" id="nav-route-count">3</span>
+    </button>
+
+    <button type="button" class="nav-btn" id="nav-saved" onclick="switchTab('saved')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+      </svg>
+      <span data-i18n="saved">저장함</span>
+      <span class="nav-count" id="nav-saved-count">2</span>
+    </button>
+  </nav>
+
+  <!-- =======================================================================
+       6. LIQUID GLASS PLACE DETAIL BOTTOM SHEET
+       ======================================================================= -->
+  <div id="detail-overlay" class="sheet-overlay" onclick="closeDetailSheet(event)">
+    <div class="liquid-glass sheet-card" onclick="event.stopPropagation()">
+      <div id="detail-sheet-content"></div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       7. LIQUID GLASS TOAST NOTIFICATION
+       ======================================================================= -->
+  <div id="toast-banner" class="liquid-glass toast-banner" role="status">
+    <span class="royal-dot"></span>
+    <span id="toast-text">일정에 추가되었습니다</span>
+  </div>
+</div>
+
+<script>
+  // The supplied master data is kept inline so this prototype stays a single file.
+  const K_ROUTE_MASTER_DATA = {
+  meta: {
+    version: "1.0.0",
+    verifiedDate: "2026-11-27",
+    sources: ["NAVER Map", "KakaoMap", "NAVER Travel Blog", "Korea Tourism Data"],
+    excludes: ["Aesthetic Cafes (Scheduled for final phase)"],
+    totalProvinces: 17
+  },
+  provinces: [
+    {
+      provinceCode: "SEOUL",
+      provinceKo: "서울특별시",
+      provinceEn: "Seoul",
+      hubs: [
+        {
+          hubId: "seoul-itaewon-hbc",
+          hubKo: "이태원 · 해방촌 · 한남",
+          hubEn: "Itaewon · Haebangchon · Hannam",
+          places: [
+            { id: "sl-001", nameKo: "이태원 관광특구 & 세계음식거리", nameEn: "Itaewon Special Tourist Zone", category: "Culture & Street", highlight: "다국적 미식과 이국적인 스트리트 분위기" },
+            { id: "sl-002", nameKo: "이태원 앤틱가구거리", nameEn: "Itaewon Antique Furniture Street", category: "Shopping & Vintage", highlight: "유럽 골목 감성의 빈티지·골동품 상점 투어" },
+            { id: "sl-003", nameKo: "해방촌 신흥시장", nameEn: "Haebangchon Sinheung Market", category: "Retro & Nightview", highlight: "시장 아케이드와 루프탑에서 보는 남산타워 일몰" },
+            { id: "sl-004", nameKo: "후암동 108계단 & 경사형 승강기", nameEn: "Huam-dong 108 Stairs", category: "Photo Spot", highlight: "남산 아래 언덕 마을과 서울 도심 전망 포토존" },
+            { id: "sl-005", nameKo: "국립중앙박물관", nameEn: "National Museum of Korea", category: "Museum", highlight: "사유의 방 반가사유상과 거울못 남산타워 뷰" },
+            { id: "sl-006", nameKo: "리움미술관", nameEn: "Leeum Museum of Art", category: "Art & Architecture", highlight: "고미술·현대미술 전시와 세계적 건축가 설계 공간" }
+          ]
+        },
+        {
+          hubId: "seoul-jongno-bukchon",
+          hubKo: "종로 · 북촌 · 서촌",
+          hubEn: "Jongno · Bukchon · Seochon",
+          places: [
+            { id: "sl-007", nameKo: "경복궁", nameEn: "Gyeongbokgung Palace", category: "Heritage", highlight: "조선 법궁, 수문장 교대식 및 한복 착용 무료 입장" },
+            { id: "sl-008", nameKo: "북촌한옥마을", nameEn: "Bukchon Hanok Village", category: "Heritage & Walk", highlight: "전통 한옥 군락과 서울 도심이 겹치는 대표 산책길" },
+            { id: "sl-009", nameKo: "창덕궁 후원", nameEn: "Changdeokgung Secret Garden", category: "UNESCO Heritage", highlight: "유네스코 세계유산 궁궐과 사계절 비원 정원" },
+            { id: "sl-010", nameKo: "서촌 통인시장 & 수성동계곡", nameEn: "Tongin Market & Seochon", category: "Local Market", highlight: "엽전 도시락 체험과 인왕산 자락 고즈넉한 골목" },
+            { id: "sl-011", nameKo: "덕수궁 돌담길", nameEn: "Deoksugung Stone Wall Road", category: "Walk", highlight: "근대 건축물과 은행나무가 어우러진 도심 산책로" }
+          ]
+        },
+        {
+          hubId: "seoul-myeongdong-namsan",
+          hubKo: "명동 · 남산 · 을지로",
+          hubEn: "Myeongdong · Namsan · Euljiro",
+          places: [
+            { id: "sl-012", nameKo: "N서울타워 & 남산케이블카", nameEn: "N Seoul Tower & Cable Car", category: "Landmark", highlight: "서울 중심부 360도 파노라마 야경 전망대" },
+            { id: "sl-013", nameKo: "명동 쇼핑거리 & 명동성당", nameEn: "Myeongdong Shopping Street", category: "Shopping & Culture", highlight: "K-뷰티 플래그십 스토어와 길거리 음식 거리" },
+            { id: "sl-014", nameKo: "남대문시장", nameEn: "Namdaemun Market", category: "Local Market", highlight: "600년 역사의 대한민국 최대 종합 전통시장" },
+            { id: "sl-015", nameKo: "익선동 한옥거리", nameEn: "Ikseon-dong Hanok Street", category: "Newtro", highlight: "개량 한옥 골목에 들어선 트렌디한 상점·식당가" },
+            { id: "sl-016", nameKo: "광장시장", nameEn: "Gwangjang Market", category: "Local Market", highlight: "빈대떡·육회·마약김밥 등 외국인 필수 먹거리 시장" },
+            { id: "sl-017", nameKo: "청계천", nameEn: "Cheonggyecheon Stream", category: "Nightview & Walk", highlight: "도심 빌딩 숲 사이를 흐르는 야간 산책 명소" }
+          ]
+        },
+        {
+          hubId: "seoul-seongsu-jamsil",
+          hubKo: "성수 · 잠실 · 강남",
+          hubEn: "Seongsu · Jamsil · Gangnam",
+          places: [
+            { id: "sl-018", nameKo: "성수 연무장길 팝업거리", nameEn: "Seongsu Yeonmujang-gil", category: "Trend & Pop-up", highlight: "K-패션·뷰티 팝업스토어와 플래그십 스토어 집결지" },
+            { id: "sl-019", nameKo: "서울숲", nameEn: "Seoul Forest", category: "Nature & Park", highlight: "도심 속 대규모 생태숲과 사슴 방사장 산책로" },
+            { id: "sl-020", nameKo: "롯데월드타워 서울스카이", nameEn: "Lotte World Tower Seoul Sky", category: "Landmark", highlight: "국내 최고층 유리 바닥 전망대와 석촌호수 조망" },
+            { id: "sl-021", nameKo: "롯데월드 어드벤처 & 석촌호수", nameEn: "Lotte World & Seokchon Lake", category: "Theme Park", highlight: "실내외 테마파크 및 봄 벚꽃·가을 단풍 호수 산책" },
+            { id: "sl-022", nameKo: "스타필드 코엑스몰 & 별마당 도서관", nameEn: "COEX Starfield Library", category: "Landmark", highlight: "13m 초대형 서가 포토존과 복합 쇼핑몰" },
+            { id: "sl-023", nameKo: "봉은사", nameEn: "Bongeunsa Temple", category: "Heritage", highlight: "강남 초고층 빌딩 숲 바로 맞은편 천년 사찰" }
+          ]
+        },
+        {
+          hubId: "seoul-hongdae-yeouido",
+          hubKo: "홍대 · 연남 · 여의도 · 반포",
+          hubEn: "Hongdae · Yeonnam · Yeouido · Banpo",
+          places: [
+            { id: "sl-024", nameKo: "홍대 레드로드 (걷고싶은거리)", nameEn: "Hongdae Red Road", category: "Youth & K-Culture", highlight: "K-POP 댄스·인디 버스킹과 개성 넘치는 스트리트 문화" },
+            { id: "sl-025", nameKo: "연남동 경의선숲길 (연트럴파크)", nameEn: "Gyeongui Line Forest Park", category: "Walk", highlight: "폐철길을 따라 조성된 선형 공원과 공방 골목" },
+            { id: "sl-026", nameKo: "망원시장 & 망원한강공원", nameEn: "Mangwon Market & Hangang Park", category: "Local & River", highlight: "시장 간식 포장 후 한강 피크닉을 즐기는 로컬 코스" },
+            { id: "sl-027", nameKo: "여의도한강공원 & 더현대 서울", nameEn: "Yeouido Hangang Park & The Hyundai", category: "River & Shopping", highlight: "한강 유람선·치맥 문화와 실내 정원형 랜드마크 백화점" },
+            { id: "sl-028", nameKo: "반포한강공원 달빛무지개분수 & 세빛섬", nameEn: "Banpo Hangang Park", category: "Nightview", highlight: "반포대교 야간 분수쇼와 수상 복합문화공간 야경" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "BUSAN",
+      provinceKo: "부산광역시",
+      provinceEn: "Busan",
+      hubs: [
+        {
+          hubId: "busan-east",
+          hubKo: "해운대 · 광안리 · 기장",
+          hubEn: "Haeundae · Gwangalli · Gijang",
+          places: [
+            { id: "bs-001", nameKo: "해운대 해수욕장 & 블루라인파크", nameEn: "Haeundae Beach & Blueline Park", category: "Ocean & Activity", highlight: "해변열차·스카이캡슐을 타고 달리는 해안 절경 코스" },
+            { id: "bs-002", nameKo: "광안리 해수욕장", nameEn: "Gwangalli Beach", category: "Ocean & Nightview", highlight: "광안대교 야경과 주말 드론 라이트쇼 명소" },
+            { id: "bs-003", nameKo: "부산 엑스더스카이", nameEn: "BUSAN X the SKY", category: "Landmark", highlight: "해운대 LCT 초고층 전망대에서 내려다보는 동해 바다" },
+            { id: "bs-004", nameKo: "해동용궁사", nameEn: "Haedong Yonggungsa Temple", category: "Heritage & Ocean", highlight: "바닷가 기암절벽 위에 세워진 한국 대표 해안 사찰" }
+          ]
+        },
+        {
+          hubId: "busan-west",
+          hubKo: "감천 · 영도 · 남포 · 송도",
+          hubEn: "Gamcheon · Yeongdo · Nampo · Songdo",
+          places: [
+            { id: "bs-005", nameKo: "감천문화마을", nameEn: "Gamcheon Culture Village", category: "Photo Spot", highlight: "계단식 파스텔 지붕과 골목 벽화가 어우러진 예술 마을" },
+            { id: "bs-006", nameKo: "흰여울문화마을", nameEn: "Huinnyeoul Culture Village", category: "Ocean & Walk", highlight: "영도 해안 절벽을 따라 이어지는 영화 촬영지 산책길" },
+            { id: "bs-007", nameKo: "송도해상케이블카 & 송도용궁구름다리", nameEn: "Songdo Marine Cable Car", category: "Activity", highlight: "바다 위를 가로지르는 크리스탈 캐빈과 암남공원 다리" },
+            { id: "bs-008", nameKo: "자갈치시장 & BIFF광장", nameEn: "Jagalchi Market & BIFF Square", category: "Local Market", highlight: "한국 최대 수산시장과 씨앗호떡 등 남포동 먹거리" },
+            { id: "bs-009", nameKo: "태종대 유원지", nameEn: "Taejongdae Resort Park", category: "Nature", highlight: "다누비열차로 둘러보는 해안 절벽과 영도 등대" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "INCHEON",
+      provinceKo: "인천광역시",
+      provinceEn: "Incheon",
+      hubs: [
+        {
+          hubId: "incheon-all",
+          hubKo: "개항장 · 송도 · 영종도 · 강화",
+          hubEn: "Jung-gu · Songdo · Yeongjong · Ganghwa",
+          places: [
+            { id: "ic-001", nameKo: "인천 차이나타운 & 송월동 동화마을", nameEn: "Incheon Chinatown & Fairy Tale Village", category: "Culture & Photo", highlight: "한국 짜장면 발상지와 개항장 근대역사거리" },
+            { id: "ic-002", nameKo: "월미도 & 월미바다열차", nameEn: "Wolmido Island", category: "Ocean & Activity", highlight: "서해 바다 전망 모노레일과 해변 테마파크" },
+            { id: "ic-003", nameKo: "송도 센트럴파크", nameEn: "Songdo Central Park", category: "Park & Nightview", highlight: "초고층 스카이라인 사이 해수수로 수상택시·야경 산책" },
+            { id: "ic-004", nameKo: "을왕리 해수욕장", nameEn: "Eurwangni Beach", category: "Ocean & Sunset", highlight: "인천국제공항 인근 서해 붉은 낙조 명소" },
+            { id: "ic-005", nameKo: "강화 루지 & 전등사", nameEn: "Ganghwa Luge & Jeondeungsa", category: "Activity & Heritage", highlight: "서해 전망 익스트림 루지와 천년 고찰 산책" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "GYEONGGI",
+      provinceKo: "경기도",
+      provinceEn: "Gyeonggi-do",
+      hubs: [
+        {
+          hubId: "gg-south",
+          hubKo: "수원 · 용인 · 안성 · 시흥",
+          hubEn: "Suwon · Yongin · Anseong · Siheung",
+          places: [
+            { id: "gg-001", nameKo: "수원화성 & 화성행궁", nameEn: "Suwon Hwaseong Fortress", category: "UNESCO Heritage", highlight: "유네스코 세계문화유산 성곽길과 행리단길 야경 투어" },
+            { id: "gg-002", nameKo: "스타필드 수원 (별마당 도서관)", nameEn: "Starfield Suwon Library", category: "Landmark", highlight: "4층부터 7층까지 이어지는 웅장한 도서관 포토존" },
+            { id: "gg-003", nameKo: "에버랜드", nameEn: "Everland", category: "Theme Park", highlight: "사파리월드·판다월드와 사계절 축제가 열리는 테마파크" },
+            { id: "gg-004", nameKo: "한국민속촌", nameEn: "Korean Folk Village", category: "Heritage & Experience", highlight: "조선시대 전통 가옥 재현과 계절별 야간 개장 체험" },
+            { id: "gg-005", nameKo: "안성팜랜드", nameEn: "Anseong Farmland", category: "Nature & Photo", highlight: "광활한 초원 목장과 봄 유채·가을 코스모스 풍경" },
+            { id: "gg-006", nameKo: "오이도 빨강등대", nameEn: "Oido Red Lighthouse", category: "Ocean & Sunset", highlight: "서울 근교 서해 갯벌과 일몰을 감상하는 해안 산책로" }
+          ]
+        },
+        {
+          hubId: "gg-north-east",
+          hubKo: "가평 · 파주 · 포천 · 양평 · 광주",
+          hubEn: "Gapyeong · Paju · Pocheon · Yangpyeong",
+          places: [
+            { id: "gg-007", nameKo: "가평 아침고요수목원", nameEn: "The Garden of Morning Calm", category: "Garden & Nightview", highlight: "한국식 정원 미학과 겨울 오색별빛정원전" },
+            { id: "gg-008", nameKo: "가평 쁘띠프랑스 & 이탈리아마을", nameEn: "Petite France & Pinocchio Village", category: "Theme Village", highlight: "청평호가 내려다보이는 유럽풍 건축 테마마을" },
+            { id: "gg-009", nameKo: "파주 헤이리 예술마을 & 프로방스마을", nameEn: "Heyri Art Valley & Provence", category: "Art & Photo", highlight: "갤러리·박물관 단지와 파스텔톤 이국적 마을" },
+            { id: "gg-010", nameKo: "파주 임진각 평화누리공원 & 마장호수 출렁다리", nameEn: "Imjingak & Majang Lake Bridge", category: "Landmark & Bridge", highlight: "바람개비 언덕 DMZ 평화 관광 및 220m 호수 출렁다리" },
+            { id: "gg-011", nameKo: "포천 아트밸리 & 산정호수", nameEn: "Pocheon Art Valley & Sanjeong Lake", category: "Nature & Art", highlight: "폐채석장을 탈바꿈한 에메랄드빛 천주호와 모노레일" },
+            { id: "gg-012", nameKo: "양평 두물머리 & 세미원", nameEn: "Dumulmeori & Semiwon", category: "Nature & Walk", highlight: "남한강·북한강이 만나는 물안개·일몰 명소와 연꽃 정원" },
+            { id: "gg-013", nameKo: "남한산성", nameEn: "Namhansanseong Fortress", category: "UNESCO Heritage", highlight: "서울 전경이 내려다보이는 유네스코 산성 성곽길" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "GANGWON",
+      provinceKo: "강원특별자치도",
+      provinceEn: "Gangwon-do",
+      hubs: [
+        {
+          hubId: "gw-wonju",
+          hubKo: "원주",
+          hubEn: "Wonju",
+          places: [
+            { id: "gw-001", nameKo: "원주 소금산 그랜드밸리 (소금산 출렁다리·울렁다리)", nameEn: "Wonju Sogeumsan Grand Valley & Suspension Bridge", category: "Landmark & Bridge", highlight: "높이 100m·길이 200m 소금산 출렁다리, 소금잔도, 스카이타워, 404m 울렁다리, 케이블카" },
+            { id: "gw-002", nameKo: "뮤지엄 산 (Museum SAN)", nameEn: "Museum SAN", category: "Art & Architecture", highlight: "세계적 건축가 안도 타다오 설계의 산속 전원형 뮤지엄과 제임스 터렐관" },
+            { id: "gw-003", nameKo: "원주 반계리 은행나무", nameEn: "Wonju Bangye-ri Ginkgo Tree", category: "Nature & Photo", highlight: "수령 800년 이상 천연기념물 초대형 은행나무 단풍 명소" },
+            { id: "gw-004", nameKo: "치악산 국립공원 & 구룡사", nameEn: "Chiaksan National Park & Guryongsa", category: "Nature & Heritage", highlight: "울창한 금강송 숲길과 천년 고찰 구룡사 계곡 트레킹" },
+            { id: "gw-005", nameKo: "미로예술 원주중앙시장", nameEn: "Miro Art Wonju Jungang Market", category: "Local Market", highlight: "전통시장 2층에 조성된 청년 공방·벽화 골목과 로컬 먹거리" }
+          ]
+        },
+        {
+          hubId: "gw-coast",
+          hubKo: "강릉 · 속초 · 양양 · 동해",
+          hubEn: "Gangneung · Sokcho · Yangyang · Donghae",
+          places: [
+            { id: "gw-006", nameKo: "경포대 & 경포해변", nameEn: "Gyeongpodae & Gyeongpo Beach", category: "Ocean & Heritage", highlight: "동해 대표 백사장과 경포호수 벚꽃·일출 명소" },
+            { id: "gw-007", nameKo: "강릉 아르떼뮤지엄 & 하슬라아트월드", nameEn: "Arte Museum & Haslla Art World", category: "Art & Exhibition", highlight: "몰입형 미디어아트 전시관과 바다 절벽 위 조각공원" },
+            { id: "gw-008", nameKo: "설악산 국립공원 & 설악케이블카", nameEn: "Seoraksan National Park", category: "Nature", highlight: "권금성 케이블카와 울산바위·사계절 단풍·설경 명산" },
+            { id: "gw-009", nameKo: "속초관광수산시장", nameEn: "Sokcho Tourist & Fishery Market", category: "Local Market", highlight: "닭강정·오징어순대·씨앗호떡 등 동해안 대표 먹거리 시장" },
+            { id: "gw-010", nameKo: "양양 서피비치 & 낙산사", nameEn: "Surfyy Beach & Naksansa Temple", category: "Ocean & Culture", highlight: "이국적 서핑 전용 해변과 동해 일출 명소 의상대" },
+            { id: "gw-011", nameKo: "동해 도째비골 스카이밸리", nameEn: "Dojjaebigol Sky Valley", category: "Ocean & Activity", highlight: "묵호항 바다 위 스카이워크와 자이언트 슬라이드" }
+          ]
+        },
+        {
+          hubId: "gw-inland",
+          hubKo: "춘천 · 평창 · 정선",
+          hubEn: "Chuncheon · Pyeongchang · Jeongseon",
+          places: [
+            { id: "gw-012", nameKo: "춘천 남이섬", nameEn: "Nami Island", category: "Nature & Photo", highlight: "메타세쿼이아길과 은행나무길로 유명한 사계절 관광섬" },
+            { id: "gw-013", nameKo: "춘천 레고랜드 & 강촌레일파크", nameEn: "Legoland Korea & Gangchon Rail Park", category: "Theme Park & Activity", highlight: "의암호 위 글로벌 테마파크와 북한강 레일바이크" },
+            { id: "gw-014", nameKo: "대관령 양떼목장 & 월정사 전나무숲", nameEn: "Daegwallyeong Sheep Farm & Woljeongsa", category: "Nature", highlight: "해발 900m 초원 목장과 오대산 천년 전나무 숲길" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "CHUNGBUK",
+      provinceKo: "충청북도",
+      provinceEn: "Chungcheongbuk-do",
+      hubs: [
+        {
+          hubId: "cb-all",
+          hubKo: "단양 · 충주 · 청주 · 제천",
+          hubEn: "Danyang · Chungju · Cheongju · Jecheon",
+          places: [
+            { id: "cb-001", nameKo: "단양 도담삼봉 & 만천하스카이워크", nameEn: "Dodamsambong & Mancheonha Skywalk", category: "Nature & Activity", highlight: "남한강 기암괴석과 절벽 전망대·짚와이어 체험" },
+            { id: "cb-002", nameKo: "단양 고수동굴 & 패러글라이딩", nameEn: "Gosu Cave & Danyang Paragliding", category: "Activity & Nature", highlight: "천연 석회암 동굴 탐험과 남한강 상공 패러글라이딩" },
+            { id: "cb-003", nameKo: "충주 활옥동굴", nameEn: "Hwalok Cave", category: "Unique Experience", highlight: "동굴 내부 호수에서 투명 카약을 타는 이색 테마파크" },
+            { id: "cb-004", nameKo: "청남대 & 청주 상당산성", nameEn: "Cheongnamdae & Sangdangsanseong", category: "History & Walk", highlight: "대청호반 옛 대통령 별장과 성곽 잔디밭 산책길" },
+            { id: "cb-005", nameKo: "제천 청풍호반 케이블카 & 의림지", nameEn: "Cheongpung Lake Cable Car & Uirimji", category: "Nature", highlight: "내륙의 바다 청풍호 파노라마 조망과 고대 저수지 산책" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "CHUNGNAM",
+      provinceKo: "충청남도",
+      provinceEn: "Chungcheongnam-do",
+      hubs: [
+        {
+          hubId: "cn-all",
+          hubKo: "태안 · 보령 · 공주 · 부여 · 예산 · 아산 · 천안",
+          hubEn: "Taean · Boryeong · Gongju · Buyeo · Yesan",
+          places: [
+            { id: "cn-001", nameKo: "태안 꽃지해수욕장", nameEn: "Kkotji Beach", category: "Ocean & Sunset", highlight: "할미·할아비바위 사이로 떨어지는 서해 3대 낙조 명소" },
+            { id: "cn-002", nameKo: "보령 대천해수욕장", nameEn: "Daecheon Beach", category: "Ocean & Festival", highlight: "서해 최대 패각분 백사장과 머드축제 개최지" },
+            { id: "cn-003", nameKo: "공주 공산성 & 무령왕릉", nameEn: "Gongsanseong Fortress", category: "UNESCO Heritage", highlight: "금강을 내려다보는 백제 왕도 성곽길과 야간 조명" },
+            { id: "cn-004", nameKo: "부여 궁남지 & 백제문화단지", nameEn: "Gungnamji Pond & Baekje Cultural Land", category: "Heritage & Photo", highlight: "한국 최초 인공 연못 연꽃 풍경과 백제 왕궁 재현 단지" },
+            { id: "cn-005", nameKo: "예산 예당호 출렁다리 & 예산상설시장", nameEn: "Yedangho Suspension Bridge", category: "Bridge & Market", highlight: "국내 최장급 호수 출렁다리 야경과 레트로 장터 먹거리" },
+            { id: "cn-006", nameKo: "아산 공세리성당 & 천안 독립기념관", nameEn: "Gongseri Cathedral & Independence Hall", category: "Architecture & History", highlight: "드라마 촬영지로 유명한 고딕 성당과 대규모 역사 기념관" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "DAEJEON",
+      provinceKo: "대전광역시",
+      provinceEn: "Daejeon",
+      hubs: [
+        {
+          hubId: "dj-all",
+          hubKo: "중구 · 서구 · 유성",
+          hubEn: "Jung-gu · Seo-gu · Yuseong",
+          places: [
+            { id: "dj-001", nameKo: "성심당 본점 & 은행동 스카이로드", nameEn: "Sungsimdang Bakery & Skyroad", category: "Gourmet & Street", highlight: "대한민국 대표 베이커리 성지와 원도심 대형 LED 아케이드" },
+            { id: "dj-002", nameKo: "한밭수목원", nameEn: "Hanbat Arboretum", category: "Garden & Park", highlight: "전국 최대 도심 인공 수목원과 열대식물원" },
+            { id: "dj-003", nameKo: "엑스포과학공원 한빛탑 & 물빛광장", nameEn: "Expo Science Park Hanbit Tower", category: "Landmark & Nightview", highlight: "갑천변 야경 전망대와 음악분수 쇼" },
+            { id: "dj-004", nameKo: "계족산 황톳길", nameEn: "Gyejoksan Red Clay Trail", category: "Nature & Wellness", highlight: "맨발로 걷는 14.5km 숲속 황토 산책길" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "SEJONG",
+      provinceKo: "세종특별자치시",
+      provinceEn: "Sejong",
+      hubs: [
+        {
+          hubId: "sj-all",
+          hubKo: "세종호수 · 금강 · 전동",
+          hubEn: "Sejong Lake · Geumgang",
+          places: [
+            { id: "sj-001", nameKo: "국립세종수목원", nameEn: "Sejong National Arboretum", category: "Garden", highlight: "국내 최대 사계절 온실과 한국 전통 정원" },
+            { id: "sj-002", nameKo: "세종호수공원 & 이응다리 (금강보행교)", nameEn: "Sejong Lake Park & Ieung Bridge", category: "Park & Nightview", highlight: "환형 복층 보행교 야경과 호수 수상무대섬 산책" },
+            { id: "sj-003", nameKo: "대통령기록관", nameEn: "Presidential Archives", category: "Architecture & Museum", highlight: "옥새 모양 유리 큐브 건축물과 무료 상설 전시" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "JEONBUK",
+      provinceKo: "전북특별자치도",
+      provinceEn: "Jeonbuk-do",
+      hubs: [
+        {
+          hubId: "jb-all",
+          hubKo: "전주 · 군산 · 부안 · 남원 · 진안",
+          hubEn: "Jeonju · Gunsan · Buan · Namwon · Jinan",
+          places: [
+            { id: "jb-001", nameKo: "전주한옥마을 & 경기전 · 전동성당", nameEn: "Jeonju Hanok Village", category: "Heritage & Experience", highlight: "700여 채 한옥 군락, 한복 체험, 전주비빔밥 미식 성지" },
+            { id: "jb-002", nameKo: "전주 남부시장 야시장", nameEn: "Jeonju Nambu Night Market", category: "Night Market", highlight: "금·토 밤마다 열리는 다국적·로컬 길거리 음식 축제" },
+            { id: "jb-003", nameKo: "군산 근대역사박물관 & 경암동 철길마을", nameEn: "Gunsan Modern History & Railroad Village", category: "Retro & Photo", highlight: "1930년대 근대 건축 시간여행과 교복 스냅 철길" },
+            { id: "jb-004", nameKo: "부안 채석강 & 변산반도", nameEn: "Chaeseokgang Cliffs", category: "Nature & Sunset", highlight: "수만 권의 책을 쌓아 올린 듯한 해식절벽과 해식동굴 낙조" },
+            { id: "jb-005", nameKo: "남원 광한루원 & 진안 마이산 탑사", nameEn: "Gwanghalluwon & Maisan Tapsa", category: "Heritage & Mystery", highlight: "춘향전 배경 전통 누각 정원과 신비로운 돌탑 사찰" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "JEONNAM",
+      provinceKo: "전라남도",
+      provinceEn: "Jeollanam-do",
+      hubs: [
+        {
+          hubId: "jn-all",
+          hubKo: "여수 · 순천 · 담양 · 보성 · 목포",
+          hubEn: "Yeosu · Suncheon · Damyang · Boseong · Mokpo",
+          places: [
+            { id: "jn-001", nameKo: "여수 해상케이블카 & 오동도", nameEn: "Yeosu Marine Cable Car & Odongdo", category: "Ocean & Activity", highlight: "돌산·자산을 잇는 바다 위 케이블카와 동백꽃 섬 산책" },
+            { id: "jn-002", nameKo: "여수 낭만포차거리 · 향일암 · 여수 아르떼뮤지엄", nameEn: "Yeosu Night Sea & Hyangiram", category: "Nightview & Art", highlight: "돌산대교 밤바다 야경, 일출 암자, 대형 미디어아트관" },
+            { id: "jn-003", nameKo: "순천만국가정원 & 순천만습지", nameEn: "Suncheonman Bay National Garden", category: "Eco Garden", highlight: "세계적 규모의 국가정원과 황금빛 갈대밭 S자 수로 일몰" },
+            { id: "jn-004", nameKo: "순천 낙안읍성", nameEn: "Naganeupseong Folk Village", category: "Heritage", highlight: "실제 주민이 거주하는 조선시대 성곽과 초가 마을" },
+            { id: "jn-005", nameKo: "담양 죽녹원 & 메타세쿼이아길", nameEn: "Juknokwon Bamboo Garden", category: "Nature & Walk", highlight: "울창한 대나무 숲 산책로와 가로수길 포토존" },
+            { id: "jn-006", nameKo: "보성 대한다원 녹차밭 & 목포 해상케이블카", nameEn: "Boseong Tea Plantation & Mokpo Cable Car", category: "Nature & Ocean", highlight: "계단식 초록 차밭 능선과 유달산·다도해 파노라마 케이블카" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "GWANGJU",
+      provinceKo: "광주광역시",
+      provinceEn: "Gwangju",
+      hubs: [
+        {
+          hubId: "gj-all",
+          hubKo: "동구 · 남구 · 광산 · 무등산",
+          hubEn: "Dong-gu · Nam-gu · Mudeungsan",
+          places: [
+            { id: "gj-001", nameKo: "국립아시아문화전당 (ACC)", nameEn: "Asia Culture Center", category: "Culture & Architecture", highlight: "아시아 최대 규모 복합문화예술 전시·공연 공간" },
+            { id: "gj-002", nameKo: "양림동 역사문화마을 (펭귄마을)", nameEn: "Yangnim-dong Culture Village", category: "Retro & History", highlight: "근대 선교사 사택과 업사이클링 골목 아트 거리" },
+            { id: "gj-003", nameKo: "무등산 국립공원 & 1913송정역시장", nameEn: "Mudeungsan & Songjeong Station Market", category: "Nature & Market", highlight: "세계지질공원 주상절리대 산행과 레트로 야간 먹거리 시장" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "GYEONGBUK",
+      provinceKo: "경상북도",
+      provinceEn: "Gyeongsangbuk-do",
+      hubs: [
+        {
+          hubId: "gb-gyeongju",
+          hubKo: "경주",
+          hubEn: "Gyeongju",
+          places: [
+            { id: "gb-001", nameKo: "대릉원 · 첨성대 · 동궁과 월지 · 월정교", nameEn: "Daereungwon, Cheomseongdae & Wolji Pond", category: "UNESCO Heritage & Night", highlight: "천마총 고분군과 대한민국 최고 신라 궁궐·목조교량 야경" },
+            { id: "gb-002", nameKo: "불국사 & 석굴암", nameEn: "Bulguksa Temple & Seokguram Grotto", category: "UNESCO Heritage", highlight: "통일신라 불교 예술의 정수를 담은 유네스코 세계유산" },
+            { id: "gb-003", nameKo: "황리단길 & 경주 양동마을", nameEn: "Hwangnidan-gil & Yangdong Village", category: "Trend & Heritage", highlight: "한옥 골목의 트렌디한 상점가와 조선 양반 전통마을" }
+          ]
+        },
+        {
+          hubId: "gb-andong-pohang",
+          hubKo: "안동 · 포항 · 문경 · 울릉",
+          hubEn: "Andong · Pohang · Mungyeong · Ulleung",
+          places: [
+            { id: "gb-004", nameKo: "안동 하회마을 & 월영교", nameEn: "Andong Hahoe Village & Wolyeonggyo", category: "UNESCO Heritage", highlight: "낙동강이 휘감는 유네스코 전통마을과 국내 최장 목책교 야경" },
+            { id: "gb-005", nameKo: "포항 스페이스워크 (환호공원)", nameEn: "Pohang Space Walk", category: "Landmark & Photo", highlight: "영일만 바다가 내려다보이는 롤러코스터형 체험 조형물" },
+            { id: "gb-006", nameKo: "포항 호미곶 해맞이광장 & 구룡포 일본인가옥거리", nameEn: "Homigot & Guryongpo Street", category: "Ocean & Drama", highlight: "바다 위 상생의 손 일출 명소와 드라마 촬영 근대 골목" },
+            { id: "gb-007", nameKo: "문경새재 도립공원 & 울릉도 · 독도", nameEn: "Mungyeong Saejae & Ulleungdo", category: "Nature", highlight: "맨발로 걷는 옛길 흙길 산책로와 신비의 화산섬 비경" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "GYEONGNAM",
+      provinceKo: "경상남도",
+      provinceEn: "Gyeongsangnam-do",
+      hubs: [
+        {
+          hubId: "gn-all",
+          hubKo: "통영 · 거제 · 남해 · 진주 · 창원",
+          hubEn: "Tongyeong · Geoje · Namhae · Jinju · Changwon",
+          places: [
+            { id: "gn-001", nameKo: "통영 동피랑 벽화마을 & 스카이라인 루지", nameEn: "Dongpirang Village & Tongyeong Luge", category: "Photo & Activity", highlight: "강구안 항구가 내려다보이는 벽화 언덕과 다도해 루지 트랙" },
+            { id: "gn-002", nameKo: "거제 바람의 언덕 & 매미성", nameEn: "Windy Hill & Maemiseong Fortress", category: "Ocean & Photo", highlight: "풍차 언덕과 바다를 배경으로 쌓아 올린 유럽풍 화강암 성벽" },
+            { id: "gn-003", nameKo: "거제 외도 보타니아", nameEn: "Oedo Botania", category: "Island Garden", highlight: "유람선으로 들어가는 해상 식물원과 해금강 선상 관광" },
+            { id: "gn-004", nameKo: "남해 독일마을 & 보리암", nameEn: "Namhae German Village & Boriam", category: "Exotic & Ocean", highlight: "주황 지붕 해안 마을과 한려해상 다도해 절경 사찰" },
+            { id: "gn-005", nameKo: "진주성 & 촉석루 / 창원 진해 여좌천 · 경화역", nameEn: "Jinjuseong Fortress & Jinhae Cherry Blossom", category: "History & Season", highlight: "남강 야경이 빛나는 성곽과 세계 최대 봄 벚꽃 명소" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "DAEGU",
+      provinceKo: "대구광역시",
+      provinceEn: "Daegu",
+      hubs: [
+        {
+          hubId: "dg-all",
+          hubKo: "중구 · 수성 · 남구 · 팔공산",
+          hubEn: "Jung-gu · Suseong · Nam-gu · Palgongsan",
+          places: [
+            { id: "dg-001", nameKo: "김광석다시그리기길 & 근대문화골목", nameEn: "Kim Kwang-seok Street", category: "Culture & Walk", highlight: "벽화·음악이 흐르는 골목과 청라언덕·계산성당 투어" },
+            { id: "dg-002", nameKo: "서문시장 야시장", nameEn: "Seomun Night Market", category: "Night Market", highlight: "전국 최대 규모 야시장 퓨전 먹거리와 버스킹 공연" },
+            { id: "dg-003", nameKo: "이월드 & 83타워", nameEn: "E-World & 83 Tower", category: "Theme Park & Nightview", highlight: "대구 도심 파노라마 전망대와 야간 불빛 테마파크" },
+            { id: "dg-004", nameKo: "수성못 & 앞산전망대", nameEn: "Suseongmot Lake & Apsan Observatory", category: "Nightview & Walk", highlight: "호수 영상음악분수와 대구 시내 전체가 보이는 전망대" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "ULSAN",
+      provinceKo: "울산광역시",
+      provinceEn: "Ulsan",
+      hubs: [
+        {
+          hubId: "us-all",
+          hubKo: "동구 · 울주 · 남구 · 중구",
+          hubEn: "Dong-gu · Ulju · Nam-gu",
+          places: [
+            { id: "us-001", nameKo: "대왕암공원 & 출렁다리", nameEn: "Daewangam Park & Suspension Bridge", category: "Ocean & Bridge", highlight: "해송 숲길과 기암괴석 해안 위를 건너는 303m 해상 출렁다리" },
+            { id: "us-002", nameKo: "간절곶", nameEn: "Ganjeolgot Cape", category: "Ocean & Sunrise", highlight: "한반도 육지에서 해가 가장 먼저 떠오르는 소망우체통 명소" },
+            { id: "us-003", nameKo: "태화강 국가정원 십리대숲", nameEn: "Taehwagang National Garden", category: "Eco Garden", highlight: "도심 강변 4km 대나무 숲길과 야간 은하수길 조명" },
+            { id: "us-004", nameKo: "장생포 고래문화마을", nameEn: "Jangsaengpo Whale Village", category: "Retro & Theme", highlight: "1970년대 포경 어촌 복원 마을과 모노레일 체험" }
+          ]
+        }
+      ]
+    },
+    {
+      provinceCode: "JEJU",
+      provinceKo: "제주특별자치도",
+      provinceEn: "Jeju",
+      hubs: [
+        {
+          hubId: "jj-east",
+          hubKo: "제주시 동부 (성산 · 구좌 · 조천 · 우도)",
+          hubEn: "East Jeju (Seongsan · Gujwa · Udo)",
+          places: [
+            { id: "jj-001", nameKo: "성산일출봉 & 광치기해변", nameEn: "Seongsan Ilchulbong & Gwangchigi Beach", category: "UNESCO Nature", highlight: "유네스코 세계자연유산 수성화산체와 썰물 때 이끼 바위 해변" },
+            { id: "jj-002", nameKo: "우도 (검멀레 · 서빈백사)", nameEn: "Udo Island", category: "Island & Ocean", highlight: "성산항에서 배로 15분, 에메랄드빛 산호 해변과 해안 드라이브" },
+            { id: "jj-003", nameKo: "섭지코지", nameEn: "Seopjikoji", category: "Ocean & Walk", highlight: "성산일출봉을 마주 보는 붉은 화산송이 해안 산책로" },
+            { id: "jj-004", nameKo: "함덕해수욕장 · 월정리해변 · 비자림", nameEn: "Hamdeok, Woljeongri & Bijarim Forest", category: "Ocean & Forest", highlight: "서우봉 잔디 언덕 에메랄드 바다와 천년 비자나무 숲길" },
+            { id: "jj-005", nameKo: "스누피가든", nameEn: "Snoopy Garden", category: "Theme Garden", highlight: "피너츠 만화 에피소드를 구현한 실내 전시관 및 야외 정원" }
+          ]
+        },
+        {
+          hubId: "jj-west-south",
+          hubKo: "서귀포 · 제주시 서부 (중문 · 애월 · 한림 · 한라산)",
+          hubEn: "Seogwipo & West Jeju (Jungmun · Aewol · Hallasan)",
+          places: [
+            { id: "jj-006", nameKo: "한라산 국립공원", nameEn: "Hallasan National Park", category: "UNESCO Nature", highlight: "백록담 정상 코스 및 어리목·영실 탐방로 트레킹" },
+            { id: "jj-007", nameKo: "주상절리대 & 천지연폭포", nameEn: "Jusangjeolli Cliff & Cheonjiyeon Waterfall", category: "Nature", highlight: "용암이 굳어 만든 육각형 해안 기둥 절벽과 난대림 폭포" },
+            { id: "jj-008", nameKo: "협재해수욕장 & 애월 한담해안산책로", nameEn: "Hyeopjae Beach & Aewol Coastal Trail", category: "Ocean & Sunset", highlight: "비양도가 보이는 투명한 에메랄드빛 해변과 용암 해안길" },
+            { id: "jj-009", nameKo: "카멜리아힐 & 9.81파크", nameEn: "Camellia Hill & 9.81 Park", category: "Garden & Activity", highlight: "사계절 꽃 정원 포토존과 바다를 보며 달리는 무동력 레이싱" }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+  const LANGUAGES = [
+    { id: 'ko', label: '한국어' }, { id: 'en', label: 'English' },
+    { id: 'ja', label: '日本語' }, { id: 'es', label: 'Español' },
+    { id: 'zh', label: '中文' }, { id: 'ru', label: 'Русский' }
+  ];
+  const COPY = {
+    ko: {
+      appTitle: 'K-ROUTE — 나만의 한국 여행 루트', language: '언어 선택', mainNav: '주요 메뉴',
+      overviewTitle: '대한민국 17개 시·도', overviewSub: '여행할 지역을 선택하면 동네와 추천 장소를 둘러볼 수 있어요', provinceCount: '17개 시·도',
+      listView: '지역 목록 펼쳐 보기', hideList: '지역 목록 닫기',
+      addDaysMore: '여러 날 한 번에 추가', addDaysLabel: '추가할 일수', addDaysButton: '일 추가',
+      routeSearchTitle: '장소 검색', routeSearchPlaceholder: '장소 이름, 지역, 동네 검색', searchNoResults: '검색 결과가 없어요.',
+      koreaMap: '전국 지도', step1: '방문할 시·도와 동네 선택', step1Help: '시·도를 선택한 뒤 동네를 고르면 장소를 둘러보고 일정에 담을 수 있어요.',
+      province: '시·도', step2: '선택한 장소 일정', savedTitle: '저장한 장소',
+      savedHelp: '하트로 저장한 장소를 모아보고 현재 선택한 일정에 담을 수 있어요.',
+      explore: '지도 탐색', route: '내 일정', saved: '저장함', all: '전체',
+      recommended: '{name} 추천 장소', spots: '{count}곳', verified: '확인일 {date}', mapPlaces: '{count}개 추천 장소', details: '상세 · 길찾기',
+      addToDay: '+ {day} 일정에 담기', addedToDay: '✓ {day} 일정에 담김', dayAdded: '{day} 일정이 추가되었습니다',
+      addDay: '+ 일정 추가', maxDays: '최대 60일까지 일정을 만들 수 있어요', deleteDayLabel: '{day} 삭제', confirmDeleteDay: '{day}와 포함된 장소 {count}곳을 삭제할까요?', dayDeleted: '{day} 일정을 삭제했습니다',
+      add: '+ 담기', added: '✓ 담김', alreadyAdded: '이미 {day} 일정에 담긴 장소예요',
+      placeAdded: '{place}을(를) {day} 일정에 담았습니다', saveDone: '{place}을(를) 저장했습니다', unsaveDone: '저장을 해제했습니다',
+      placeCount: '{count}곳', routeEmpty: '아직 일정에 담은 장소가 없어요',
+      routeEmptyHelp: '지도 탐색에서 장소를 고르거나 위 검색창에서 찾아 일정에 추가해 보세요.',
+      noPlaces: '이 동네에는 등록된 장소가 없습니다', noPlacesHelp: '다른 동네를 선택해 보세요.',
+      savedEmpty: '아직 저장한 장소가 없습니다', savedEmptyHelp: '지도 탐색에서 하트를 눌러 장소를 저장해 보세요.',
+      goExplore: '지도 탐색으로 이동', note: '방문 메모를 입력하세요', external: '외부 지도로 길찾기',
+      quickNote: '장소 설명', addNow: '현재 일정에 담기', remove: '삭제', moveUp: '위로 이동', moveDown: '아래로 이동',
+      address: '주소', hours: '운영시간', source: '정보 출처', placeData: '장소 이름은 마스터 데이터의 한국어·영어 표기를 사용합니다.',
+      naver: '네이버 지도', kakao: '카카오맵', google: 'Google Maps'
+    },
+    en: {
+      appTitle: 'K-ROUTE — Your Korea, Your Route', language: 'Select language', mainNav: 'Main navigation',
+      overviewTitle: 'Explore Korea’s 17 Regions', overviewSub: 'Choose a province or city to browse neighborhoods and places', provinceCount: '17 Regions',
+      listView: 'Show region list', hideList: 'Hide region list',
+      addDaysMore: 'Add multiple days', addDaysLabel: 'Number of days to add', addDaysButton: 'Add days',
+      routeSearchTitle: 'Search places', routeSearchPlaceholder: 'Search places, regions, or neighborhoods', searchNoResults: 'No matching places.',
+      koreaMap: 'Korea map', step1: 'Choose a province and neighborhood', step1Help: 'Choose a region, then browse a neighborhood and add places to your itinerary.',
+      province: 'Province or city', step2: 'Places in your itinerary', savedTitle: 'Saved places',
+      savedHelp: 'Review bookmarked places and add them to the selected day.',
+      explore: 'Explore', route: 'My route', saved: 'Saved', all: 'All',
+      recommended: 'Places in {name}', spots: '{count} places', verified: 'Data checked {date}', mapPlaces: '{count} curated places', details: 'Details · Map',
+      addToDay: '+ Add to {day}', addedToDay: '✓ Added to {day}', dayAdded: '{day} added',
+      addDay: '+ Add day', maxDays: 'You can plan up to 60 days', deleteDayLabel: 'Delete {day}', confirmDeleteDay: 'Delete {day} and its {count} places?', dayDeleted: '{day} was deleted',
+      add: '+ Add', added: '✓ Added', alreadyAdded: 'This place is already in {day}',
+      placeAdded: 'Added {place} to {day}', saveDone: 'Saved {place}', unsaveDone: 'Removed from saved places',
+      placeCount: '{count} places', routeEmpty: 'No places in your itinerary yet',
+      routeEmptyHelp: 'Choose a place in Explore or find one with the search box above.',
+      noPlaces: 'No places are listed in this neighborhood', noPlacesHelp: 'Choose another neighborhood.',
+      savedEmpty: 'No saved places yet', savedEmptyHelp: 'Tap a heart in Explore to save a place.',
+      goExplore: 'Explore places', note: 'Add a visit note', external: 'Open directions in a map app',
+      quickNote: 'About this place', addNow: 'Add to itinerary', remove: 'Remove', moveUp: 'Move up', moveDown: 'Move down',
+      address: 'Address', hours: 'Hours', source: 'Source', placeData: 'Place names use the Korean and English names in the master data.',
+      naver: 'NAVER Map', kakao: 'KakaoMap', google: 'Google Maps'
+    },
+    ja: {
+      appTitle: 'K-ROUTE — あなたの韓国、あなたのルート', language: '言語を選択', mainNav: 'メインメニュー',
+      overviewTitle: '韓国の17の地域を探す', overviewSub: '都道府県・広域市を選んで、エリアと観光スポットを見つけましょう', provinceCount: '17地域',
+      listView: '地域リストを見る', hideList: '地域リストを閉じる',
+      addDaysMore: '複数日をまとめて追加', addDaysLabel: '追加する日数', addDaysButton: '日程を追加',
+      routeSearchTitle: 'スポットを検索', routeSearchPlaceholder: 'スポット名・地域・エリアを検索', searchNoResults: '該当するスポットがありません。',
+      koreaMap: '全国マップ', step1: '訪問する地域とエリアを選択', step1Help: '地域を選び、エリアを絞り込んで、行きたい場所を旅程に追加できます。',
+      province: '都道府県・広域市', step2: '旅程に追加した場所', savedTitle: '保存した場所',
+      savedHelp: 'お気に入りの場所を確認して、選択中の日程に追加できます。',
+      explore: 'スポット検索', route: '旅程', saved: '保存済み', all: 'すべて',
+      recommended: '{name}のおすすめスポット', spots: '{count}か所', verified: '確認日 {date}', mapPlaces: 'おすすめスポット {count}か所', details: '詳細 · 地図',
+      addToDay: '+ {day}に追加', addedToDay: '✓ {day}に追加済み', dayAdded: '{day}を追加しました',
+      addDay: '+ 日程を追加', maxDays: '最大60日まで計画できます', deleteDayLabel: '{day}を削除', confirmDeleteDay: '{day}と含まれるスポット{count}件を削除しますか？', dayDeleted: '{day}を削除しました',
+      add: '+ 追加', added: '✓ 追加済み', alreadyAdded: 'この場所はすでに{day}に追加されています',
+      placeAdded: '{place}を{day}に追加しました', saveDone: '{place}を保存しました', unsaveDone: '保存を解除しました',
+      placeCount: '{count}か所', routeEmpty: '旅程に場所がありません',
+      routeEmptyHelp: 'スポット検索で探すか、探索画面で選んだ場所をここに追加できます。',
+      noPlaces: 'このエリアに登録された場所はありません', noPlacesHelp: '別のエリアを選んでください。',
+      savedEmpty: '保存した場所はまだありません', savedEmptyHelp: '検索画面でハートをタップして場所を保存できます。',
+      goExplore: 'スポットを探す', note: '訪問メモを入力', external: '地図アプリで経路を開く',
+      quickNote: 'スポット紹介', addNow: '旅程に追加', remove: '削除', moveUp: '上へ移動', moveDown: '下へ移動',
+      address: '住所', hours: '営業時間', source: '情報源', placeData: 'スポット名はマスターデータの韓国語・英語表記を使用します。',
+      naver: 'NAVERマップ', kakao: 'KakaoMap', google: 'Google Maps'
+    },
+    es: {
+      appTitle: 'K-ROUTE — Tu Corea, tu ruta', language: 'Elegir idioma', mainNav: 'Navegación principal',
+      overviewTitle: 'Explora las 17 regiones de Corea', overviewSub: 'Elige una provincia o ciudad para descubrir barrios y lugares', provinceCount: '17 regiones',
+      listView: 'Ver lista de regiones', hideList: 'Ocultar lista de regiones',
+      addDaysMore: 'Añadir varios días', addDaysLabel: 'Número de días', addDaysButton: 'Añadir días',
+      routeSearchTitle: 'Buscar lugares', routeSearchPlaceholder: 'Buscar lugares, regiones o barrios', searchNoResults: 'No hay lugares que coincidan.',
+      koreaMap: 'Mapa de Corea', step1: 'Elige una región y un barrio', step1Help: 'Elige una región, explora sus barrios y añade lugares a tu itinerario.',
+      province: 'Provincia o ciudad', step2: 'Lugares de tu itinerario', savedTitle: 'Lugares guardados',
+      savedHelp: 'Consulta tus favoritos y añádelos al día seleccionado.',
+      explore: 'Explorar', route: 'Mi ruta', saved: 'Guardados', all: 'Todos',
+      recommended: 'Lugares en {name}', spots: '{count} lugares', verified: 'Datos revisados {date}', mapPlaces: '{count} lugares recomendados', details: 'Detalles · Mapa',
+      addToDay: '+ Añadir a {day}', addedToDay: '✓ Añadido a {day}', dayAdded: '{day} añadido',
+      addDay: '+ Añadir día', maxDays: 'Puedes planificar hasta 60 días', deleteDayLabel: 'Eliminar {day}', confirmDeleteDay: '¿Eliminar {day} y sus {count} lugares?', dayDeleted: 'Se eliminó {day}',
+      add: '+ Añadir', added: '✓ Añadido', alreadyAdded: 'Este lugar ya está en {day}',
+      placeAdded: '{place} se añadió a {day}', saveDone: '{place} se guardó', unsaveDone: 'Se quitó de guardados',
+      placeCount: '{count} lugares', routeEmpty: 'Aún no hay lugares en tu itinerario',
+      routeEmptyHelp: 'Elige un lugar en Explorar o búscalo con el campo de arriba.',
+      noPlaces: 'No hay lugares registrados en este barrio', noPlacesHelp: 'Elige otro barrio.',
+      savedEmpty: 'Aún no hay lugares guardados', savedEmptyHelp: 'Toca el corazón en Explorar para guardar un lugar.',
+      goExplore: 'Explorar lugares', note: 'Añade una nota para la visita', external: 'Abrir indicaciones en un mapa',
+      quickNote: 'Sobre este lugar', addNow: 'Añadir al itinerario', remove: 'Quitar', moveUp: 'Subir', moveDown: 'Bajar',
+      address: 'Dirección', hours: 'Horario', source: 'Fuente', placeData: 'Los nombres usan las versiones coreana e inglesa de los datos maestros.',
+      naver: 'NAVER Map', kakao: 'KakaoMap', google: 'Google Maps'
+    },
+    zh: {
+      appTitle: 'K-ROUTE — 探索你的韩国路线', language: '选择语言', mainNav: '主导航',
+      overviewTitle: '探索韩国17个地区', overviewSub: '选择道或广域市，浏览街区和景点', provinceCount: '17个地区',
+      listView: '展开地区列表', hideList: '收起地区列表',
+      addDaysMore: '一次添加多天', addDaysLabel: '要添加的天数', addDaysButton: '添加天数',
+      routeSearchTitle: '搜索地点', routeSearchPlaceholder: '搜索地点、地区或街区', searchNoResults: '没有匹配的地点。',
+      koreaMap: '韩国地图', step1: '选择要游览的地区和街区', step1Help: '先选择地区，再浏览街区并将景点加入行程。',
+      province: '道或广域市', step2: '行程中的景点', savedTitle: '已收藏景点',
+      savedHelp: '查看收藏地点，并添加到当前选择的日期。',
+      explore: '探索', route: '我的行程', saved: '收藏', all: '全部',
+      recommended: '{name}景点推荐', spots: '{count}个地点', verified: '数据核验日期 {date}', mapPlaces: '{count}个推荐景点', details: '详情 · 地图',
+      addToDay: '+ 添加到{day}', addedToDay: '✓ 已添加到{day}', dayAdded: '已添加{day}',
+      addDay: '+ 添加一天', maxDays: '最多可规划60天', deleteDayLabel: '删除{day}', confirmDeleteDay: '要删除{day}及其中的{count}个地点吗？', dayDeleted: '已删除{day}',
+      add: '+ 添加', added: '✓ 已添加', alreadyAdded: '此地点已在{day}行程中',
+      placeAdded: '已将{place}添加到{day}', saveDone: '已收藏{place}', unsaveDone: '已取消收藏',
+      placeCount: '{count}个地点', routeEmpty: '行程中还没有地点',
+      routeEmptyHelp: '可在探索页选择地点，或使用上方搜索框查找并添加。',
+      noPlaces: '此街区暂无景点', noPlacesHelp: '请尝试选择其他街区。',
+      savedEmpty: '还没有收藏地点', savedEmptyHelp: '在探索页面点击爱心即可收藏地点。',
+      goExplore: '探索景点', note: '添加游览备注', external: '在地图应用中查看路线',
+      quickNote: '地点介绍', addNow: '添加到行程', remove: '移除', moveUp: '上移', moveDown: '下移',
+      address: '地址', hours: '营业时间', source: '信息来源', placeData: '地点名称使用主数据中的韩语和英语名称。',
+      naver: 'NAVER地图', kakao: 'KakaoMap', google: 'Google地图'
+    },
+    ru: {
+      appTitle: 'K-ROUTE — Твоя Корея, твой маршрут', language: 'Выбрать язык', mainNav: 'Главная навигация',
+      overviewTitle: 'Откройте 17 регионов Кореи', overviewSub: 'Выберите провинцию или город, чтобы посмотреть районы и места', provinceCount: '17 регионов',
+      listView: 'Показать список регионов', hideList: 'Скрыть список регионов',
+      addDaysMore: 'Добавить несколько дней', addDaysLabel: 'Сколько дней добавить', addDaysButton: 'Добавить дни',
+      routeSearchTitle: 'Поиск мест', routeSearchPlaceholder: 'Место, регион или район', searchNoResults: 'Подходящих мест не найдено.',
+      koreaMap: 'Карта Кореи', step1: 'Выберите регион и район', step1Help: 'Выберите регион, просмотрите районы и добавьте места в маршрут.',
+      province: 'Провинция или город', step2: 'Места в вашем маршруте', savedTitle: 'Сохранённые места',
+      savedHelp: 'Просматривайте избранное и добавляйте места в выбранный день.',
+      explore: 'Обзор', route: 'Мой маршрут', saved: 'Избранное', all: 'Все',
+      recommended: 'Места: {name}', spots: '{count} мест', verified: 'Дата проверки данных: {date}', mapPlaces: '{count} рекомендованных мест', details: 'Подробнее · Карта',
+      addToDay: '+ Добавить: {day}', addedToDay: '✓ Добавлено: {day}', dayAdded: 'Добавлен {day}',
+      addDay: '+ Добавить день', maxDays: 'Можно запланировать до 60 дней', deleteDayLabel: 'Удалить: {day}', confirmDeleteDay: 'Удалить {day} и {count} мест из него?', dayDeleted: 'Удалён: {day}',
+      add: '+ Добавить', added: '✓ Добавлено', alreadyAdded: 'Это место уже добавлено в {day}',
+      placeAdded: '{place} добавлено в {day}', saveDone: '{place} сохранено', unsaveDone: 'Удалено из избранного',
+      placeCount: '{count} мест', routeEmpty: 'В маршруте пока нет мест',
+      routeEmptyHelp: 'Выберите место в обзоре или найдите его через строку поиска выше.',
+      noPlaces: 'В этом районе пока нет мест', noPlacesHelp: 'Выберите другой район.',
+      savedEmpty: 'Нет сохранённых мест', savedEmptyHelp: 'Нажмите на сердечко в обзоре, чтобы сохранить место.',
+      goExplore: 'Посмотреть места', note: 'Добавить заметку о посещении', external: 'Открыть маршрут в картах',
+      quickNote: 'О месте', addNow: 'Добавить в маршрут', remove: 'Удалить', moveUp: 'Переместить вверх', moveDown: 'Переместить вниз',
+      address: 'Адрес', hours: 'Часы работы', source: 'Источник', placeData: 'Названия мест взяты из мастер-данных на корейском и английском языках.',
+      naver: 'NAVER Map', kakao: 'KakaoMap', google: 'Google Maps'
+    }
+  };
+
+  const PROVINCE_PINS = {
+    SEOUL: [166, 79], BUSAN: [236, 170], INCHEON: [130, 92], GYEONGGI: [171, 91], GANGWON: [222, 73],
+    CHUNGBUK: [185, 111], CHUNGNAM: [148, 130], DAEJEON: [171, 137], SEJONG: [161, 122],
+    JEONBUK: [157, 153], JEONNAM: [148, 179], GWANGJU: [163, 180], GYEONGBUK: [214, 112],
+    GYEONGNAM: [207, 158], DAEGU: [209, 138], ULSAN: [236, 148], JEJU: [134, 198]
+  };
+  const PROVINCES = K_ROUTE_MASTER_DATA.provinces.map((province, provinceIndex) => ({
+    id: province.provinceCode,
+    ko: province.provinceKo,
+    en: province.provinceEn,
+    pin: PROVINCE_PINS[province.provinceCode] || [140 + (provinceIndex % 6) * 13, 80 + (provinceIndex % 7) * 13],
+    hubs: province.hubs.map((hub, hubIndex) => ({
+      id: hub.hubId, ko: hub.hubKo, en: hub.hubEn, index: hubIndex
+    }))
+  }));
+  const PLACES = K_ROUTE_MASTER_DATA.provinces.flatMap(province => province.hubs.flatMap((hub, hubIndex) =>
+    hub.places.map((place, placeIndex) => ({
+      id: place.id, city: province.provinceCode, district: hub.hubId,
+      koName: place.nameKo, enName: place.nameEn, category: place.category,
+      highlight: place.highlight || '', hubIndex, placeIndex
+    }))
+  ));
+
+  const state = {
+    lang: 'ko', activeTab: 'explore', exploreStage: 'overview',
+    selectedCityId: PROVINCES[0].id, districtFilter: 'all', selectedPlaceId: PLACES[0]?.id || '', provinceListShown: false,
+    routeSearchQuery: '', activeDayIdx: 0, transitionInProgress: false,
+    savedIds: [], days: [{ id: 'day-1', stops: [] }], nextDayId: 2, detailPlaceId: ''
+  };
+  const glassPanelRuns = new WeakMap();
+  let glassPanelRunId = 0;
+
+  function transitionGlassPanel(element, open, duration = 320, force = false) {
+    if (!element) return Promise.resolve();
+    const desired = String(open);
+    const activeRun = glassPanelRuns.get(element);
+    if (!force && element.dataset.glassMotionOpen === desired) {
+      if (activeRun?.open === open) return activeRun.promise;
+      if (!activeRun && (open ? !element.hidden : element.hidden)) return Promise.resolve();
+    }
+
+    const wasHidden = element.hidden;
+    const computed = window.getComputedStyle?.(element);
+    const currentHeight = wasHidden ? 0 : element.getBoundingClientRect().height;
+    const parsedOpacity = Number.parseFloat(computed?.opacity);
+    const currentOpacity = wasHidden ? 0 : (Number.isFinite(parsedOpacity) ? parsedOpacity : 1);
+    const currentTransform = wasHidden ? 'translateY(8px) scale(.99)' : (computed?.transform && computed.transform !== 'none' ? computed.transform : 'translateY(0) scale(1)');
+    const currentFilter = wasHidden ? 'blur(3px)' : (computed?.filter && computed.filter !== 'none' ? computed.filter : 'blur(0)');
+    const runId = ++glassPanelRunId;
+    if (activeRun?.animation) activeRun.animation.cancel();
+    element.dataset.glassMotionOpen = desired;
+
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion || typeof element.animate !== 'function') {
+      element.hidden = !open;
+      element.style.height = '';
+      element.style.overflow = '';
+      element.style.opacity = '';
+      element.style.transform = '';
+      element.style.filter = '';
+      delete element.dataset.glassAnimating;
+      glassPanelRuns.delete(element);
+      return Promise.resolve();
+    }
+
+    if (!open && wasHidden) return Promise.resolve();
+    element.hidden = false;
+    element.style.height = 'auto';
+    element.style.overflow = '';
+    const naturalHeight = element.getBoundingClientRect().height;
+    const targetHeight = open ? naturalHeight : 0;
+    const startHeight = wasHidden ? 0 : currentHeight;
+    element.style.height = `${startHeight}px`;
+    element.style.overflow = 'hidden';
+    element.dataset.glassAnimating = 'true';
+
+    const animation = element.animate([
+      { height: `${startHeight}px`, opacity: currentOpacity, transform: currentTransform, filter: currentFilter },
+      { height: `${targetHeight}px`, opacity: open ? 1 : 0, transform: open ? 'translateY(0) scale(1)' : 'translateY(-6px) scale(.99)', filter: 'blur(0)' }
+    ], { duration, easing: 'cubic-bezier(.2,.78,.22,1)', fill: 'both' });
+
+    const promise = animation.finished.then(() => {
+      if (glassPanelRuns.get(element)?.id !== runId) return;
+      animation.cancel();
+      element.style.height = '';
+      element.style.overflow = '';
+      element.style.opacity = '';
+      element.style.transform = '';
+      element.style.filter = '';
+      element.hidden = !open;
+      delete element.dataset.glassAnimating;
+      glassPanelRuns.delete(element);
+    }, () => {});
+    glassPanelRuns.set(element, { id: runId, animation, open, promise });
+    return promise;
+  }
+
+  function t(key, values = {}) {
+    const template = COPY[state.lang]?.[key] || COPY.en[key] || key;
+    return template.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
+  }
+  function getPlace(id) { return PLACES.find(place => place.id === id); }
+  function getCity(id) { return PROVINCES.find(province => province.id === id) || PROVINCES[0]; }
+  function getHubs(cityId) { return getCity(cityId).hubs; }
+  function getNbLabel(cityId, hubId) {
+    const hub = getHubs(cityId).find(item => item.id === hubId);
+    return hub ? (state.lang === 'ko' ? hub.ko : hub.en) : hubId;
+  }
+  function getProvinceLabel(province) { return state.lang === 'ko' ? province.ko : province.en; }
+  function getPlaceLabel(place) { return state.lang === 'ko' ? place.koName : place.enName; }
+  function dayLabel(dayNumber) {
+    if (state.lang === 'ko') return `${dayNumber}일차`;
+    if (state.lang === 'ja') return `${dayNumber}日目`;
+    if (state.lang === 'es') return `Día ${dayNumber}`;
+    if (state.lang === 'zh') return `第${dayNumber}天`;
+    if (state.lang === 'ru') return `День ${dayNumber}`;
+    return `Day ${dayNumber}`;
+  }
+  function countLabel(count) {
+    const phrase = COPY[state.lang]?.spots || COPY.en.spots;
+    return phrase.replace('{count}', count);
+  }
+  function getLanguageLabel(languageId) {
+    return LANGUAGES.find(language => language.id === languageId)?.label || LANGUAGES[0].label;
+  }
+  function renderLanguageMenu() {
+    const menu = document.getElementById('language-menu');
+    if (!menu) return;
+    menu.innerHTML = LANGUAGES.map(language => `<button type="button" class="language-option" role="option" aria-selected="${language.id === state.lang}" onclick="changeLanguage('${language.id}')">
+      <span>${language.label}</span><span class="language-option-check" aria-hidden="true">✓</span>
+    </button>`).join('');
+  }
+  function openLanguageMenu() {
+    const menu = document.getElementById('language-menu');
+    const trigger = document.getElementById('language-menu-trigger');
+    if (!menu || !trigger || trigger.getAttribute('aria-expanded') === 'true') return;
+    trigger.setAttribute('aria-expanded', 'true');
+    menu.setAttribute('aria-hidden', 'false');
+    transitionGlassPanel(menu, true, 280).then(() => {
+      if (trigger.getAttribute('aria-expanded') === 'true') menu.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+    });
+  }
+  function closeLanguageMenu(returnFocus = false) {
+    const menu = document.getElementById('language-menu');
+    const trigger = document.getElementById('language-menu-trigger');
+    if (!menu || !trigger) return Promise.resolve();
+    trigger.setAttribute('aria-expanded', 'false');
+    menu.setAttribute('aria-hidden', 'true');
+    if (returnFocus) trigger.focus({ preventScroll: true });
+    return transitionGlassPanel(menu, false, 240);
+  }
+  function toggleLanguageMenu() {
+    const trigger = document.getElementById('language-menu-trigger');
+    if (trigger?.getAttribute('aria-expanded') === 'true') closeLanguageMenu();
+    else openLanguageMenu();
+  }
+  function handleLanguageMenuKeydown(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeLanguageMenu(true);
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const menu = document.getElementById('language-menu');
+    const options = Array.from(menu?.querySelectorAll('.language-option') || []);
+    if (!options.length) return;
+    event.preventDefault();
+    const currentIndex = options.indexOf(document.activeElement);
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1 + options.length) % options.length;
+    if (event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + options.length) % options.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = options.length - 1;
+    options[nextIndex]?.focus({ preventScroll: true });
+  }
+  function installLanguageMenuDismiss() {
+    document.addEventListener('pointerdown', event => {
+      if (!event.target?.closest?.('#language-picker')) closeLanguageMenu();
+    }, true);
+    document.addEventListener('keydown', event => {
+      const trigger = document.getElementById('language-menu-trigger');
+      if (event.key === 'Escape' && trigger?.getAttribute('aria-expanded') === 'true') {
+        event.preventDefault();
+        closeLanguageMenu(true);
+      }
+    }, true);
+  }
+  function applyLanguage() {
+    document.documentElement.lang = state.lang;
+    document.title = t('appTitle');
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder)); });
+    const currentLanguage = document.getElementById('language-current-label');
+    if (currentLanguage) currentLanguage.textContent = getLanguageLabel(state.lang);
+    const trigger = document.getElementById('language-menu-trigger');
+    if (trigger) trigger.setAttribute('aria-label', `${t('language')}: ${getLanguageLabel(state.lang)}`);
+    renderLanguageMenu();
+  }
+
+  function runSmoothTransition(mutate, outgoing, incoming, direction = 1) {
+    if (state.transitionInProgress) return false;
+    state.transitionInProgress = true;
+    const root = document.documentElement;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const exitX = direction > 0 ? -12 : 12;
+    const enterX = -exitX;
+    root.classList.add('has-view-transition');
+
+    const finish = () => {
+      root.classList.remove('view-transition-running');
+      state.transitionInProgress = false;
+    };
+    if (reducedMotion) {
+      mutate();
+      finish();
+      return true;
+    }
+
+    root.classList.add('view-transition-running');
+    const enterIncoming = () => {
+      const animation = incoming?.animate?.([
+        { opacity: 0, transform: `translateX(${enterX}px) scale(.992)`, filter: 'blur(4px)' },
+        { opacity: 1, transform: 'translateX(0) scale(1)', filter: 'blur(0)' }
+      ], { duration: 380, easing: 'cubic-bezier(.2,.78,.22,1)', fill: 'both' });
+      if (!animation) { finish(); return; }
+      animation.finished.then(() => { animation.cancel(); finish(); }, finish);
+    };
+    const exitAnimation = outgoing?.animate?.([
+      { opacity: 1, transform: 'translateX(0) scale(1)', filter: 'blur(0)' },
+      { opacity: 0, transform: `translateX(${exitX}px) scale(.994)`, filter: 'blur(3px)' }
+    ], { duration: 180, easing: 'cubic-bezier(.2,.78,.22,1)', fill: 'forwards' });
+    if (!exitAnimation) {
+      mutate();
+      requestAnimationFrame(enterIncoming);
+      return true;
+    }
+    exitAnimation.finished.then(() => {
+      mutate();
+      exitAnimation.cancel();
+      requestAnimationFrame(enterIncoming);
+    }, () => {
+      mutate();
+      exitAnimation.cancel();
+      requestAnimationFrame(enterIncoming);
+    });
+    return true;
+  }
+  function switchTab(tabName) {
+    const tabs = ['explore', 'route', 'saved'];
+    if (!tabs.includes(tabName) || tabName === state.activeTab || state.transitionInProgress) return;
+    const previousTab = state.activeTab;
+    const outgoing = document.getElementById(`view-${previousTab}`);
+    const incoming = document.getElementById(`view-${tabName}`);
+    const direction = tabs.indexOf(tabName) >= tabs.indexOf(previousTab) ? 1 : -1;
+    runSmoothTransition(() => {
+      state.activeTab = tabName;
+      tabs.forEach(tab => {
+        document.getElementById(`view-${tab}`)?.classList.toggle('is-active', tab === tabName);
+        document.getElementById(`nav-${tab}`)?.classList.toggle('is-active', tab === tabName);
+      });
+      window.scrollTo(0, 0);
+      requestAnimationFrame(updateNavIndicator);
+      if (tabName === 'route') renderRouteView();
+      if (tabName === 'saved') renderSavedView();
+      if (tabName === 'explore' && state.exploreStage === 'city') requestAnimationFrame(drawConnectorBridge);
+    }, outgoing, incoming, direction);
+  }
+  function updateNavIndicator() {
+    const nav = document.querySelector('.bottom-nav');
+    const active = nav?.querySelector('.nav-btn.is-active');
+    const indicator = document.getElementById('nav-glass-indicator');
+    if (!nav || !active || !indicator) return;
+    indicator.style.width = `${active.offsetWidth}px`;
+    indicator.style.height = `${active.offsetHeight}px`;
+    indicator.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+  }
+  function goKoreaOverview() {
+    switchTab('explore');
+    state.exploreStage = 'overview';
+    document.getElementById('stage-overview')?.classList.add('is-active');
+    document.getElementById('stage-city')?.classList.remove('is-active');
+  }
+  function openCityAtlas(cityId) {
+    state.selectedCityId = cityId;
+    state.districtFilter = 'all';
+    state.exploreStage = 'city';
+    const first = PLACES.find(place => place.city === cityId);
+    state.selectedPlaceId = first?.id || '';
+    document.getElementById('stage-overview')?.classList.remove('is-active');
+    document.getElementById('stage-city')?.classList.add('is-active');
+    renderCityStage();
+    requestAnimationFrame(drawConnectorBridge);
+  }
+
+  function toggleProvinceList() {
+    const list = document.getElementById('city-quick-grid');
+    const action = document.getElementById('overview-list-action');
+    const button = document.getElementById('overview-list-button');
+    const label = document.getElementById('overview-list-label');
+    const arrow = document.getElementById('overview-list-arrow');
+    if (!list || state.transitionInProgress) return;
+    const opening = !state.provinceListShown;
+    state.provinceListShown = opening;
+    button?.setAttribute('aria-expanded', String(state.provinceListShown));
+    if (label) label.textContent = t(state.provinceListShown ? 'hideList' : 'listView');
+    if (arrow) arrow.textContent = state.provinceListShown ? '↑' : '↓';
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const transition = transitionGlassPanel(list, opening, 360);
+    action?.classList.toggle('is-open', opening || list.dataset.glassAnimating === 'true');
+    if (opening) requestAnimationFrame(() => {
+      if (state.provinceListShown) list.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    });
+    transition.then(() => {
+      if (state.provinceListShown !== opening) return;
+      if (opening) return;
+      action?.classList.remove('is-open');
+      document.getElementById('overview-map-card')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+    });
+  }
+
+  function renderOverviewStage() {
+    const pinsLayer = document.getElementById('korea-pins-layer');
+    const quickGrid = document.getElementById('city-quick-grid');
+    if (pinsLayer) pinsLayer.innerHTML = PROVINCES.map(province => {
+      const [x, y] = province.pin;
+      return `<g class="province-map-pin" role="button" tabindex="0" onclick="openCityAtlas('${province.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){openCityAtlas('${province.id}');event.preventDefault();}">
+        <title>${getProvinceLabel(province)}</title><circle class="pin-hit" cx="${x}" cy="${y}" r="13"/>
+        <circle class="pin-halo" cx="${x}" cy="${y}" r="8" fill="rgba(37,99,235,.2)"/>
+        <circle class="pin-dot" cx="${x}" cy="${y}" r="3.7" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.5"/>
+      </g>`;
+    }).join('');
+    if (quickGrid) quickGrid.innerHTML = PROVINCES.map(province => {
+      return `<button type="button" class="city-card-btn" onclick="openCityAtlas('${province.id}')">
+        <span class="city-card-name">${getProvinceLabel(province)}</span>
+      </button>`;
+    }).join('');
+    if (quickGrid && quickGrid.dataset.glassAnimating !== 'true') quickGrid.hidden = !state.provinceListShown;
+    const listAction = document.getElementById('overview-list-action');
+    if (listAction) listAction.classList.toggle('is-open', state.provinceListShown || quickGrid?.dataset.glassAnimating === 'true');
+    const listLabel = document.getElementById('overview-list-label');
+    if (listLabel) listLabel.textContent = t(state.provinceListShown ? 'hideList' : 'listView');
+    document.getElementById('overview-list-button')?.setAttribute('aria-expanded', String(state.provinceListShown));
+    const arrow = document.getElementById('overview-list-arrow');
+    if (arrow) arrow.textContent = state.provinceListShown ? '↑' : '↓';
+  }
+
+  function getProvinceMapMarkup(province, cityPlaces) {
+    const hubs = getHubs(province.id);
+    const hubPins = hubs.map((hub, index) => {
+      const x = 76 + (index % 3) * 104;
+      const y = 78 + Math.floor(index / 3) * 48;
+      const active = state.districtFilter === hub.id;
+      return `<g class="atlas-hub-pin" role="button" tabindex="0" onclick="setExploreFilter('${hub.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){setExploreFilter('${hub.id}');event.preventDefault();}">
+        <title>${state.lang === 'ko' ? hub.ko : hub.en}</title>
+        <circle cx="${x}" cy="${y}" r="${active ? 7 : 5}" fill="${active ? '#2563EB' : '#475569'}" stroke="#FFFFFF" stroke-width="2"/>
+      </g>`;
+    }).join('');
+    return `<path d="M54 109 95 63 157 42 228 48 293 83 306 132 266 177 203 198 131 187 69 156Z" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M48 112 C112 104 158 153 215 135 S278 120 315 128" fill="none" stroke="#DBEAFE" stroke-width="9" stroke-linecap="round"/>
+      <path d="M48 112 C112 104 158 153 215 135 S278 120 315 128" fill="none" stroke="#64748B" stroke-width="1" stroke-dasharray="4 4"/>
+      <text x="180" y="218" text-anchor="middle" font-size="7" fill="#64748B">${t('mapPlaces', { count: cityPlaces.length })}</text>${hubPins}`;
+  }
+  function renderCityStage() {
+    const province = getCity(state.selectedCityId);
+    const cityPlaces = PLACES.filter(place => place.city === province.id);
+    const filteredPlaces = state.districtFilter === 'all' ? cityPlaces : cityPlaces.filter(place => place.district === state.districtFilter);
+    if (!filteredPlaces.some(place => place.id === state.selectedPlaceId)) state.selectedPlaceId = filteredPlaces[0]?.id || '';
+    const activePlace = getPlace(state.selectedPlaceId);
+    const cityPill = document.getElementById('stage2-city-pill');
+    if (cityPill) cityPill.textContent = getProvinceLabel(province);
+    const svg = document.getElementById('city-line-svg');
+    if (svg) svg.innerHTML = getProvinceMapMarkup(province, cityPlaces) + cityPlaces.map((place, index) => {
+      const x = 54 + (index % 7) * 42;
+      const y = 62 + Math.floor(index / 7) * 42;
+      const selected = place.id === state.selectedPlaceId;
+      const dimmed = state.districtFilter !== 'all' && place.district !== state.districtFilter;
+      return `<g class="atlas-place-pin" role="button" tabindex="0" style="opacity:${dimmed ? .25 : 1}" onclick="selectPlace('${place.id}',false)" onkeydown="if(event.key==='Enter'||event.key===' '){selectPlace('${place.id}',false);event.preventDefault();}">
+        <title>${place.koName} · ${place.enName}</title>${selected ? `<circle cx="${x}" cy="${y}" r="11" fill="rgba(37,99,235,.18)"/>` : ''}
+        <circle cx="${x}" cy="${y}" r="${selected ? 5.8 : 4}" fill="${selected ? '#2563EB' : '#475569'}" stroke="#fff" stroke-width="1.5"/></g>`;
+    }).join('');
+
+    const activePanel = document.getElementById('active-place-panel');
+    if (activePanel) activePanel.innerHTML = activePlace ? renderActivePlace(activePlace) : `<p class="place-summary">${t('noPlaces')}</p>`;
+    const strip = document.getElementById('explore-neighborhood-strip');
+    if (strip) strip.innerHTML = `<button type="button" class="filter-pill ${state.districtFilter === 'all' ? 'is-active' : ''}" onclick="setExploreFilter('all')">${t('all')}</button>` +
+      getHubs(province.id).map(hub => `<button type="button" class="filter-pill ${state.districtFilter === hub.id ? 'is-active' : ''}" onclick="setExploreFilter('${hub.id}')">${state.lang === 'ko' ? hub.ko : hub.en}</button>`).join('');
+    const title = document.getElementById('explore-list-title');
+    const count = document.getElementById('explore-list-count');
+    const list = document.getElementById('explore-place-list');
+    if (title) title.textContent = t('recommended', { name: getProvinceLabel(province) });
+    if (count) count.textContent = countLabel(filteredPlaces.length);
+    if (list) list.innerHTML = filteredPlaces.length ? filteredPlaces.map(place => renderPlaceCard(place)).join('') :
+      `<div class="empty-state"><strong>${t('noPlaces')}</strong><p>${t('noPlacesHelp')}</p></div>`;
+  }
+
+  function renderActivePlace(place) {
+    const isSaved = state.savedIds.includes(place.id);
+    const day = state.days[state.activeDayIdx];
+    const inDay = day?.stops.some(stop => stop.placeId === place.id);
+    return `<div class="place-meta-row"><div class="tag-row"><span class="tag-district">${getNbLabel(place.city, place.district)}</span><span class="tag-category">${place.category}</span></div>
+      <span class="tag-verified">${t('verified', { date: K_ROUTE_MASTER_DATA.meta.verifiedDate })}</span></div>
+      <div class="place-header-row"><div style="min-width:0;flex:1"><h2 class="place-title-ko">${getPlaceLabel(place)}</h2><p class="place-title-en">${state.lang === 'ko' ? place.enName : place.koName}</p></div>
+      <button type="button" class="heart-btn ${isSaved ? 'is-saved' : ''}" onclick="toggleSavePlace('${place.id}')" aria-label="${isSaved ? t('remove') : t('savedTitle')}">${isSaved ? '♥' : '♡'}</button></div>
+      ${place.highlight ? `<p class="place-summary">${place.highlight}</p>` : ''}
+      <div class="place-btn-row"><button type="button" class="btn-primary-blue" ${inDay ? 'disabled' : ''} onclick="addPlaceToDay(${state.activeDayIdx},'${place.id}')">${inDay ? t('addedToDay', { day: dayLabel(state.activeDayIdx + 1) }) : t('addToDay', { day: dayLabel(state.activeDayIdx + 1) })}</button>
+      <button type="button" class="btn-secondary-sky" onclick="openDetailSheet('${place.id}')">${t('details')}</button></div>`;
+  }
+  function renderPlaceCard(place) {
+    const isSelected = place.id === state.selectedPlaceId;
+    const isSaved = state.savedIds.includes(place.id);
+    const day = state.days[state.activeDayIdx];
+    const inDay = day?.stops.some(stop => stop.placeId === place.id);
+    return `<article class="place-list-card ${isSelected ? 'is-selected' : ''}" onclick="selectPlace('${place.id}',false)">
+      <div class="place-meta-row"><div class="tag-row"><span class="tag-district">${getNbLabel(place.city, place.district)}</span><span class="tag-category">${place.category}</span></div>
+      <button type="button" class="heart-btn ${isSaved ? 'is-saved' : ''}" onclick="event.stopPropagation();toggleSavePlace('${place.id}')" aria-label="${isSaved ? t('remove') : t('savedTitle')}">${isSaved ? '♥' : '♡'}</button></div>
+      <div class="place-title-ko">${getPlaceLabel(place)}</div><div class="place-title-en">${state.lang === 'ko' ? place.enName : place.koName}</div>
+      ${place.highlight ? `<p class="place-summary">${place.highlight}</p>` : ''}
+      <div class="place-btn-row"><button type="button" class="btn-primary-blue" ${inDay ? 'disabled' : ''} onclick="event.stopPropagation();addPlaceToDay(${state.activeDayIdx},'${place.id}')">${inDay ? t('added') : t('add')}</button>
+      <button type="button" class="btn-secondary-sky" onclick="event.stopPropagation();openDetailSheet('${place.id}')">${t('details')}</button></div></article>`;
+  }
+  function drawConnectorBridge() {
+    const main = document.getElementById('bridge-main-path');
+    const glow = document.getElementById('bridge-glow-path');
+    if (main) main.setAttribute('d', 'M180 2 C180 13 180 21 180 31');
+    if (glow) glow.setAttribute('d', 'M180 2 C180 13 180 21 180 31');
+  }
+  function selectPlace(placeId) { state.selectedPlaceId = placeId; renderCityStage(); requestAnimationFrame(drawConnectorBridge); }
+  function setExploreFilter(hubId) { state.districtFilter = hubId; renderCityStage(); requestAnimationFrame(drawConnectorBridge); }
+
+  function normalizeSearchText(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+  }
+  function updateRouteSearch(value) {
+    state.routeSearchQuery = value;
+    renderRouteSearch();
+  }
+  function renderRouteSearch() {
+    const results = document.getElementById('route-search-results');
+    if (!results) return;
+    const query = normalizeSearchText(state.routeSearchQuery.trim());
+    if (!query) {
+      if (results.hidden) results.innerHTML = '';
+      else transitionGlassPanel(results, false, 260).then(() => {
+        if (!state.routeSearchQuery.trim() && results.hidden) results.innerHTML = '';
+      });
+      return;
+    }
+    const matches = PLACES.filter(place => {
+      const province = getCity(place.city);
+      const hub = getHubs(place.city).find(item => item.id === place.district);
+      const searchable = [place.koName, place.enName, province.ko, province.en, hub?.ko, hub?.en, place.category]
+        .map(normalizeSearchText).join(' ');
+      return searchable.includes(query);
+    }).slice(0, 20);
+    results.innerHTML = matches.length ? matches.map(place => {
+      const province = getCity(place.city);
+      const added = state.days[state.activeDayIdx]?.stops.some(stop => stop.placeId === place.id);
+      return `<div class="route-search-result">
+        <div class="route-search-result-copy"><strong>${escapeHtml(getPlaceLabel(place))}</strong><span>${escapeHtml(getProvinceLabel(province))} · ${escapeHtml(getNbLabel(place.city, place.district))}</span></div>
+        <button type="button" class="quick-add-btn ${added ? 'is-added' : ''}" ${added ? 'disabled' : ''} onclick="addPlaceToDay(${state.activeDayIdx},'${place.id}')">${added ? t('added') : t('add')}</button>
+      </div>`;
+    }).join('') : `<div class="route-search-empty">${t('searchNoResults')}</div>`;
+    const reversingClose = results.dataset.glassMotionOpen === 'false' && results.dataset.glassAnimating === 'true';
+    if (results.hidden || reversingClose) transitionGlassPanel(results, true, 300, reversingClose);
+    else if (results.dataset.glassAnimating === 'true') transitionGlassPanel(results, true, 300, true);
+  }
+  function renderRouteView() {
+    const dayStrip = document.getElementById('route-day-strip');
+    const activeDay = state.days[state.activeDayIdx] || state.days[0];
+    if (!activeDay) return;
+    if (dayStrip) dayStrip.innerHTML = state.days.map((day, index) => `<div class="day-tab-group">
+      <button type="button" class="day-pill ${index === state.activeDayIdx ? 'is-active' : ''}" onclick="selectDay(${index})">${dayLabel(index + 1)}</button>
+      <button type="button" class="day-delete-btn" onclick="deleteDay(${index})" aria-label="${escapeHtml(t('deleteDayLabel', { day: dayLabel(index + 1) }))}" title="${escapeHtml(t('deleteDayLabel', { day: dayLabel(index + 1) }))}" ${state.days.length <= 1 ? 'hidden' : ''}>×</button>
+    </div>`).join('') +
+      `<button type="button" class="day-add-pill" onclick="addDay()" ${state.days.length >= 60 ? 'disabled' : ''}>${t('addDay')}</button>`;
+    const remainingDays = Math.max(0, 60 - state.days.length);
+    const bulkInput = document.getElementById('route-add-days-input');
+    const bulkButton = document.querySelector('.bulk-days-submit');
+    if (bulkInput) {
+      bulkInput.max = Math.max(1, remainingDays);
+      bulkInput.disabled = remainingDays === 0;
+      if (remainingDays > 0 && Number(bulkInput.value) > remainingDays) bulkInput.value = String(remainingDays);
+    }
+    if (bulkButton) bulkButton.disabled = remainingDays === 0;
+    renderRouteSearch();
+    const stopCount = document.getElementById('planner-stop-count');
+    if (stopCount) stopCount.textContent = countLabel(activeDay.stops.length);
+    const timeline = document.getElementById('planner-timeline-stack');
+    if (timeline) {
+      if (!activeDay.stops.length) {
+        timeline.innerHTML = `<div class="empty-state"><strong>${t('routeEmpty')}</strong><p>${t('routeEmptyHelp')}</p><button type="button" class="btn-primary-blue" onclick="switchTab('explore')">${t('goExplore')}</button></div>`;
+      } else {
+        timeline.innerHTML = activeDay.stops.map((stop, index) => {
+          const place = getPlace(stop.placeId);
+          if (!place) return '';
+          return `<article class="timeline-card"><div class="timeline-card-top"><span class="timeline-number">${index + 1}</span>
+            <div style="flex:1;min-width:0;cursor:pointer" onclick="openDetailSheet('${place.id}')"><div class="tag-row"><span class="tag-district">${getNbLabel(place.city, place.district)}</span><span class="tag-category">${place.category}</span></div>
+            <div style="font-size:14.5px;font-weight:800;color:var(--slate-primary);margin-top:5px">${getPlaceLabel(place)}</div><div class="place-title-en">${state.lang === 'ko' ? place.enName : place.koName}</div></div>
+            <div class="timeline-controls"><button type="button" class="ctrl-btn" ${index === 0 ? 'disabled' : ''} onclick="moveStop(${state.activeDayIdx},${index},-1)" aria-label="${t('moveUp')}">↑</button>
+            <button type="button" class="ctrl-btn" ${index === activeDay.stops.length - 1 ? 'disabled' : ''} onclick="moveStop(${state.activeDayIdx},${index},1)" aria-label="${t('moveDown')}">↓</button>
+            <button type="button" class="ctrl-btn" onclick="removeStop(${state.activeDayIdx},${index})" aria-label="${t('remove')}">×</button></div></div>
+            <input type="text" class="note-input" value="${escapeHtml(stop.note || '')}" onchange="updateStopNote(${state.activeDayIdx},${index},this.value)" placeholder="${t('note')}" />
+            <div class="ext-map-bar"><span class="ext-map-label">${t('external')}</span><div class="ext-map-btns">${mapButtons(place.id)}</div></div></article>`;
+        }).join('');
+      }
+    }
+    updateNavBadges();
+  }
+  function renderSavedView() {
+    const stack = document.getElementById('saved-list-stack');
+    const badge = document.getElementById('saved-badge-count');
+    if (badge) badge.textContent = countLabel(state.savedIds.length);
+    if (!stack) return;
+    const places = state.savedIds.map(getPlace).filter(Boolean);
+    if (!places.length) {
+      stack.innerHTML = `<div class="empty-state"><strong>${t('savedEmpty')}</strong><p>${t('savedEmptyHelp')}</p><button type="button" class="btn-primary-blue" onclick="switchTab('explore')">${t('goExplore')}</button></div>`;
+      return;
+    }
+    stack.innerHTML = places.map(place => {
+      const inDay = state.days[state.activeDayIdx].stops.some(stop => stop.placeId === place.id);
+      return `<article class="timeline-card"><div class="place-header-row"><div style="flex:1;min-width:0;cursor:pointer" onclick="openDetailSheet('${place.id}')">
+        <div class="tag-row" style="margin-bottom:6px"><span class="tag-district">${getNbLabel(place.city, place.district)}</span><span class="tag-category">${place.category}</span></div>
+        <div style="font-size:15px;font-weight:800;color:var(--slate-primary)">${getPlaceLabel(place)}</div><div class="place-title-en">${state.lang === 'ko' ? place.enName : place.koName}</div></div>
+        <button type="button" class="heart-btn is-saved" onclick="toggleSavePlace('${place.id}')" aria-label="${t('remove')}">♥</button></div>
+        <div class="place-btn-row"><button type="button" class="btn-primary-blue" ${inDay ? 'disabled' : ''} onclick="addPlaceToDay(${state.activeDayIdx},'${place.id}')">${inDay ? t('addedToDay', { day: dayLabel(state.activeDayIdx + 1) }) : t('addToDay', { day: dayLabel(state.activeDayIdx + 1) })}</button>
+        <button type="button" class="btn-secondary-sky" onclick="openDetailSheet('${place.id}')">${t('details')}</button></div></article>`;
+    }).join('');
+  }
+  function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+  function mapButtons(placeId) {
+    return `<button type="button" class="ext-btn ext-naver" onclick="openExternalMap('naver','${placeId}')">${t('naver')}</button>
+      <button type="button" class="ext-btn ext-kakao" onclick="openExternalMap('kakao','${placeId}')">${t('kakao')}</button>
+      <button type="button" class="ext-btn ext-google" onclick="openExternalMap('google','${placeId}')">${t('google')}</button>`;
+  }
+
+  function selectDay(index) { if (index < 0 || index >= state.days.length) return; state.activeDayIdx = index; renderRouteView(); if (state.exploreStage === 'city') renderCityStage(); }
+  function addDay() { addDays(1); }
+  function addDaysFromInput() {
+    const input = document.getElementById('route-add-days-input');
+    const amount = Math.floor(Number(input?.value));
+    if (!Number.isFinite(amount) || amount < 1) { if (input) { input.value = '1'; input.focus(); } return; }
+    addDays(amount);
+    const disclosure = document.getElementById('bulk-days-disclosure');
+    if (disclosure) disclosure.open = false;
+  }
+  function addDays(amount) {
+    const requested = Math.floor(Number(amount));
+    if (!Number.isFinite(requested) || requested < 1) return;
+    const available = Math.max(0, 60 - state.days.length);
+    if (!available) { showToast(t('maxDays')); return; }
+    const count = Math.min(requested, available);
+    for (let index = 0; index < count; index += 1) {
+      state.days.push({ id: `day-${state.nextDayId++}`, stops: [] });
+    }
+    state.activeDayIdx = state.days.length - 1;
+    renderAll();
+    if (count < requested) showToast(t('maxDays'));
+  }
+  function deleteDay(index) {
+    if (state.days.length <= 1 || index < 0 || index >= state.days.length) return;
+    const day = state.days[index];
+    const message = t('confirmDeleteDay', { day: dayLabel(index + 1), count: day.stops.length });
+    if (!window.confirm(message)) return;
+    const previousActiveIndex = state.activeDayIdx;
+    state.days.splice(index, 1);
+    if (index < previousActiveIndex) state.activeDayIdx = previousActiveIndex - 1;
+    else if (index === previousActiveIndex) state.activeDayIdx = Math.min(index, state.days.length - 1);
+    renderAll();
+  }
+  function addPlaceToDay(dayIndex, placeId) {
+    const day = state.days[dayIndex]; const place = getPlace(placeId);
+    if (!day || !place) return;
+    if (day.stops.some(stop => stop.placeId === placeId)) return;
+    day.stops.push({ placeId, note: '' });
+    renderAll();
+  }
+  function removeStop(dayIndex, stopIndex) { state.days[dayIndex].stops.splice(stopIndex, 1); renderAll(); }
+  function moveStop(dayIndex, stopIndex, delta) {
+    const stops = state.days[dayIndex].stops; const target = stopIndex + delta;
+    if (target < 0 || target >= stops.length) return;
+    [stops[stopIndex], stops[target]] = [stops[target], stops[stopIndex]]; renderRouteView();
+  }
+  function updateStopNote(dayIndex, stopIndex, text) { const stop = state.days[dayIndex]?.stops[stopIndex]; if (stop) stop.note = text; }
+  function toggleSavePlace(placeId) {
+    const place = getPlace(placeId); if (!place) return;
+    const index = state.savedIds.indexOf(placeId);
+    if (index >= 0) { state.savedIds.splice(index, 1); showToast(t('unsaveDone')); }
+    else { state.savedIds.push(placeId); showToast(t('saveDone', { place: getPlaceLabel(place) })); }
+    renderAll();
+    if (state.detailPlaceId === placeId) openDetailSheet(placeId);
+  }
+  function openExternalMap(provider, placeId) {
+    const place = getPlace(placeId); if (!place) return;
+    const query = provider === 'google' ? place.enName : place.koName;
+    const urls = {
+      naver: `https://map.naver.com/p/search/${encodeURIComponent(query)}`,
+      kakao: `https://map.kakao.com/?q=${encodeURIComponent(query)}`,
+      google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query + ' South Korea')}`
+    };
+    window.open(urls[provider], '_blank', 'noopener,noreferrer');
+  }
+  function openDetailSheet(placeId) {
+    const place = getPlace(placeId); if (!place) return;
+    state.detailPlaceId = placeId;
+    const saved = state.savedIds.includes(placeId);
+    const content = document.getElementById('detail-sheet-content');
+    const overlay = document.getElementById('detail-overlay');
+    if (!content || !overlay) return;
+    content.innerHTML = `<div style="width:40px;height:4px;border-radius:999px;background:#CBD5E1;margin:0 auto 14px"></div>
+      <div class="place-meta-row"><div class="tag-row"><span class="tag-district">${getNbLabel(place.city, place.district)}</span><span class="tag-category">${place.category}</span></div>
+      <button type="button" class="heart-btn ${saved ? 'is-saved' : ''}" onclick="toggleSavePlace('${place.id}')">${saved ? '♥' : '♡'}</button></div>
+      <h3 style="font-size:19px;font-weight:800;color:var(--slate-primary);margin:4px 0 2px">${getPlaceLabel(place)}</h3>
+      <div style="font-size:12px;color:var(--slate-secondary)">${state.lang === 'ko' ? place.enName : place.koName}</div>
+      ${place.highlight ? `<p class="place-summary detail-highlight">${place.highlight}</p>` : ''}
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0"><div style="font-size:11.5px;font-weight:800;color:var(--slate-secondary);margin-bottom:8px">${t('external')}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${mapButtons(place.id)}</div></div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0"><div style="font-size:11.5px;font-weight:800;color:var(--slate-secondary);margin-bottom:8px">${t('addNow')}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${state.days.map((day, index) => {
+        const exists = day.stops.some(stop => stop.placeId === place.id);
+        return `<button type="button" class="day-pill ${exists ? '' : 'is-active'}" onclick="addPlaceToDay(${index},'${place.id}');closeDetailSheet()">${exists ? `${dayLabel(index + 1)} ✓` : t('addToDay', { day: dayLabel(index + 1) })}</button>`;
+      }).join('')}</div></div>`;
+    overlay.classList.add('is-open');
+  }
+  function closeDetailSheet(event) {
+    if (!event || event.target.id === 'detail-overlay') document.getElementById('detail-overlay')?.classList.remove('is-open');
+  }
+  function changeLanguage(language) {
+    if (!COPY[language]) return;
+    state.lang = language; applyLanguage(); renderAll();
+    if (state.detailPlaceId && document.getElementById('detail-overlay')?.classList.contains('is-open')) openDetailSheet(state.detailPlaceId);
+    closeLanguageMenu(true);
+  }
+  function renderAll() {
+    applyLanguage(); renderOverviewStage();
+    if (state.exploreStage === 'city') renderCityStage();
+    renderRouteView(); renderSavedView(); updateNavBadges();
+    requestAnimationFrame(updateNavIndicator);
+    if (state.exploreStage === 'city' && state.activeTab === 'explore') requestAnimationFrame(drawConnectorBridge);
+  }
+  function updateNavBadges() {
+    const stops = state.days.reduce((sum, day) => sum + day.stops.length, 0);
+    const routeBadge = document.getElementById('nav-route-count');
+    const savedBadge = document.getElementById('nav-saved-count');
+    if (routeBadge) routeBadge.textContent = stops;
+    if (savedBadge) savedBadge.textContent = state.savedIds.length;
+  }
+  function showToast(message) {
+    const banner = document.getElementById('toast-banner'); const text = document.getElementById('toast-text');
+    if (!banner || !text) return;
+    text.textContent = message; banner.classList.add('is-visible'); clearTimeout(window._krouteToastTimer);
+    window._krouteToastTimer = setTimeout(() => banner.classList.remove('is-visible'), 2200);
+  }
+  function installGlassTouchResponse() {
+    const surfaces = '.liquid-glass,.liquid-glass-pill,.atlas-card,.city-card-btn,#overview-list-button,.filter-pill,.place-list-card,.day-pill,.day-add-pill,.nb-chip,.planner-box,.timeline-card,.empty-state,.route-search-result,.language-menu,.bulk-days-panel,.bulk-days-disclosure > summary,.province-map-pin,.atlas-hub-pin,.atlas-place-pin';
+    let activeSurface = null;
+    let pendingPoint = null;
+    let updateFrame = 0;
+    const releaseTimers = new WeakMap();
+
+    const clearSurface = surface => {
+      if (!surface) return;
+      if (pendingPoint?.surface === surface) {
+        if (updateFrame) cancelAnimationFrame(updateFrame);
+        updateFrame = 0;
+        pendingPoint = null;
+      }
+      surface.classList.remove('glass-following');
+      surface.classList.add('glass-releasing');
+      const existingTimer = releaseTimers.get(surface);
+      if (existingTimer) clearTimeout(existingTimer);
+      releaseTimers.set(surface, setTimeout(() => {
+        surface.style?.setProperty('--glass-x', '50%');
+        surface.style?.setProperty('--glass-y', '0%');
+        surface.classList.remove('glass-releasing');
+        releaseTimers.delete(surface);
+      }, 300));
+      if (activeSurface === surface) activeSurface = null;
+    };
+    const queuePoint = (surface, x, y) => {
+      const releaseTimer = releaseTimers.get(surface);
+      if (releaseTimer) clearTimeout(releaseTimer);
+      releaseTimers.delete(surface);
+      surface.classList.remove('glass-releasing');
+      pendingPoint = { surface, x, y };
+      if (updateFrame) return;
+      updateFrame = requestAnimationFrame(() => {
+        updateFrame = 0;
+        if (!pendingPoint) return;
+        const point = pendingPoint;
+        point.surface.style?.setProperty('--glass-x', `${point.x}%`);
+        point.surface.style?.setProperty('--glass-y', `${point.y}%`);
+        point.surface.classList.add('glass-following');
+        activeSurface = point.surface;
+        pendingPoint = null;
+      });
+    };
+    const follow = event => {
+      const surface = event.target?.closest?.(surfaces);
+      if (!surface) return;
+      if (activeSurface && activeSurface !== surface) clearSurface(activeSurface);
+      const rect = surface.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+      queuePoint(surface, x, y);
+    };
+    document.addEventListener('pointerover', follow, { passive: true });
+    document.addEventListener('pointerdown', follow, { passive: true });
+    document.addEventListener('pointermove', follow, { passive: true });
+    document.addEventListener('pointerout', event => {
+      const surface = event.target?.closest?.(surfaces);
+      const nextSurface = event.relatedTarget?.closest?.(surfaces);
+      if (surface && surface !== nextSurface) clearSurface(surface);
+    }, true);
+    const clearActive = () => {
+      const currentSurfaces = new Set([activeSurface, pendingPoint?.surface].filter(Boolean));
+      currentSurfaces.forEach(clearSurface);
+    };
+    document.addEventListener('pointerup', clearActive, { passive: true });
+    document.addEventListener('pointercancel', clearActive, { passive: true });
+  }
+  function installSwipeNavigation() {
+    const shell = document.querySelector('.app-shell');
+    if (!shell) return;
+    let start = null;
+    const ignored = '.filter-strip,.day-strip,.neighborhood-wrap,.planner-select,.lang-btn,.language-menu,input,textarea,.sheet-overlay';
+    shell.addEventListener('touchstart', event => {
+      if (event.touches.length !== 1 || event.target.closest(ignored)) { start = null; return; }
+      const touch = event.touches[0];
+      start = { x: touch.clientX, y: touch.clientY, at: Date.now() };
+    }, { passive: true });
+    shell.addEventListener('touchend', event => {
+      if (!start) return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      const quickSwipe = Math.abs(dx) > 68 && Math.abs(dy) < 54 && Date.now() - start.at < 900;
+      start = null;
+      if (!quickSwipe) return;
+      const tabs = ['explore', 'route', 'saved'];
+      const nextIndex = tabs.indexOf(state.activeTab) + (dx < 0 ? 1 : -1);
+      if (nextIndex < 0 || nextIndex >= tabs.length) return;
+      state.lastSwipeAt = Date.now();
+      switchTab(tabs[nextIndex]);
+    }, { passive: true });
+    shell.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+    shell.addEventListener('click', event => {
+      if (Date.now() - (state.lastSwipeAt || 0) < 420 && event.target.closest('[onclick]')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+  }
+  window.addEventListener('resize', () => {
+    requestAnimationFrame(updateNavIndicator);
+    if (state.exploreStage === 'city') drawConnectorBridge();
+  });
+  function bootApp() { installSwipeNavigation(); installLanguageMenuDismiss(); installGlassTouchResponse(); renderAll(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp); else bootApp();
+
+</script>
+</body>
+</html>

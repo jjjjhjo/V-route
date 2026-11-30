@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "V.ROUTE",
+  "short_name": "V.ROUTE",
+  "description": "Interactive South Korea travel map and multi-day route planner with 6-language support.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#EFF6FF",
+  "background_color": "#EFF6FF",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
