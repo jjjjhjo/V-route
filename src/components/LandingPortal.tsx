@@ -1,0 +1,867 @@
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { Check, ChevronDown, Compass, Globe2, Map, MapPin } from 'lucide-react';
+import { COPY, LANGUAGES } from '../data/copy';
+import type { LanguageCode } from '../types/kroute';
+import { IOS_SPRING } from '../utils/motionConfig';
+import { GlobalSearchBar } from './GlobalSearchBar';
+import { LiquidSegmentedControl } from './LiquidSegmentedControl';
+
+type PortalMapMode = 'globe' | 'map';
+
+interface LandingPortalProps {
+  lang: LanguageCode;
+  onChangeLang: (lang: LanguageCode) => void;
+  onExploreKorea: () => void;
+  onSelectPlace: (provinceId: string, placeId: string) => void;
+  onSelectProvince: (provinceId: string) => void;
+}
+
+const KOREA_LON_DEG = 127.77;
+const KOREA_LAT_DEG = 35.91;
+
+// Simplified continent coastline polygons [lon, lat] for lightweight interactive globe rendering
+const CONTINENT_POLYS: [number, number][][] = [
+  // North America
+  [
+    [-168, 65],
+    [-140, 70],
+    [-95, 72],
+    [-62, 54],
+    [-68, 43],
+    [-81, 25],
+    [-90, 20],
+    [-84, 10],
+    [-96, 15],
+    [-106, 22],
+    [-123, 38],
+    [-132, 54],
+    [-168, 65],
+  ],
+  // South America
+  [
+    [-78, 10],
+    [-62, 10],
+    [-35, -6],
+    [-40, -22],
+    [-56, -35],
+    [-68, -54],
+    [-74, -44],
+    [-71, -18],
+    [-81, -4],
+    [-78, 10],
+  ],
+  // Europe
+  [
+    [-10, 36],
+    [3, 43],
+    [-5, 48],
+    [10, 56],
+    [22, 69],
+    [42, 66],
+    [44, 44],
+    [28, 40],
+    [15, 38],
+    [3, 39],
+    [-10, 36],
+  ],
+  // Africa
+  [
+    [-17, 15],
+    [-6, 35],
+    [11, 37],
+    [33, 31],
+    [43, 12],
+    [51, 12],
+    [40, -10],
+    [28, -33],
+    [18, -34],
+    [12, -16],
+    [8, 4],
+    [-17, 15],
+  ],
+  // Asia + Korean Peninsula bulge
+  [
+    [38, 42],
+    [60, 68],
+    [110, 73],
+    [172, 66],
+    [160, 54],
+    [142, 52],
+    [131, 43],
+    [129, 35],
+    [126, 35],
+    [122, 39],
+    [118, 30],
+    [108, 20],
+    [102, 4],
+    [94, 18],
+    [80, 8],
+    [66, 24],
+    [54, 24],
+    [35, 30],
+    [38, 42],
+  ],
+  // Australia
+  [
+    [114, -22],
+    [131, -12],
+    [144, -14],
+    [153, -28],
+    [146, -38],
+    [129, -32],
+    [115, -34],
+    [114, -22],
+  ],
+];
+
+function projectGlobePoint(
+  lonDeg: number,
+  latDeg: number,
+  rotLonDeg: number,
+  rotLatDeg: number,
+  cx: number,
+  cy: number,
+  radius: number
+): { x: number; y: number; z: number } {
+  const lambda = ((lonDeg - rotLonDeg) * Math.PI) / 180;
+  const phi = (latDeg * Math.PI) / 180;
+  const phi0 = (rotLatDeg * Math.PI) / 180;
+
+  const cosPhi = Math.cos(phi);
+  const sinPhi = Math.sin(phi);
+  const cosPhi0 = Math.cos(phi0);
+  const sinPhi0 = Math.sin(phi0);
+  const cosLam = Math.cos(lambda);
+  const sinLam = Math.sin(lambda);
+
+  const x = radius * cosPhi * sinLam;
+  const y = radius * (cosPhi0 * sinPhi - sinPhi0 * cosPhi * cosLam);
+  const z = sinPhi0 * sinPhi + cosPhi0 * cosPhi * cosLam;
+
+  return { x: cx + x, y: cy - y, z };
+}
+
+export function LandingPortal({
+  lang,
+  onChangeLang,
+  onExploreKorea,
+  onSelectPlace,
+  onSelectProvince,
+}: LandingPortalProps) {
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const [mode, setMode] = useState<PortalMapMode>('globe');
+  const [isExiting, setIsExiting] = useState(false);
+  const [comingSoonVisible, setComingSoonVisible] = useState(false);
+
+  const exitTimerRef = useRef<number | null>(null);
+  const comingSoonTimerRef = useRef<number | null>(null);
+  const languageRef = useRef<HTMLDivElement | null>(null);
+  const wireframeRef = useRef<SVGSVGElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasSizeRef = useRef({ width: 320, height: 260 });
+  const rotationRef = useRef({ lon: KOREA_LON_DEG - 8, lat: 24 });
+  const dragRef = useRef({
+    active: false,
+    moved: false,
+    lastX: 0,
+    lastY: 0,
+    pendingX: 0,
+    pendingY: 0,
+    hasPendingMove: false,
+    rafId: 0,
+    startX: 0,
+    startY: 0,
+  });
+  const koreaScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
+    x: 0,
+    y: 0,
+    visible: true,
+  });
+
+  const copy = COPY[lang];
+  const currentLanguage = LANGUAGES.find((item) => item.id === lang) ?? LANGUAGES[0];
+
+  useEffect(() => {
+    if (!languageOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (languageRef.current && !languageRef.current.contains(event.target as Node)) {
+        setLanguageOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLanguageOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [languageOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
+      if (comingSoonTimerRef.current !== null) window.clearTimeout(comingSoonTimerRef.current);
+      if (dragRef.current.rafId) cancelAnimationFrame(dragRef.current.rafId);
+    };
+  }, []);
+
+  // Background wireframe SVG rotation via deltaTime rAF + rotate3d (zero React re-renders, pauses when hidden/exiting)
+  useEffect(() => {
+    if (isExiting) return;
+    const svg = wireframeRef.current;
+    if (!svg) return;
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    let rafId = 0;
+    let angle = 0;
+    let prevTime = performance.now();
+
+    const tick = (now: number) => {
+      const dtSec = Math.min(0.05, Math.max(0, (now - prevTime) / 1000));
+      prevTime = now;
+      angle = (angle + dtSec * 2.0) % 360;
+      svg.style.transform = `rotate3d(0, 0, 1, ${angle.toFixed(3)}deg)`;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (rafId || document.hidden) return;
+      prevTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+
+    startLoop();
+    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
+    return () => {
+      stopLoop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [isExiting]);
+
+  const triggerComingSoon = () => {
+    setComingSoonVisible(true);
+    if (comingSoonTimerRef.current !== null) {
+      window.clearTimeout(comingSoonTimerRef.current);
+    }
+    comingSoonTimerRef.current = window.setTimeout(() => {
+      setComingSoonVisible(false);
+      comingSoonTimerRef.current = null;
+    }, 2400);
+  };
+
+  const handleEnterWith = (callback: () => void) => {
+    if (isExiting) return;
+    setIsExiting(true);
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+      callback();
+      return;
+    }
+    exitTimerRef.current = window.setTimeout(callback, 300);
+  };
+
+  // Cache canvas size via ResizeObserver so rAF drawFrame has zero layout reads per frame
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const syncSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvasSizeRef.current = { width: rect.width, height: rect.height };
+      }
+    };
+    syncSize();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) {
+        canvasSizeRef.current = { width, height };
+      }
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [mode]);
+
+  // Interactive orthographic globe loop — deltaTime synchronized across 60/120/144/240Hz, paused when hidden/flat-map
+  useEffect(() => {
+    if (mode !== 'globe' || isExiting) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    let pulsePhase = 0;
+    let prevTime = performance.now();
+
+    const drawFrame = (now: number) => {
+      const dtSec = Math.min(0.05, Math.max(0, (now - prevTime) / 1000));
+      prevTime = now;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max(220, canvasSizeRef.current.width || 320);
+      const cssH = Math.max(200, canvasSizeRef.current.height || 260);
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      if (!dragRef.current.active) {
+        rotationRef.current.lon += dtSec * 8.4;
+      }
+      pulsePhase = (pulsePhase + dtSec * 2.4) % (Math.PI * 2);
+
+      const cx = cssW / 2;
+      const cy = cssH / 2;
+      const radius = Math.min(cssW, cssH) * 0.43;
+      const rotLon = rotationRef.current.lon;
+      const rotLat = rotationRef.current.lat;
+
+      // Sphere atmospheric gradient
+      const sphereGrad = ctx.createRadialGradient(
+        cx - radius * 0.28,
+        cy - radius * 0.28,
+        radius * 0.12,
+        cx,
+        cy,
+        radius
+      );
+      sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+      sphereGrad.addColorStop(0.55, 'rgba(186, 230, 253, 0.44)');
+      sphereGrad.addColorStop(1, 'rgba(56, 189, 248, 0.24)');
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = sphereGrad;
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.stroke();
+
+      // Clip inside globe
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius - 1, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Subtle latitude / longitude wireframe
+      ctx.strokeStyle = 'rgba(2, 132, 199, 0.16)';
+      ctx.lineWidth = 0.8;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lon = -180; lon <= 180; lon += 10) {
+          const pt = projectGlobePoint(lon, lat, rotLon, rotLat, cx, cy, radius);
+          if (pt.z > 0) {
+            if (!started) {
+              ctx.moveTo(pt.x, pt.y);
+              started = true;
+            } else {
+              ctx.lineTo(pt.x, pt.y);
+            }
+          } else {
+            started = false;
+          }
+        }
+        ctx.stroke();
+      }
+      for (let lon = -150; lon <= 180; lon += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lat = -85; lat <= 85; lat += 10) {
+          const pt = projectGlobePoint(lon, lat, rotLon, rotLat, cx, cy, radius);
+          if (pt.z > 0) {
+            if (!started) {
+              ctx.moveTo(pt.x, pt.y);
+              started = true;
+            } else {
+              ctx.lineTo(pt.x, pt.y);
+            }
+          } else {
+            started = false;
+          }
+        }
+        ctx.stroke();
+      }
+
+      // Stylized continent outlines
+      for (const poly of CONTINENT_POLYS) {
+        ctx.beginPath();
+        let started = false;
+        for (const [lon, lat] of poly) {
+          const pt = projectGlobePoint(lon, lat, rotLon, rotLat, cx, cy, radius);
+          if (pt.z > -0.08) {
+            if (!started) {
+              ctx.moveTo(pt.x, pt.y);
+              started = true;
+            } else {
+              ctx.lineTo(pt.x, pt.y);
+            }
+          } else {
+            started = false;
+          }
+        }
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.strokeStyle = 'rgba(14, 165, 233, 0.50)';
+        ctx.lineWidth = 1.1;
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Active South Korea Pin (#1D4ED8)
+      const krPt = projectGlobePoint(
+        KOREA_LON_DEG,
+        KOREA_LAT_DEG,
+        rotLon,
+        rotLat,
+        cx,
+        cy,
+        radius
+      );
+      koreaScreenRef.current = { x: krPt.x, y: krPt.y, visible: krPt.z > 0.05 };
+
+      if (krPt.z > 0.05) {
+        const pulseRadius = 10 + Math.sin(pulsePhase) * 4.2;
+        ctx.beginPath();
+        ctx.arc(krPt.x, krPt.y, pulseRadius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(29, 78, 216, 0.24)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(krPt.x, krPt.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#1D4ED8';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Crisp country label above the active Korea pin
+        ctx.font = '700 11.5px Pretendard, Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeText(copy.countryKorea, krPt.x, krPt.y - 11);
+        ctx.fillStyle = '#1D4ED8';
+        ctx.fillText(copy.countryKorea, krPt.x, krPt.y - 11);
+      }
+
+      ctx.restore();
+      ctx.restore();
+
+      rafId = requestAnimationFrame(drawFrame);
+    };
+
+    const startLoop = () => {
+      if (rafId || document.hidden) return;
+      prevTime = performance.now();
+      rafId = requestAnimationFrame(drawFrame);
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+
+    startLoop();
+    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
+    return () => {
+      stopLoop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [mode, isExiting, copy.countryKorea]);
+
+  const modes: { id: PortalMapMode; label: string; icon: typeof Globe2 }[] = [
+    { id: 'globe', label: copy.countryModeGlobe, icon: Globe2 },
+    { id: 'map', label: copy.countryModeMap, icon: Map },
+  ];
+
+  return (
+    <main
+      className={`landing-portal fixed inset-0 z-[70] flex h-[100dvh] w-full flex-col overflow-y-auto overflow-x-hidden px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 ${
+        isExiting ? 'is-exiting' : ''
+      }`}
+      data-testid="landing-portal"
+      aria-label="V.ROUTE"
+    >
+      <div aria-hidden="true" className="landing-mesh landing-mesh-sky" />
+      <div aria-hidden="true" className="landing-mesh landing-mesh-indigo" />
+      <div aria-hidden="true" className="landing-globe-wrap">
+        <svg
+          ref={wireframeRef}
+          className="landing-globe-wireframe"
+          viewBox="0 0 600 600"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <radialGradient id="landingWireShade" cx="35%" cy="32%" r="68%">
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.55)" />
+              <stop offset="65%" stopColor="rgba(186, 230, 253, 0.16)" />
+              <stop offset="100%" stopColor="rgba(96, 165, 250, 0.08)" />
+            </radialGradient>
+          </defs>
+          <circle
+            cx="300"
+            cy="300"
+            r="268"
+            fill="url(#landingWireShade)"
+            stroke="rgba(255, 255, 255, 0.72)"
+            strokeWidth="1.4"
+          />
+          <circle
+            cx="300"
+            cy="300"
+            r="238"
+            stroke="rgba(56, 189, 248, 0.24)"
+            strokeWidth="1"
+            strokeDasharray="4 6"
+          />
+          <ellipse cx="300" cy="300" rx="205" ry="268" stroke="rgba(14, 165, 233, 0.22)" strokeWidth="1" />
+          <ellipse cx="300" cy="300" rx="132" ry="268" stroke="rgba(14, 165, 233, 0.20)" strokeWidth="1" />
+          <ellipse cx="300" cy="300" rx="58" ry="268" stroke="rgba(14, 165, 233, 0.18)" strokeWidth="1" />
+          <line x1="300" y1="32" x2="300" y2="568" stroke="rgba(14, 165, 233, 0.20)" strokeWidth="1" />
+          <line x1="32" y1="300" x2="568" y2="300" stroke="rgba(14, 165, 233, 0.24)" strokeWidth="1.1" />
+          <ellipse cx="300" cy="212" rx="253" ry="52" stroke="rgba(56, 189, 248, 0.22)" strokeWidth="1" />
+          <ellipse cx="300" cy="388" rx="253" ry="52" stroke="rgba(56, 189, 248, 0.22)" strokeWidth="1" />
+          <ellipse cx="300" cy="130" rx="198" ry="34" stroke="rgba(99, 102, 241, 0.18)" strokeWidth="1" />
+          <ellipse cx="300" cy="470" rx="198" ry="34" stroke="rgba(99, 102, 241, 0.18)" strokeWidth="1" />
+        </svg>
+      </div>
+
+      <div className="relative z-10 mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 sm:gap-3.5 pb-6">
+        {/* Compact Brand Header + 6-Language Dropdown */}
+        <header className="relative z-50 flex h-14 shrink-0 items-center justify-between gap-2 overflow-visible">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <div className="landing-brand-icon flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white">
+              <Compass className="h-5 w-5" strokeWidth={2} />
+            </div>
+            <h1 className="shrink-0 whitespace-nowrap text-[19px] sm:text-[22px] font-bold tracking-[-0.04em] text-slate-950 leading-none">
+              V.ROUTE
+            </h1>
+          </div>
+
+          <div className="relative shrink-0" ref={languageRef}>
+            <motion.button
+              type="button"
+              data-motion="true"
+              whileTap={{ scale: 0.97 }}
+              transition={IOS_SPRING}
+              aria-label={copy.language}
+              aria-haspopup="listbox"
+              aria-expanded={languageOpen}
+              onClick={() => setLanguageOpen((open) => !open)}
+              className="ios-glass-dock glass-interactive glass-elastic inline-flex h-9 sm:h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 sm:px-3.5 text-xs sm:text-sm font-semibold text-slate-900 whitespace-nowrap"
+            >
+              <Globe2 className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+              <span className="whitespace-nowrap shrink-0">{currentLanguage.label}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform duration-300 ease-out ${
+                  languageOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </motion.button>
+            <motion.div
+              role="listbox"
+              aria-label={copy.language}
+              aria-hidden={!languageOpen}
+              inert={!languageOpen}
+              initial={false}
+              animate={
+                languageOpen
+                  ? { opacity: 1, y: 0, scale: 1 }
+                  : { opacity: 0, y: -6, scale: 0.97 }
+              }
+              transition={IOS_SPRING}
+              style={{ pointerEvents: languageOpen ? 'auto' : 'none', transformOrigin: 'top right' }}
+              className="language-menu ios-glass-sheet is-floating-panel absolute right-0 top-full mt-2 w-44 rounded-2xl p-1.5 z-50"
+            >
+              {LANGUAGES.map((item) => {
+                const selected = item.id === lang;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => {
+                      onChangeLang(item.id);
+                      setLanguageOpen(false);
+                    }}
+                    className={`glass-interactive flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] whitespace-nowrap ${
+                      selected
+                        ? 'bg-sky-600/10 font-bold text-blue-800'
+                        : 'font-semibold text-slate-800 hover:bg-slate-900/5'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </motion.div>
+          </div>
+        </header>
+
+        {/* Unified 6-Language Search Bar */}
+        <div className="relative z-30 shrink-0">
+          <GlobalSearchBar
+            lang={lang}
+            variant="modal"
+            onSelectKorea={() => handleEnterWith(onExploreKorea)}
+            onSelectProvince={(provinceId) =>
+              handleEnterWith(() => onSelectProvince(provinceId))
+            }
+            onSelectPlace={(provinceId, placeId) =>
+              handleEnterWith(() => onSelectPlace(provinceId, placeId))
+            }
+          />
+        </div>
+
+        {/* 2-Pill Mode Toggle (Globe | Flat Map) */}
+        <div className="relative z-20 mx-auto w-full max-w-[320px] shrink-0">
+          <LiquidSegmentedControl
+            layoutId="portal-mode-droplet"
+            activeId={mode}
+            items={modes.map((item) => ({
+              id: item.id,
+              label: item.label,
+              icon: item.icon,
+              dataAttributes: { 'data-country-mode': item.id },
+            }))}
+            onSelect={(nextMode) => {
+              setMode(nextMode);
+              setComingSoonVisible(false);
+            }}
+            buttonClassName="min-h-[40px] gap-1.5 px-3.5 py-1.5 text-xs sm:text-[13px] font-bold"
+            activeButtonClassName="text-sky-900"
+            inactiveButtonClassName="text-slate-700 hover:text-slate-950"
+            iconClassName="h-4 w-4 shrink-0"
+          />
+        </div>
+
+        {/* Main Clear Liquid Glass Stage (Interactive Globe or Flat Map) */}
+        <section className="landing-glass-card ios-glass-dock relative z-10 flex w-full flex-col rounded-[28px] sm:rounded-[32px] p-4 pb-6 sm:p-5 sm:pb-7">
+          <div className="relative h-[250px] sm:h-[295px] md:h-[310px] w-full shrink-0 overflow-hidden isolate rounded-2xl">
+            <motion.div
+              className="portal-mode-track"
+              initial={false}
+              animate={{ x: mode === 'globe' ? '0%' : '-50%' }}
+              transition={IOS_SPRING}
+            >
+              <div
+                className={`portal-mode-panel ${
+                  mode === 'globe' ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                }`}
+                aria-hidden={mode !== 'globe'}
+                inert={mode !== 'globe'}
+              >
+                <canvas
+                  ref={canvasRef}
+                  data-testid="country-globe-canvas"
+                  onPointerDown={(event) => {
+                    if (dragRef.current.rafId) {
+                      cancelAnimationFrame(dragRef.current.rafId);
+                    }
+                    dragRef.current = {
+                      active: true,
+                      moved: false,
+                      lastX: event.clientX,
+                      lastY: event.clientY,
+                      pendingX: event.clientX,
+                      pendingY: event.clientY,
+                      hasPendingMove: false,
+                      rafId: 0,
+                      startX: event.clientX,
+                      startY: event.clientY,
+                    };
+                  }}
+                  onPointerMove={(event) => {
+                    const drag = dragRef.current;
+                    if (!drag.active) return;
+                    drag.pendingX = event.clientX;
+                    drag.pendingY = event.clientY;
+                    drag.hasPendingMove = true;
+                    if (drag.rafId) return;
+                    drag.rafId = requestAnimationFrame(() => {
+                      drag.rafId = 0;
+                      if (!drag.active || !drag.hasPendingMove) return;
+                      drag.hasPendingMove = false;
+                      const dx = drag.pendingX - drag.lastX;
+                      const dy = drag.pendingY - drag.lastY;
+                      drag.lastX = drag.pendingX;
+                      drag.lastY = drag.pendingY;
+                      if (
+                        Math.hypot(drag.pendingX - drag.startX, drag.pendingY - drag.startY) > 5
+                      ) {
+                        drag.moved = true;
+                      }
+                      rotationRef.current.lon -= dx * 0.45;
+                      rotationRef.current.lat = Math.max(
+                        -55,
+                        Math.min(60, rotationRef.current.lat + dy * 0.35)
+                      );
+                    });
+                  }}
+                  onPointerUp={(event) => {
+                    if (dragRef.current.rafId) {
+                      cancelAnimationFrame(dragRef.current.rafId);
+                      dragRef.current.rafId = 0;
+                    }
+                    const wasDrag = dragRef.current.moved;
+                    dragRef.current.active = false;
+                    if (wasDrag) return;
+
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const clickX = event.clientX - rect.left;
+                    const clickY = event.clientY - rect.top;
+                    const kr = koreaScreenRef.current;
+                    if (kr.visible && Math.hypot(clickX - kr.x, clickY - (kr.y - 6)) <= 36) {
+                      handleEnterWith(onExploreKorea);
+                    } else {
+                      triggerComingSoon();
+                    }
+                  }}
+                  onPointerCancel={() => {
+                    if (dragRef.current.rafId) {
+                      cancelAnimationFrame(dragRef.current.rafId);
+                      dragRef.current.rafId = 0;
+                    }
+                    dragRef.current.active = false;
+                  }}
+                  className="h-full w-full cursor-grab active:cursor-grabbing touch-none select-none rounded-2xl"
+                />
+              </div>
+
+              <div
+                className={`portal-mode-panel ${
+                  mode === 'map' ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                }`}
+                aria-hidden={mode !== 'map'}
+                inert={mode !== 'map'}
+              >
+                <svg
+                  data-testid="country-flat-map"
+                  viewBox="0 0 640 300"
+                  preserveAspectRatio="xMidYMid meet"
+                  onClick={triggerComingSoon}
+                  className="h-full w-full rounded-2xl bg-sky-50/35 select-none cursor-pointer"
+                >
+                  <g
+                    fill="rgba(255, 255, 255, 0.54)"
+                    stroke="rgba(14, 165, 233, 0.46)"
+                    strokeWidth="1.2"
+                    strokeLinejoin="round"
+                  >
+                    {/* North America */}
+                    <path d="M46,54 L132,38 L206,58 L194,104 L148,128 L120,148 L96,136 L74,104 Z" />
+                    {/* South America */}
+                    <path d="M160,162 L212,172 L226,214 L198,274 L176,266 L156,212 Z" />
+                    {/* Europe */}
+                    <path d="M292,52 L356,42 L378,76 L348,104 L298,102 L286,78 Z" />
+                    {/* Africa */}
+                    <path d="M294,116 L362,118 L392,164 L362,246 L326,244 L298,176 L278,144 Z" />
+                    {/* Asia */}
+                    <path d="M368,46 L562,48 L586,96 L544,140 L488,164 L436,154 L392,126 L366,86 Z" />
+                    {/* Australia */}
+                    <path d="M494,196 L564,194 L582,238 L538,258 L496,236 Z" />
+                  </g>
+
+                  {/* Active South Korea Pin */}
+                  <g
+                    data-testid="korea-flat-pin"
+                    transform="translate(534, 108)"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleEnterWith(onExploreKorea);
+                    }}
+                    className="cursor-pointer"
+                  >
+                    <circle r="22" fill="transparent" />
+                    <circle
+                      r="11.5"
+                      fill="rgba(29, 78, 216, 0.24)"
+                      className="pin-active-halo"
+                    />
+                    <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
+                    <text
+                      x="0"
+                      y="-13"
+                      textAnchor="middle"
+                      fontSize="11.5"
+                      fontWeight="700"
+                      fill="#1D4ED8"
+                      stroke="rgba(255,255,255,0.92)"
+                      strokeWidth="3.2"
+                      paintOrder="stroke"
+                    >
+                      {copy.countryKorea}
+                    </text>
+                  </g>
+                </svg>
+              </div>
+            </motion.div>
+
+            {comingSoonVisible && (
+              <div
+                data-testid="global-coming-soon-badge"
+                className="ios-glass-dock pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold text-slate-900"
+              >
+                {copy.globalComingSoon}
+              </div>
+            )}
+          </div>
+
+          {/* Primary Korea Entry Button */}
+          <div className="flex shrink-0 justify-center pt-3.5 pb-1.5">
+            <motion.button
+              type="button"
+              data-motion="true"
+              whileTap={{ scale: 0.97 }}
+              transition={IOS_SPRING}
+              data-action="select-korea-portal"
+              onClick={() => handleEnterWith(onExploreKorea)}
+              disabled={isExiting}
+              className="landing-primary-button glass-interactive glass-elastic inline-flex min-h-[46px] sm:min-h-[50px] w-full max-w-[280px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13.5px] sm:text-[14px] font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-wait"
+            >
+              <MapPin className="h-4 w-4 shrink-0" />
+              <span>{copy.countrySelectKoreaAction}</span>
+            </motion.button>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

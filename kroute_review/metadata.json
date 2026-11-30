@@ -1,8 +1,0 @@
-{
-  "name": "V.ROUTE",
-  "description": "Interactive 17-region South Korea travel map and multi-day route planner with 6-language support and Liquid Glass UI.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}
