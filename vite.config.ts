@@ -10,6 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => {
   return {
+    root: process.cwd(),
     plugins: [
       react(),
       tailwindcss(),
@@ -155,7 +156,7 @@ export default defineConfig(() => {
     },
     build: {
       rollupOptions: {
-        input: path.resolve(__dirname, 'index.html'),
+        input: fileURLToPath(new URL('./index.html', import.meta.url)),
       },
     },
     server: {
