@@ -783,8 +783,8 @@ export const CURATED_ROUTES: CuratedRoute[] = [
       ru: '130-й квартал Иркутска, Листвянка, скала Шаманка и мыс Хобой на Ольхоне.',
     },
     days: [
-      { placeIds: ['ru-irk-01', 'ru-irk-09', 'ru-irk-03'] },
-      { placeIds: ['ru-irk-04', 'ru-irk-05', 'ru-irk-10'] },
+      { placeIds: ['ru-irk-01', 'ru-irk-17', 'ru-irk-03'] },
+      { placeIds: ['ru-irk-04', 'ru-irk-05', 'ru-irk-16'] },
     ],
   },
   {

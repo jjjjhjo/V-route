@@ -642,9 +642,8 @@ export function ExploreOverview({
               )}
             </div>
 
-            {/* Mobile toggle for region list (Korea 17 regions) */}
-            {!isRussia && !isJapan && (
-              <div className="mt-3 lg:hidden">
+            {/* Mobile toggle for the selected country's region list */}
+            <div className="mt-3 lg:hidden">
                 <button
                   id="toggle-city-list-btn"
                   type="button"
@@ -660,16 +659,13 @@ export function ExploreOverview({
                     }`}
                   />
                 </button>
-              </div>
-            )}
+            </div>
           </div>
 
           {/* Right: Region Selector Cards (Full unclipped grid expansion) */}
           <div
             ref={gridSectionRef}
-            className={`lg:col-span-5 quick-grid-accordion ${
-              isRussia || isJapan || isSingapore || mobileListOpen ? 'is-open' : ''
-            }`}
+            className={`lg:col-span-5 quick-grid-accordion ${mobileListOpen ? 'is-open' : ''}`}
           >
             <div className="quick-grid-accordion-inner">
               <div

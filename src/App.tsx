@@ -101,7 +101,9 @@ export default function App() {
       ? 'RU_MOSCOW'
       : planner.country === 'JP'
         ? 'JP_TOKYO'
-        : 'SEOUL'
+        : planner.country === 'SG'
+          ? 'SG_MARINA'
+          : 'SEOUL'
   );
   const [citySelectionLocked, setCitySelectionLocked] = useState<boolean>(() =>
     hasDirectEntryIntent()
@@ -112,7 +114,9 @@ export default function App() {
       ? 'ru-msk-01'
       : planner.country === 'JP'
         ? 'jp-tyo-01'
-        : 'sl-001'
+        : planner.country === 'SG'
+          ? 'sg-mar-01'
+          : 'sl-001'
   );
   const [placeSelectionLocked, setPlaceSelectionLocked] = useState<boolean>(() =>
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('place')
@@ -140,7 +144,7 @@ export default function App() {
 
   const { lang, days, activeDayIdx, tripStartDate } = planner;
   const activeCountry: CountryCode =
-    planner.country === 'RU' ? 'RU' : planner.country === 'JP' ? 'JP' : 'KR';
+    planner.country === 'RU' ? 'RU' : planner.country === 'JP' ? 'JP' : planner.country === 'SG' ? 'SG' : 'KR';
 
   const skipNextPersistRef = useRef(false);
 
@@ -394,9 +398,9 @@ export default function App() {
 
   const handleSelectCountry = useCallback((country: CountryCode) => {
     const fallbackCityId =
-      country === 'RU' ? 'RU_MOSCOW' : country === 'JP' ? 'JP_TOKYO' : 'SEOUL';
+      country === 'RU' ? 'RU_MOSCOW' : country === 'JP' ? 'JP_TOKYO' : country === 'SG' ? 'SG_MARINA' : 'SEOUL';
     const fallbackPlaceId =
-      country === 'RU' ? 'ru-msk-01' : country === 'JP' ? 'jp-tyo-01' : 'sl-001';
+      country === 'RU' ? 'ru-msk-01' : country === 'JP' ? 'jp-tyo-01' : country === 'SG' ? 'sg-mar-01' : 'sl-001';
     const defaultProvs = getProvincesByCountry(country);
     const defaultPlaces = getPlacesByCountry(country);
     const defaultCityId = defaultProvs[0]?.id ?? fallbackCityId;
@@ -963,6 +967,7 @@ export default function App() {
           onExploreKorea={() => handleSelectCountry('KR')}
           onExploreRussia={() => handleSelectCountry('RU')}
           onExploreJapan={() => handleSelectCountry('JP')}
+          onExploreSingapore={() => handleSelectCountry('SG')}
           onSelectPlace={(provinceId, placeId) => {
             setShowLanding(false);
             handleSelectPlaceFromSearch(provinceId, placeId);
@@ -1000,6 +1005,7 @@ export default function App() {
       <GlobalSearchBar
         lang={lang}
         variant="header"
+        activeCountry={activeCountry}
         onSelectPlace={handleSelectPlaceFromSearch}
         onSelectProvince={handleSelectProvince}
         onSelectKorea={() => handleSelectCountry('KR')}

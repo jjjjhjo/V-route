@@ -44,7 +44,7 @@ test('country registry exposes active KR, JP, RU, and SG dynamic catalogs', asyn
   assert.equal(reloadedSg.places.length, 100);
 });
 
-test('country lookups map KR, JP, and RU IDs to exact country codes', () => {
+test('country lookups map KR, JP, RU, and SG IDs to exact country codes', () => {
   assert.equal(getCountryCodeForProvince('SEOUL'), 'KR');
   assert.equal(getCountryCodeForProvince('RU_MOSCOW'), 'RU');
   assert.equal(getCountryCodeForProvince('JP_TOKYO'), 'JP');

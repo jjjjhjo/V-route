@@ -4,11 +4,13 @@ import { COPY } from '../data/copy';
 import { PROVINCE_SEARCH_SUMMARIES, SEARCH_INDEX_PLACES } from '../data/searchIndex';
 import { searchGlobalIndex } from '../utils/multilingualSearch';
 import type { CountryCode, LanguageCode } from '../types/kroute';
+import type { SearchIndexPlace, SearchIndexProvince } from '../data/searchIndex';
 
 interface GlobalSearchBarProps {
   lang: LanguageCode;
   variant?: 'header' | 'modal';
   autoFocus?: boolean;
+  activeCountry?: CountryCode;
   onSelectPlace: (provinceId: string, placeId: string) => void;
   onSelectProvince: (provinceId: string) => void;
   onSelectKorea?: () => void;
@@ -19,6 +21,7 @@ export function GlobalSearchBar({
   lang,
   variant = 'header',
   autoFocus = false,
+  activeCountry = 'KR',
   onSelectPlace,
   onSelectProvince,
   onSelectKorea,
@@ -28,6 +31,11 @@ export function GlobalSearchBar({
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [comingSoonCountry, setComingSoonCountry] = useState<string | null>(null);
+  const [singaporeIndex, setSingaporeIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
+  const shouldLoadSingaporeIndex = activeCountry === 'SG' || query.trim().length >= 2;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -64,16 +72,36 @@ export function GlobalSearchBar({
     };
   }, []);
 
+  useEffect(() => {
+    if (!shouldLoadSingaporeIndex || singaporeIndex) return;
+    let active = true;
+    void import('../data/countries/sgSearchIndex')
+      .then(({ SG_SEARCH_INDEX_PLACES, SG_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setSingaporeIndex({
+          places: SG_SEARCH_INDEX_PLACES,
+          provinces: SG_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // The global search remains usable for the other active countries if the SG chunk fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadSingaporeIndex, singaporeIndex]);
+
+  const searchablePlaces = useMemo(
+    () => singaporeIndex ? [...SEARCH_INDEX_PLACES, ...singaporeIndex.places] : SEARCH_INDEX_PLACES,
+    [singaporeIndex]
+  );
+  const searchableProvinces = useMemo(
+    () => singaporeIndex ? [...PROVINCE_SEARCH_SUMMARIES, ...singaporeIndex.provinces] : PROVINCE_SEARCH_SUMMARIES,
+    [singaporeIndex]
+  );
   const results = useMemo(
-    () =>
-      searchGlobalIndex(
-        query,
-        SEARCH_INDEX_PLACES,
-        PROVINCE_SEARCH_SUMMARIES,
-        lang,
-        10
-      ),
-    [query, lang]
+    () => searchGlobalIndex(query, searchablePlaces, searchableProvinces, lang, 10),
+    [query, lang, searchablePlaces, searchableProvinces]
   );
 
   const trimmed = query.trim();

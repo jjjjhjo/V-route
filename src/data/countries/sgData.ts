@@ -2707,9 +2707,9 @@ const eastCoastCurated = selectInputs(EASTCOAST_INPUTS, ['sg-eas-01','sg-eas-02'
 
 export const SINGAPORE_PROVINCE_BUNDLES: SingaporeProvinceBundle[] = [
   { province: SG_PROVINCES_DEF[0], places: marinaCurated.map((p, idx) => makePlace(p, p.cityCode === 'SG_DOWNTOWN' ? 1 : p.cityCode === 'SG_CITYHALL' ? 2 : p.cityCode === 'SG_RIVERSIDE' ? 3 : 0, idx)) },
+  { province: SG_PROVINCES_DEF[3], places: chinatownCurated.map((p, idx) => makePlace(p, p.cityCode === 'SG_TELOK_AYER' ? 1 : p.cityCode === 'SG_TIONG_BAHRU' ? 2 : 0, idx)) },
   { province: SG_PROVINCES_DEF[1], places: orchardCurated.map((p, idx) => makePlace(p, p.cityCode === 'SG_KAMPONG_GLAM' ? 3 : p.cityCode === 'SG_LITTLE_INDIA' ? 4 : p.cityCode === 'SG_BUGIS' ? 2 : 0, idx)) },
   { province: SG_PROVINCES_DEF[2], places: sentosaCurated.map((p, idx) => makePlace(p, p.cityCode === 'SG_SOUTHERN_RIDGES' ? 2 : p.cityCode === 'SG_HARBOURFRONT' ? 1 : 0, idx)) },
-  { province: SG_PROVINCES_DEF[3], places: chinatownCurated.map((p, idx) => makePlace(p, p.cityCode === 'SG_TELOK_AYER' ? 1 : p.cityCode === 'SG_TIONG_BAHRU' ? 2 : 0, idx)) },
   { province: SG_PROVINCES_DEF[4], places: [] },
   { province: SG_PROVINCES_DEF[5], places: eastCoastCurated.map((p, idx) => makePlace(p, p.cityCode === 'SG_NORTH_NATURE' ? 2 : p.cityCode === 'SG_CHANGI' ? 0 : p.cityCode === 'SG_KATONG' ? 1 : 0, idx)) },
 ];

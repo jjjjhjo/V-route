@@ -980,12 +980,12 @@ export const PROVINCE_SEARCH_SUMMARIES: SearchIndexProvince[] = [
     "id": "RU_IRKUTSK",
     "countryCode": "RU",
     "name": {
-      "ko": "이르쿠츠크 · 바이칼 · 확장 거점",
-      "en": "Irkutsk, Baikal & Beyond",
-      "ja": "イルクーツク・バイカル・広域",
-      "es": "Irkutsk, Baikal y Más",
-      "zh": "伊尔库茨克 · 贝加尔湖 · 扩展圈",
-      "ru": "Иркутск, Байкал и регионы"
+      "ko": "이르쿠츠크 · 바이칼",
+      "en": "Irkutsk & Baikal",
+      "ja": "イルクーツク・バイカル",
+      "es": "Irkutsk y Baikal",
+      "zh": "伊尔库茨克 · 贝加尔湖",
+      "ru": "Иркутск и Байкал"
     },
     "hubNames": [
       {
@@ -1004,14 +1004,6 @@ export const PROVINCE_SEARCH_SUMMARIES: SearchIndexProvince[] = [
         "zh": "伊尔库茨克市区",
         "ru": "Иркутск"
       },
-      {
-        "ko": "무르만스크·카잔",
-        "en": "Murmansk & Kazan Hubs",
-        "ja": "ムルマンスク・カザン",
-        "es": "Múrmansk y Kazán",
-        "zh": "摩尔曼斯克·喀山",
-        "ru": "Мурманск и Казань"
-      }
     ]
   }
 ];
@@ -7736,37 +7728,28 @@ export const SEARCH_INDEX_PLACES: SearchIndexPlace[] = [
       "zh": "兹纳缅斯基修道院",
       "ru": "Знаменский монастырь"
     }
-  },
-  {
-    "id": "ru-irk-09",
-    "countryCode": "RU",
-    "provinceCode": "RU_IRKUTSK",
-    "cityKo": "북극·타타르 거점",
-    "cityEn": "Murmansk & Kazan Hubs",
-    "isCafe": false,
-    "name": {
-      "ko": "무르만스크 테리베르카 오로라",
-      "en": "Murmansk & Teriberka Arctic",
-      "ja": "ムルマンスク・テリベルカ",
-      "es": "Múrmansk y Teriberka Ártico",
-      "zh": "摩尔曼斯克捷里别尔卡极光村",
-      "ru": "Мурманск и Териберка"
-    }
-  },
-  {
-    "id": "ru-irk-10",
-    "countryCode": "RU",
-    "provinceCode": "RU_IRKUTSK",
-    "cityKo": "북극·타타르 거점",
-    "cityEn": "Murmansk & Kazan Hubs",
-    "isCafe": false,
-    "name": {
-      "ko": "카잔 크렘린",
-      "en": "Kazan Kremlin",
-      "ja": "カザン・クレムリン",
-      "es": "Kremlin de Kazán",
-      "zh": "喀山克里姆林宫",
-      "ru": "Казанский кремль"
-    }
   }
 ];
+
+SEARCH_INDEX_PLACES.push(
+  {
+    id: 'ru-irk-16', countryCode: 'RU', provinceCode: 'RU_IRKUTSK',
+    cityKo: '이르쿠츠크 시내', cityEn: 'Irkutsk City', isCafe: false,
+    name: { ko: '앙가라강 제방 산책로', en: 'Angara River Embankment', ja: 'アンガラ川河岸遊歩道', es: 'Paseo del río Angara', zh: '安加拉河滨河步道', ru: 'Набережная Ангары' },
+  },
+  {
+    id: 'ru-irk-17', countryCode: 'RU', provinceCode: 'RU_IRKUTSK',
+    cityKo: '리스트뱐카', cityEn: 'Listvyanka', isCafe: false,
+    name: { ko: '체르스키 전망대', en: 'Chersky Stone Viewpoint', ja: 'チェルスキー展望台', es: 'Mirador de la Piedra Cherski', zh: '切尔斯基观景台', ru: 'Смотровая площадка Камень Черского' },
+  },
+  {
+    id: 'ru-irk-18', countryCode: 'RU', provinceCode: 'RU_IRKUTSK',
+    cityKo: '이르쿠츠크 시내', cityEn: 'Irkutsk City', isCafe: false,
+    name: { ko: '이르쿠츠크 중앙시장', en: 'Irkutsk Central Market', ja: 'イルクーツク中央市場', es: 'Mercado Central de Irkutsk', zh: '伊尔库茨克中央市场', ru: 'Центральный рынок Иркутска' },
+  },
+  {
+    id: 'ru-irk-19', countryCode: 'RU', provinceCode: 'RU_IRKUTSK',
+    cityKo: '리스트뱐카', cityEn: 'Listvyanka', isCafe: false,
+    name: { ko: '리스트뱐카 성 니콜라이 교회', en: 'St. Nicholas Church, Listvyanka', ja: 'リストヴャンカの聖ニコライ教会', es: 'Iglesia de San Nicolás de Listvianka', zh: '利斯特维扬卡圣尼古拉教堂', ru: 'Никольская церковь в Листвянке' },
+  },
+);

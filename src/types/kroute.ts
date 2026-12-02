@@ -272,6 +272,7 @@ export interface CopyDictionary {
   countrySelectKoreaAction: string;
   countrySelectJapanAction: string;
   countrySelectRussiaAction: string;
+  countrySelectSingaporeAction: string;
   countryGlobeHint: string;
   overviewTitleJapan: string;
   overviewSubJapan: string;

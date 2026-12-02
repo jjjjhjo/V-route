@@ -17,6 +17,7 @@ interface LandingPortalProps {
   onExploreKorea: () => void;
   onExploreRussia: () => void;
   onExploreJapan?: () => void;
+  onExploreSingapore?: () => void;
   onSelectPlace: (provinceId: string, placeId: string) => void;
   onSelectProvince: (provinceId: string) => void;
 }
@@ -27,6 +28,8 @@ const JAPAN_LON_DEG = 138.25;
 const JAPAN_LAT_DEG = 36.20;
 const RUSSIA_LON_DEG = 82.0;
 const RUSSIA_LAT_DEG = 60.0;
+const SINGAPORE_LON_DEG = 103.8198;
+const SINGAPORE_LAT_DEG = 1.3521;
 
 // Simplified continent coastline polygons [lon, lat] for lightweight interactive globe rendering
 const CONTINENT_POLYS: [number, number][][] = [
@@ -215,6 +218,7 @@ export function LandingPortal({
   onExploreKorea,
   onExploreRussia,
   onExploreJapan,
+  onExploreSingapore,
   onSelectPlace,
   onSelectProvince,
 }: LandingPortalProps) {
@@ -265,6 +269,11 @@ export function LandingPortal({
     visible: true,
   });
   const russiaScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
+    x: 0,
+    y: 0,
+    visible: true,
+  });
+  const singaporeScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
     x: 0,
     y: 0,
     visible: true,
@@ -565,6 +574,19 @@ export function LandingPortal({
       russiaScreenRef.current = { x: ruPt.x, y: ruPt.y, visible: ruPt.z > 0.05 };
       drawGlobePin(ctx, ruPt, copy.countryRussia, activeC === 'RU', pulsePhase + 1.1);
 
+      // Singapore Pin (1.3521, 103.8198)
+      const sgPt = projectGlobePoint(
+        SINGAPORE_LON_DEG,
+        SINGAPORE_LAT_DEG,
+        rotLon,
+        rotLat,
+        cx,
+        cy,
+        radius
+      );
+      singaporeScreenRef.current = { x: sgPt.x, y: sgPt.y, visible: sgPt.z > 0.05 };
+      drawGlobePin(ctx, sgPt, copy.countrySingapore, activeC === 'SG', pulsePhase + 1.6);
+
       ctx.restore();
       ctx.restore();
 
@@ -603,7 +625,7 @@ export function LandingPortal({
       stopLoop();
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [mode, isExiting, globePaused, copy.countryKorea, copy.countryJapan, copy.countryRussia, selectedCountry]);
+  }, [mode, isExiting, globePaused, copy.countryKorea, copy.countryJapan, copy.countryRussia, copy.countrySingapore, selectedCountry]);
 
   const modes: { id: PortalMapMode; label: string; icon: typeof Globe2 }[] = [
     { id: 'globe', label: copy.countryModeGlobe, icon: Globe2 },
@@ -619,6 +641,9 @@ export function LandingPortal({
       } else {
         triggerComingSoon();
       }
+    } else if (selectedCountry === 'SG') {
+      if (onExploreSingapore) handleEnterWith(onExploreSingapore);
+      else triggerComingSoon();
     } else {
       handleEnterWith(onExploreKorea);
     }
@@ -629,7 +654,9 @@ export function LandingPortal({
       ? copy.countrySelectRussiaAction
       : selectedCountry === 'JP'
         ? copy.countrySelectJapanAction
-        : copy.countrySelectKoreaAction;
+        : selectedCountry === 'SG'
+          ? copy.countrySelectSingaporeAction
+          : copy.countrySelectKoreaAction;
 
   return (
     <main
@@ -770,6 +797,7 @@ export function LandingPortal({
         <div className="relative z-30 shrink-0">
           <GlobalSearchBar
             lang={lang}
+            activeCountry={selectedCountry}
             variant="modal"
             onSelectKorea={() => {
               setSelectedCountry('KR');
@@ -786,6 +814,10 @@ export function LandingPortal({
                 } else {
                   triggerComingSoon();
                 }
+              } else if (countryId === 'SG') {
+                setSelectedCountry('SG');
+                if (onExploreSingapore) handleEnterWith(onExploreSingapore);
+                else triggerComingSoon();
               } else {
                 setSelectedCountry('KR');
                 handleEnterWith(onExploreKorea);
@@ -909,6 +941,7 @@ export function LandingPortal({
                     const kr = koreaScreenRef.current;
                     const jp = japanScreenRef.current;
                     const ru = russiaScreenRef.current;
+                    const sg = singaporeScreenRef.current;
                     if (kr.visible && Math.hypot(clickX - kr.x, clickY - (kr.y - 6)) <= 36) {
                       if (selectedCountryRef.current === 'KR') {
                         handleEnterWith(onExploreKorea);
@@ -926,6 +959,12 @@ export function LandingPortal({
                         handleEnterWith(onExploreRussia);
                       } else {
                         setSelectedCountry('RU');
+                      }
+                    } else if (sg.visible && Math.hypot(clickX - sg.x, clickY - (sg.y - 6)) <= 36) {
+                      if (selectedCountryRef.current === 'SG') {
+                        if (onExploreSingapore) handleEnterWith(onExploreSingapore);
+                      } else {
+                        setSelectedCountry('SG');
                       }
                     } else {
                       triggerComingSoon();
@@ -1146,6 +1185,36 @@ export function LandingPortal({
                         >
                           {copy.countryRussia}
                         </text>
+                      </>
+                    )}
+                  </g>
+
+                  {/* Singapore Pin */}
+                  <g
+                    data-testid="singapore-flat-pin"
+                    transform="translate(492, 166)"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (selectedCountry === 'SG') {
+                        if (onExploreSingapore) handleEnterWith(onExploreSingapore);
+                      } else {
+                        setSelectedCountry('SG');
+                      }
+                    }}
+                    className="cursor-pointer"
+                  >
+                    <circle r="22" fill="transparent" />
+                    {selectedCountry === 'SG' ? (
+                      <>
+                        <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
+                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
+                        <text x="0" y="-13" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countrySingapore}</text>
+                      </>
+                    ) : (
+                      <>
+                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
+                        <circle r="2.2" fill="#1D4ED8" />
+                        <text x="0" y="-11" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countrySingapore}</text>
                       </>
                     )}
                   </g>

@@ -32,10 +32,10 @@ test('6-language search finds places across Japanese, Chinese, Russian, and Kore
   assert.ok(ruHit.places.some((p) => p.place.id === 'sl-007'));
 });
 
-test('Country catalog exposes active Korea, Japan, and Russia and lightweight index searches all 3 instantaneously', () => {
+test('Country catalog exposes all four active destinations and the lightweight index searches them', () => {
   assert.deepEqual(
     COUNTRY_CATALOG.map((c) => c.id),
-    ['KR', 'JP', 'RU']
+    ['KR', 'JP', 'SG', 'RU']
   );
 
   const jpCountry = searchGlobalIndex('Japan', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
@@ -48,8 +48,33 @@ test('Country catalog exposes active Korea, Japan, and Russia and lightweight in
   const ruCountry = searchGlobalIndex('러시아', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
   assert.ok(ruCountry.countries.some((c) => c.id === 'RU' && c.active === true));
 
+  const sgCountry = searchGlobalIndex('Singapore', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'en');
+  assert.ok(sgCountry.countries.some((c) => c.id === 'SG' && c.active === true));
+
   const krCountry = searchGlobalIndex('대한민국', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'en');
   assert.ok(krCountry.countries.some((c) => c.id === 'KR' && c.active === true));
+});
+
+test('Singapore lazy search projection finds its regions and places in 6-language search', async () => {
+  const { SG_SEARCH_INDEX_PLACES, SG_PROVINCE_SEARCH_SUMMARIES } = await import('../data/countries/sgSearchIndex.ts');
+  assert.equal(SG_PROVINCE_SEARCH_SUMMARIES.length, 6);
+  assert.equal(SG_SEARCH_INDEX_PLACES.length, 100);
+
+  const regionHit = searchGlobalIndex(
+    'Marina Bay',
+    [...SEARCH_INDEX_PLACES, ...SG_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...SG_PROVINCE_SEARCH_SUMMARIES],
+    'en'
+  );
+  assert.ok(regionHit.provinces.some((hit) => hit.province.id === 'SG_MARINA'));
+
+  const placeHit = searchGlobalIndex(
+    'Gardens by the Bay',
+    [...SEARCH_INDEX_PLACES, ...SG_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...SG_PROVINCE_SEARCH_SUMMARIES],
+    'en'
+  );
+  assert.ok(placeHit.places.some((hit) => hit.place.id === 'sg-mar-02'));
 });
 
 test('all 6 search placeholders show Seoul, ヌデイク, Кёнбоккун', () => {
