@@ -1,9 +1,12 @@
 import {
   ALL_PLACES,
+  JAPAN_PLACES,
+  JAPAN_PROVINCES,
   PLACES,
   PROVINCES,
   RUSSIA_PLACES,
   RUSSIA_PROVINCES,
+  ensureCountryLoaded,
   getPlace,
 } from '../src/data/masterData.ts';
 import {
@@ -38,9 +41,6 @@ export interface AiPlannerResponseData {
   status: number;
   body: Record<string, unknown>;
 }
-
-const KR_COMPACT_CATALOG = buildCompactCatalogForPrompt(PLACES);
-const RU_COMPACT_CATALOG = buildCompactCatalogForPrompt(RUSSIA_PLACES);
 
 function extractJsonObject(rawText: string): { summary?: unknown; days?: unknown } | null {
   const cleaned = rawText
@@ -120,12 +120,26 @@ export async function handleAiPlannerRequest(
   const rawLang = typeof payload?.lang === 'string' ? (payload.lang as LanguageCode) : 'ko';
   const lang: LanguageCode = ALLOWED_LANGS.has(rawLang) ? rawLang : 'ko';
 
-  const preferredCountry: CountryCode = payload?.country === 'RU' ? 'RU' : 'KR';
+  const preferredCountry: CountryCode =
+    payload?.country === 'RU' ? 'RU' : payload?.country === 'JP' ? 'JP' : 'KR';
   const targetCountry = detectPlannerCountry(rawPrompt, preferredCountry);
-  const countryPlaces = targetCountry === 'RU' ? RUSSIA_PLACES : PLACES;
-  const countryProvinces = targetCountry === 'RU' ? RUSSIA_PROVINCES : PROVINCES;
-  const compactCatalog = targetCountry === 'RU' ? RU_COMPACT_CATALOG : KR_COMPACT_CATALOG;
-  const countryName = targetCountry === 'RU' ? 'Russia' : 'South Korea';
+  await ensureCountryLoaded(targetCountry);
+
+  const countryPlaces =
+    targetCountry === 'RU'
+      ? RUSSIA_PLACES
+      : targetCountry === 'JP'
+      ? JAPAN_PLACES
+      : PLACES;
+  const countryProvinces =
+    targetCountry === 'RU'
+      ? RUSSIA_PROVINCES
+      : targetCountry === 'JP'
+      ? JAPAN_PROVINCES
+      : PROVINCES;
+  const compactCatalog = buildCompactCatalogForPrompt(countryPlaces);
+  const countryName =
+    targetCountry === 'RU' ? 'Russia' : targetCountry === 'JP' ? 'Japan' : 'South Korea';
 
   const geminiApiKey = (options.apiKey ?? process.env.GEMINI_API_KEY ?? '').trim();
   const fetchImpl = options.fetchImpl ?? fetch;

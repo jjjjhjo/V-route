@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ensureCountryLoaded } from '../src/data/countryRegistry.ts';
 import { PLACES } from '../src/data/masterData.ts';
 import { handleAiPlannerRequest } from './ai-planner.ts';
 
 test("AI planner does not send the prompt to a third party when no Gemini server key exists", async () => {
+  await ensureCountryLoaded('KR');
   let fetchCalled = false;
   const result = await handleAiPlannerRequest(
     { prompt: '서울의 역사 명소를 둘러보고 싶어요', daysCount: 1, lang: 'ko', country: 'KR' },
@@ -23,6 +25,7 @@ test("AI planner does not send the prompt to a third party when no Gemini server
 });
 
 test('AI planner uses the server-provided Gemini key and accepts only catalog place IDs', async () => {
+  await ensureCountryLoaded('KR');
   let requestedUrl = '';
   let requestBody: Record<string, unknown> = {};
   const selectedPlaceId = PLACES[0].id;

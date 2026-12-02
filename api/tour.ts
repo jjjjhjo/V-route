@@ -1,4 +1,4 @@
-import { PLACES } from '../src/data/masterData.ts';
+import { PLACES, ensureCountryLoaded } from '../src/data/masterData.ts';
 import { sanitizeUserTextInput, toHttpsUrl } from '../src/utils/security.ts';
 import {
   checkIpRateLimit,
@@ -235,6 +235,7 @@ export async function handleTourRequest(
   const encodedKey = normalizeTourApiServiceKey(rawApiKey);
 
   if (!encodedKey) {
+    await ensureCountryLoaded('KR');
     return {
       status: 200,
       body: {
@@ -313,6 +314,7 @@ export async function handleTourRequest(
     clearTimeout(timer);
   }
 
+  await ensureCountryLoaded('KR');
   return {
     status: 200,
     body: {
