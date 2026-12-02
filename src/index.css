@@ -1415,3 +1415,381 @@
     backdrop-filter: blur(10px) saturate(150%);
   }
 }
+
+/* Spatial glass dashboard skin inspired by the supplied reference video.
+   Keep reading surfaces legible while floating controls carry the stronger glass. */
+:root {
+  --spatial-ink: #1d2630;
+  --spatial-muted: #68737c;
+  --spatial-paper: #f4f2ec;
+  --spatial-route-accent: #ec8c70;
+}
+
+.app-shell {
+  background:
+    radial-gradient(48% 42% at 8% 8%, rgba(252, 228, 204, 0.38) 0%, transparent 76%),
+    radial-gradient(42% 38% at 91% 10%, rgba(191, 206, 232, 0.28) 0%, transparent 74%),
+    radial-gradient(52% 42% at 85% 84%, rgba(237, 220, 206, 0.26) 0%, transparent 76%),
+    radial-gradient(42% 38% at 18% 86%, rgba(195, 219, 235, 0.24) 0%, transparent 75%),
+    linear-gradient(145deg, #f4f2ed 0%, #eef1f2 48%, #e9edf3 100%);
+  background-attachment: fixed;
+}
+
+.spatial-dashboard {
+  color: var(--spatial-ink);
+}
+
+.spatial-dashboard .atlas-card {
+  background:
+    linear-gradient(142deg, rgba(255, 255, 255, 0.84), rgba(250, 249, 246, 0.70)),
+    rgba(255, 255, 255, 0.70);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(24px) saturate(148%);
+  -webkit-backdrop-filter: blur(24px) saturate(148%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.40),
+    0 18px 48px rgba(53, 62, 72, 0.075),
+    0 2px 8px rgba(53, 62, 72, 0.035);
+}
+
+.spatial-dashboard .map-stage-surface {
+  position: relative;
+  background-color: var(--spatial-paper);
+  background-image:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.92), rgba(247, 246, 241, 0.80) 58%, rgba(230, 235, 238, 0.80)),
+    linear-gradient(rgba(133, 151, 164, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(133, 151, 164, 0.055) 1px, transparent 1px);
+  background-size: auto, 34px 34px, 34px 34px;
+  border-color: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.92),
+    inset 0 0 48px rgba(197, 207, 211, 0.16),
+    0 10px 30px rgba(45, 55, 65, 0.055);
+}
+
+.spatial-dashboard .map-pill {
+  color: #f8fafc !important;
+  background: linear-gradient(145deg, rgba(35, 43, 51, 0.96), rgba(18, 25, 33, 0.92));
+  border-color: rgba(255, 255, 255, 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 6px 18px rgba(21, 30, 39, 0.18);
+}
+
+.spatial-dashboard .map-pill:hover {
+  color: #fff !important;
+  background: linear-gradient(145deg, #303d49, #18232d);
+}
+
+.russia-vector-canvas {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255,255,255,.76), rgba(246,246,241,.48) 66%, rgba(227,234,238,.55));
+}
+
+.russia-vector-svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.russia-map-grid line {
+  stroke: rgba(111, 132, 146, 0.14);
+  stroke-dasharray: 2.2 7;
+}
+
+.russia-map-pin {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 160ms ease;
+}
+
+.russia-map-pin:hover > circle:last-of-type {
+  filter: drop-shadow(0 1px 3px rgba(2, 132, 199, .26));
+}
+
+.russia-map-pin:focus-visible > circle:last-of-type {
+  stroke: #0f172a;
+  stroke-width: 2.5;
+}
+
+.russia-map-region-label,
+.russia-map-pin-label {
+  font-family: Inter, 'Pretendard', sans-serif;
+  font-size: 23px;
+  font-weight: 650;
+  fill: #263443;
+  paint-order: stroke;
+  stroke: rgba(255,255,255,.95);
+  stroke-width: 7.4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.russia-map-region-label.is-active {
+  fill: #075985;
+}
+
+.russia-map-pin-label {
+  font-size: 8.6px;
+  font-weight: 700;
+}
+
+.russia-map-caption {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid rgba(255,255,255,.88);
+  border-radius: 999px;
+  color: rgba(71, 85, 105, .72);
+  background: rgba(255,255,255,.58);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  font-size: 9px;
+  letter-spacing: .01em;
+  pointer-events: none;
+}
+
+.russia-map-caption-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #1597c5;
+  box-shadow: 0 0 0 3px rgba(21,151,197,.12);
+}
+
+.russia-vector-loading,
+.russia-vector-error {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 24px;
+  color: #52616f;
+  font-size: 13px;
+  text-align: center;
+}
+
+.russia-vector-loading svg {
+  color: #258bb4;
+}
+
+.russia-vector-error {
+  flex-direction: column;
+  color: #6b6670;
+}
+
+.russia-vector-error > svg {
+  color: #d97757;
+}
+
+.russia-vector-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1px solid rgba(255,255,255,.94);
+  border-radius: 999px;
+  background: rgba(255,255,255,.72);
+  color: #273541;
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: 0 4px 12px rgba(38, 52, 66, .07);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .spatial-dashboard .atlas-card,
+  .russia-map-caption {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(255,255,255,.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .russia-map-pin,
+  .russia-vector-svg * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Ambient glass finish for the entry portal: warm room-light neutrals with
+   the existing V.ROUTE sky/indigo identity kept as reflected color. */
+.landing-portal {
+  background:
+    radial-gradient(54% 58% at 13% 16%, rgba(247, 213, 181, 0.34) 0%, transparent 74%),
+    radial-gradient(48% 52% at 86% 12%, rgba(168, 190, 230, 0.30) 0%, transparent 74%),
+    radial-gradient(60% 58% at 50% 92%, rgba(207, 219, 237, 0.30) 0%, transparent 78%),
+    linear-gradient(145deg, #f1eee8 0%, #edf0f1 48%, #e9edf3 100%);
+}
+
+.landing-glass-card.ios-glass-dock {
+  background:
+    linear-gradient(148deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.34) 43%, rgba(246,248,250,.52) 100%),
+    rgba(255,255,255,.26);
+  backdrop-filter: blur(20px) saturate(166%) contrast(1.025);
+  -webkit-backdrop-filter: blur(20px) saturate(166%) contrast(1.025);
+  border-color: rgba(255,255,255,.88);
+  box-shadow:
+    inset 0 1.2px 0 rgba(255,255,255,.94),
+    inset 0 -1px 1px rgba(255,255,255,.34),
+    inset 1px 0 1px rgba(255,255,255,.34),
+    0 22px 58px rgba(55,66,79,.14),
+    0 3px 12px rgba(55,66,79,.06);
+}
+
+.landing-glass-card.ios-glass-dock::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  border-radius: calc(var(--r-portal) - 1px);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 34% at var(--glass-x, 50%) var(--glass-y, 30%), rgba(255,255,255,.48), transparent 76%),
+    linear-gradient(var(--rim-angle, 135deg), transparent 18%, rgba(255,255,255,.18) 47%, transparent 74%);
+  opacity: .9;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .landing-glass-card.ios-glass-dock {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(250, 250, 249, .96);
+  }
+}
+
+/* Video-reference dashboard finish: translucent panels sit above the map,
+   while the warm map paper stays readable and becomes the visual focus. */
+.spatial-dashboard .glass-dashboard-panel {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(146deg, rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.43) 48%, rgba(247, 247, 244, 0.54) 100%),
+    rgba(246, 246, 241, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(30px) saturate(155%);
+  -webkit-backdrop-filter: blur(30px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.34),
+    0 22px 52px rgba(42, 51, 59, 0.075),
+    0 4px 14px rgba(42, 51, 59, 0.035);
+}
+
+.spatial-dashboard .glass-dashboard-panel::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 34% 30% at var(--glass-x, 50%) var(--glass-y, 28%), rgba(255,255,255,.46), transparent 76%),
+    linear-gradient(var(--rim-angle, 135deg), transparent 24%, rgba(255,255,255,.16) 48%, transparent 72%);
+  transition: opacity 220ms ease;
+}
+
+.spatial-dashboard .glass-dashboard-panel[data-glass-pointer-active='true']::after {
+  opacity: .88;
+}
+
+.spatial-dashboard .glass-dashboard-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.spatial-dashboard .glass-map-surface {
+  position: relative;
+  isolation: isolate;
+  background-color: #f1f0e9;
+  background-image:
+    radial-gradient(ellipse at 18% 15%, rgba(255,255,255,.88), transparent 54%),
+    radial-gradient(ellipse at 84% 82%, rgba(215,225,228,.42), transparent 48%),
+    linear-gradient(0deg, rgba(130,145,150,.052) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(130,145,150,.052) 1px, transparent 1px);
+  background-size: auto, auto, 42px 42px, 42px 42px;
+}
+
+.spatial-dashboard .glass-map-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid rgba(255,255,255,.68);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 180px 120px at var(--glass-x, 50%) var(--glass-y, 35%), rgba(255,255,255,.24), transparent 78%),
+    linear-gradient(var(--rim-angle, 135deg), transparent 30%, rgba(255,255,255,.10) 50%, transparent 70%);
+  transition: opacity 180ms ease;
+}
+
+.spatial-dashboard .glass-map-surface[data-glass-pointer-active='true']::after {
+  opacity: 1;
+}
+
+.spatial-dashboard .glass-map-surface > .russia-vector-canvas,
+.spatial-dashboard .glass-map-surface > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.spatial-dashboard .city-card-btn {
+  background: linear-gradient(145deg, rgba(255,255,255,.68), rgba(248,248,245,.40));
+  border-color: rgba(255,255,255,.82);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.90), 0 7px 18px rgba(38,48,57,.045);
+}
+
+.spatial-dashboard #connector-bridge-svg #bridge-glow-path {
+  stroke: rgba(236, 140, 112, .28);
+}
+
+.spatial-dashboard #connector-bridge-svg #bridge-main-path {
+  stroke: var(--spatial-route-accent);
+}
+
+.spatial-dashboard #connector-bridge-svg #bridge-top-dot,
+.spatial-dashboard #connector-bridge-svg #bridge-bottom-dot {
+  fill: var(--spatial-route-accent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .spatial-dashboard .glass-dashboard-panel,
+  .spatial-dashboard .city-card-btn {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(250, 249, 246, .97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spatial-dashboard .glass-dashboard-panel::after,
+  .spatial-dashboard .glass-map-surface::after {
+    transition: none;
+  }
+}

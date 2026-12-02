@@ -11,7 +11,7 @@ import {
   polygonToPath,
 } from '../data/provinceGeo';
 import { getOverviewProvincePins } from '../utils/mapGeometry';
-import { OsmMapView } from './OsmMapView';
+import { RussiaVectorMap } from './RussiaVectorMap';
 import type { CountryCode, LanguageCode, ProvinceItem } from '../types/kroute';
 
 interface ExploreOverviewProps {
@@ -102,6 +102,9 @@ export function ExploreOverview({
   const sea = SEA_LABELS[lang];
 
   const overviewGeometry = useMemo(() => {
+    if (isRussia) {
+      return { mainlandPath: '', islandPaths: [], railPaths: [], pins: [] };
+    }
     const mainlandPath = polygonToPath(
       KOREA_MAINLAND_POLY,
       KOREA_OVERVIEW_BOUNDS,
@@ -134,7 +137,7 @@ export function ExploreOverview({
 
     const pins = getOverviewProvincePins(provinces);
     return { mainlandPath, islandPaths, railPaths, pins };
-  }, [provinces]);
+  }, [isRussia, provinces]);
 
   const highlightedId = citySelectionLocked
     ? selectedCityId
@@ -144,7 +147,7 @@ export function ExploreOverview({
 
   if (country === 'JP') {
     return (
-      <section className="space-y-5">
+      <section className="spatial-dashboard space-y-5">
         <div className="atlas-card lg-card rounded-[24px] p-6 text-center">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             {copy.overviewTitleJapan}
@@ -161,8 +164,8 @@ export function ExploreOverview({
   }
 
   return (
-    <section className="space-y-5">
-      <div className="atlas-card lg-card rounded-[24px] p-4 sm:p-6">
+    <section className="spatial-dashboard space-y-5">
+      <div className="atlas-card lg-card glass-dashboard-panel rounded-[24px] p-4 sm:p-6">
         <div className="mb-4 sm:mb-5">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             {isRussia ? copy.overviewTitleRussia : copy.overviewTitle}
@@ -173,9 +176,9 @@ export function ExploreOverview({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left: Expanded National Map (Korea SVG / Russia OpenStreetMap) */}
+          {/* Left: Unified vector atlas (shared Korea/Russia rendering system) */}
           <div className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-[16px] map-stage-surface lg-card">
+            <div className="relative overflow-hidden rounded-[16px] map-stage-surface lg-card glass-map-surface">
               {/* Floating Clear Liquid Glass Region Hover/Focus Pill */}
               <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
                 <span className="korea-hover-pill lg-refraction inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-slate-900 transition-colors duration-150">
@@ -185,14 +188,16 @@ export function ExploreOverview({
               </div>
 
               {isRussia ? (
-                <OsmMapView
+                <RussiaVectorMap
                   mode="overview"
                   lang={lang}
                   provinces={provinces}
                   selectedId={highlightedId}
                   onSelectRegion={onSelectProvince}
-                  testId="russia-overview-osm-map"
-                  className="w-full h-[360px] sm:h-[430px] lg:h-[490px]"
+                  onHoverRegion={(provinceId) => {
+                    if (!citySelectionLocked) setHoveredCityId(provinceId);
+                  }}
+                  className="w-full"
                 />
               ) : (
               <svg
@@ -396,11 +401,7 @@ export function ExploreOverview({
             <div className="quick-grid-accordion-inner">
               <div
                 id="city-quick-grid"
-                className={`grid gap-2.5 pt-1 lg:pt-0 ${
-                  isRussia
-                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-1'
-                    : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-2'
-                }`}
+                className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5 pt-1 lg:pt-0"
               >
                 {provinces.map((province) => {
                   const isActive = highlightedId === province.id;

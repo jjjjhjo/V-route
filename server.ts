@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { checkIpRateLimit } from './api/_security.ts';
 import { handleAiPlannerRequest } from './api/ai-planner.ts';
 import { handleTourRequest } from './api/tour.ts';
+import { loadRussiaGeometry } from './api/russia-geometry.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -123,6 +124,27 @@ Sitemap: https://vroute.ai.studio/sitemap.xml
       return res.status(result.status).json(result.body);
     } catch {
       return res.status(500).json({ error: 'TOUR_PROXY_ERROR', message: 'Unable to process request.' });
+    }
+  });
+
+  app.all('/api/russia-geometry', async (req, res) => {
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      return res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'Only GET requests are allowed.' });
+    }
+    const limit = checkIpRateLimit(req.ip || 'unknown', Date.now(), 40, 60_000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSec));
+      return res.status(429).json({ error: 'RATE_LIMIT_EXCEEDED', message: 'Too many map requests.' });
+    }
+    try {
+      const payload = await loadRussiaGeometry();
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.status(200).json(payload);
+    } catch {
+      return res.status(503).json({ error: 'RUSSIA_MAP_UNAVAILABLE', message: 'Russia vector map data is temporarily unavailable.' });
     }
   });
 

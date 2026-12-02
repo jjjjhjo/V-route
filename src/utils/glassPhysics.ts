@@ -113,6 +113,8 @@ const GLASS_SURFACE_SELECTOR = [
   '.ios-glass-card',
   '.bottom-nav',
   '.landing-glass-card',
+  '.atlas-card',
+  '.map-stage-surface',
   '.glass-subsurface',
   '.glass-subsurface-subtle',
 ].join(',');

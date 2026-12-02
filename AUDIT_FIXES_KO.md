@@ -37,10 +37,32 @@
 
 ## 검증 결과
 
-- 자동화 테스트: 73개 통과
-- TypeScript/TSX 구문 파싱: 69개 파일, 문법 오류 없음
-- CSS 파싱: 오류 없음
-- `package.json`, `vercel.json`: JSON 파싱 통과
-- ZIP 압축 무결성: 별도 확인 예정
+- 이번 변경과 직접 관련된 API GeoJSON·Liquid Glass 단위 테스트: 9개 통과
+- TypeScript/TSX 구문 파싱: src/ 및 api/의 71개 파일, 문법 오류 없음
+- 신규 지도 API 및 지도 컴포넌트 타깃 타입 검사: 통과(React 선언은 검사 환경에서 임시 스텁 사용)
+- CSS 파싱 및 `package.json`, `vercel.json`, `tsconfig.json` JSON 파싱: 통과
+- 전체 테스트 스위트는 의존성(`tsx`)이 설치되지 않아 기본 Node 실행으로 완주하지 못했습니다. Node 기본 실행은 기존 확장자 없는 import 4개에서만 모듈 해석 오류가 발생했습니다.
+- Vite 프로덕션 빌드, PiSpace 원본 데이터 실호출, Vercel 배포, iPhone Safari 실기기 렌더링: 미검증
 
-테스트 통과는 소스 수준의 회귀 검사 결과이며, 실제 Vercel 배포 또는 iPhone 렌더링을 보증하지 않습니다.
+따라서 소스 문법 및 변경 관련 단위 테스트는 통과했지만, 실제 서비스에서의 지도 로드와 시각적 결과는 배포 후 확인이 필요합니다.
+
+## 2026-12-02 video-reference UI and Russia vector-map alignment
+
+- Refined the landing ambient background and card into a warmer, layered clear-glass surface while retaining V.ROUTE's sky/indigo brand accents.
+- Added the spatial dashboard treatment to exploration screens: translucent floating atlas panels, high-legibility content surfaces, a pale neutral cartographic stage, and compact dark map controls.
+- Removed the Russia-only Leaflet/OSM tile branch from `ExploreOverview` and `ExploreCityStage`.
+- Added `RussiaVectorMap.tsx`, which draws the Russia country outline, selected administrative-region shape, supported city pins, and curated place pins with SVG. The same map canvas dimensions, pin treatment, hover/focus selection, and pale fill/blue boundary/grid conventions are used by the Korea custom map screens.
+- Added `/api/russia-geometry`, a same-origin cached server proxy for Natural Earth country outline and admin-1 GeoJSON via PiSpace. The data source lists WGS84 coordinates, 86 admin areas, and public-domain Natural Earth data. Geometry is validated before returning it to the browser. No OSM tile fallback is used for Russia overview/region maps.
+- Shared route and place-detail mini-maps still use the common street-map component for both countries; this is intentional and not a Russia-only difference. The selected map pin now drives the same animated connector bridge to the active place card in both countries.
+- Added 4 tests for GeoJSON validation, cache behavior, and incomplete data handling.
+- Note: upstream GeoJSON download and live Vercel/browser rendering still require deployment-time verification; this environment could test the proxy with mocked fetch responses but could not reach the external data host directly.
+
+
+## 2026-12-02 영상 레퍼런스 UI 및 한국·러시아 지도 UX 통일
+
+- 영상의 웜 아이보리 대시보드, 투명한 레이어 패널, 어두운 알약형 컨트롤, 절제된 코랄 경로 강조색을 탐색 화면에 반영했습니다.
+- 지도 배경과 대시보드 패널에 포인터 위치를 따라가는 유리 하이라이트를 연결했습니다.
+- 러시아 국가 개요와 지역 상세 화면은 타일형 실제 지도 대신 SVG 벡터 경계 데이터를 사용합니다. 한국과 동일하게 국가 개요 → 지역 선택 → 지역 상세 지도 → 관광지 핀 → 활성 관광지 카드 흐름을 사용합니다.
+- 러시아 지도도 한국의 지역 상세와 같은 360×250 SVG viewBox, 지도 높이, 핀 선택·hover 동작 및 활성 핀에서 상세 카드로 이어지는 커넥터를 사용합니다. 국가별 지역 선택 카드 그리드도 동일한 반응형 배열로 맞췄습니다.
+- 러시아 경계선은 PiSpace가 제공하는 Natural Earth GeoJSON(국가 윤곽 1:50m, 행정구역 86개 1:10m, WGS84, Public Domain)을 서버에서 가져와 24시간 캐시합니다. 원본 데이터는 법적·측량용 경계가 아닌 일반화된 지도 데이터입니다.
+- 원본 GeoJSON은 번들에 포함하지 않았습니다. 외부 데이터 공급처 장애 시 러시아 벡터 지도가 일시적으로 표시되지 않을 수 있으며, 재시도 UI를 제공합니다.

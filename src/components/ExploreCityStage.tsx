@@ -19,7 +19,7 @@ import {
   computePinRatioX,
   getProvincePlacePositions,
 } from '../utils/mapGeometry';
-import { OsmMapView } from './OsmMapView';
+import { RussiaVectorMap } from './RussiaVectorMap';
 import type { LanguageCode, PlaceItem, ProvinceItem, RouteDay } from '../types/kroute';
 
 type CategoryFilter = 'ALL' | 'ATTRACTIONS' | 'CAFES';
@@ -409,8 +409,9 @@ export function ExploreCityStage({
   const drawConnectorBridge = useCallback(() => {
     if (!activePlace) return;
     const containerEl = mapContainerRef.current;
-    const pinEl = pinRefsMap.current.get(activePlace.id);
-    if (!containerEl || !pinEl) return;
+    if (!containerEl) return;
+    const pinEl = pinRefsMap.current.get(activePlace.id) || containerEl.querySelector<SVGGElement>('#active-pin');
+    if (!pinEl) return;
 
     const containerRect = containerEl.getBoundingClientRect();
     const pinRect = pinEl.getBoundingClientRect();
@@ -418,8 +419,9 @@ export function ExploreCityStage({
     animateBridgeTo(targetX);
   }, [activePlace, animateBridgeTo]);
 
+
   useLayoutEffect(() => {
-    if (isRussia || !isActiveTab || !isStageActive) return;
+    if (!isActiveTab || !isStageActive) return;
     const id = requestAnimationFrame(() => drawConnectorBridge());
     const settleTimer = window.setTimeout(() => drawConnectorBridge(), 160);
     const slideTimer = window.setTimeout(() => drawConnectorBridge(), 420);
@@ -428,7 +430,7 @@ export function ExploreCityStage({
       window.clearTimeout(settleTimer);
       window.clearTimeout(slideTimer);
     };
-  }, [isRussia, drawConnectorBridge, province.id, activeDistrict, categoryFilter, isActiveTab, isStageActive]);
+  }, [drawConnectorBridge, province.id, activeDistrict, categoryFilter, isActiveTab, isStageActive]);
 
   useEffect(() => {
     const containerEl = mapContainerRef.current;
@@ -443,9 +445,20 @@ export function ExploreCityStage({
       observer.observe(containerEl);
     }
 
+    const mutationObserver = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => drawConnectorBridge())
+      : null;
+    mutationObserver?.observe(containerEl, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['id'],
+    });
+
     return () => {
       window.removeEventListener('resize', handleResize);
       observer?.disconnect();
+      mutationObserver?.disconnect();
     };
   }, [drawConnectorBridge]);
 
@@ -460,9 +473,9 @@ export function ExploreCityStage({
   const activePlaceIsAdded = activePlace ? addedInDaySet.has(activePlace.id) : false;
 
   return (
-    <section className="space-y-5">
+    <section className="spatial-dashboard space-y-5">
       {/* Unified Liquid Glass Atlas Header */}
-      <div className="atlas-card lg-card rounded-[24px] p-4 sm:p-6">
+      <div className="atlas-card lg-card glass-dashboard-panel rounded-[24px] p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/75">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -484,27 +497,28 @@ export function ExploreCityStage({
 
         {/* Main 2-column responsive layout */}
         <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Region Map (Korea SVG + Bridge OR Russia OpenStreetMap) + Active Place Card */}
+          {/* Left: Region Map (same vector atlas renderer for every country) + Active Place Card */}
           <div className="lg:col-span-7 flex flex-col">
             <div
               ref={mapContainerRef}
               id="province-map-container"
-              className={`relative overflow-hidden rounded-[16px] map-stage-surface lg-card ${
-                isRussia ? 'mb-4' : ''
-              }`}
+              className="relative overflow-hidden rounded-[16px] map-stage-surface lg-card glass-map-surface"
             >
               {isRussia ? (
-                <OsmMapView
+                <RussiaVectorMap
                   mode="region"
                   lang={lang}
-                  places={filteredPlaces.length > 0 ? filteredPlaces : provincePlaces}
+                  province={province}
+                  places={filteredPlaces}
                   selectedId={activePlace?.id}
                   onSelectPlace={(placeId) => {
                     setHasLockedPlace(true);
                     onSelectPlace(placeId);
                   }}
-                  testId="russia-region-osm-map"
-                  className="w-full h-[270px] sm:h-[310px] lg:h-[340px]"
+                  onHoverPlace={(placeId) => {
+                    if (!hasLockedPlace) setHoveredPlaceId(placeId);
+                  }}
+                  className="w-full"
                 />
               ) : (
               <svg
@@ -610,11 +624,8 @@ export function ExploreCityStage({
                       key={pin.place.id}
                       id={isSelected ? 'active-pin' : undefined}
                       ref={(el) => {
-                        if (el) {
-                          pinRefsMap.current.set(pin.place.id, el);
-                        } else {
-                          pinRefsMap.current.delete(pin.place.id);
-                        }
+                        if (el) pinRefsMap.current.set(pin.place.id, el);
+                        else pinRefsMap.current.delete(pin.place.id);
                       }}
                       data-place-pin={pin.place.id}
                       role="button"
@@ -707,8 +718,7 @@ export function ExploreCityStage({
               )}
             </div>
 
-            {/* Dynamic Connector Bridge linking selected SVG pin to Active Place Card (Korea SVG) */}
-            {!isRussia && (
+            {/* Shared connector bridge links the selected vector-map pin to the active place card. */}
             <svg
               id="connector-bridge-svg"
               viewBox="0 0 360 33"
@@ -752,7 +762,6 @@ export function ExploreCityStage({
                 strokeWidth="1.5"
               />
             </svg>
-            )}
 
             {/* Active Place Card directly anchored under connector bridge */}
             {activePlace && (

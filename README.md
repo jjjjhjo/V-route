@@ -35,3 +35,18 @@ Itinerary days, notes, and saved-place IDs are stored in the browser's local sto
 The app preserves the legacy K-ROUTE share and backup formats. Country metadata is centralized in `src/data/countryRegistry.ts`; Japan is registered as coming soon and intentionally returns an empty catalog rather than Korea's destinations. Current active-country catalogs remain available synchronously for global search and deep-link validation.
 
 The in-memory rate limiter has a hard 5,000-address cap and periodic expiry cleanup. This bounds memory on a single process/function instance; it is not a shared distributed quota across serverless instances. For high-traffic production use, enable Vercel Firewall/Rate Limiting or a shared Redis/Upstash limiter.
+
+## Country maps
+
+The country overview and region-detail map use the same custom SVG vector-map presentation for Korea and Russia. Russia no longer falls back to street-map tiles in either of those exploration stages. Its country outline and 86 administrative areas are loaded through the same-origin `/api/russia-geometry` endpoint, cached at the server/CDN, and drawn in the app's vector atlas. The four curated Russian hubs are joined to Natural Earth administrative areas by ISO 3166-2 codes. The source geography is Natural Earth (1:50m country outline and 1:10m admin-1 divisions), distributed in the public domain; boundaries are generalized for map display, not for legal or cadastral use. The route-planning and place-detail mini-maps remain shared interactive street maps for both countries.
+
+The exploration UI uses a spatial dashboard treatment: warm neutral ambient canvas, translucent floating panels, crisp high-contrast reading areas, pale map stages, and restrained blue/coral accents. The landing portal keeps the V.ROUTE globe and language selector while using a warmer layered-glass finish.
+
+
+## Video-reference dashboard and map parity (2026-12-02)
+
+The explore dashboard now follows the uploaded visual reference: warm ivory map surfaces, translucent layered panels, restrained dark pill controls, a soft coral route accent, and pointer-following glass reflections. The map remains the focal surface and the side region cards use the same responsive grid for South Korea and Russia.
+
+Russia's country and region exploration maps use a custom SVG vector rendering path rather than a Russia-only street-tile map. The country overview uses the Russia outline; the regional view uses the selected administrative polygon and the same 360×250 viewBox, visual pin treatment, hover selection, active-place connector, and card flow as South Korea. Russia's active-place connector now follows the selected/hovered SVG pin just like Korea. The route-planner and place-detail street maps remain shared across countries and are not part of the country/region vector atlas.
+
+Russia boundary geometry is requested server-side from PiSpace's Natural Earth GeoJSON download endpoints and cached for 24 hours. The data provider describes the country outline as Natural Earth 1:50m and 86 administrative areas as 1:10m, WGS84, public domain, and generalized for mapping rather than legal/survey use: https://maps.pispace.eu/data/russia/. The map data is not bundled locally, so an upstream outage can temporarily prevent the Russia vector atlas from loading; the UI shows a retry state rather than silently falling back to a different map style.
