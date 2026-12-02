@@ -1,11 +1,5 @@
-import {
-  KOREA_OVERVIEW_BOUNDS,
-  KOREA_OVERVIEW_VIEWBOX,
-  PROVINCE_GEO_SHAPES,
-  PROVINCE_MAP_VIEWBOX,
-  projectGeoPoint,
-} from '../data/provinceGeo';
-import type { LanguageCode, MapProvider, PlaceItem, ProvinceItem } from '../types/kroute';
+import type { CountryCode, GeoBounds, LanguageCode, MapProvider, PlaceItem, ProvinceItem } from '../types/kroute.ts';
+import { projectGeoPoint, type ProvinceGeoShape } from './geoProjector.ts';
 
 export type LabelSide = 'top' | 'bottom' | 'left' | 'right';
 
@@ -34,6 +28,16 @@ export interface BridgeGeometry {
   glowPath: string;
 }
 
+const DEFAULT_KOREA_OVERVIEW_BOUNDS: GeoBounds = {
+  minLon: 125.1,
+  maxLon: 132.15,
+  minLat: 32.95,
+  maxLat: 38.75,
+};
+
+const DEFAULT_KOREA_OVERVIEW_VIEWBOX = { width: 360, height: 400 };
+const DEFAULT_PROVINCE_MAP_VIEWBOX = { width: 360, height: 250 };
+
 const OVERVIEW_LABEL_SIDES: Record<string, LabelSide> = {
   INCHEON: 'left',
   SEOUL: 'top',
@@ -52,6 +56,17 @@ const OVERVIEW_LABEL_SIDES: Record<string, LabelSide> = {
   BUSAN: 'right',
   GYEONGNAM: 'left',
   JEJU: 'bottom',
+  JP_TOKYO: 'right',
+  JP_OSAKA: 'bottom',
+  JP_KYOTO: 'top',
+  JP_FUKUOKA: 'left',
+  JP_HOKKAIDO: 'right',
+  SG_MARINA: 'top',
+  SG_CHINATOWN: 'left',
+  SG_ORCHARD: 'top',
+  SG_KAMPONG: 'right',
+  SG_SENTOSA: 'bottom',
+  SG_EASTCOAST: 'right',
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -122,14 +137,18 @@ function resolvePinCollisions(
   }
 }
 
-export function getOverviewProvincePins(provinces: ProvinceItem[]): OverviewProvincePin[] {
+export function getOverviewProvincePins(
+  provinces: ProvinceItem[],
+  bounds: GeoBounds = DEFAULT_KOREA_OVERVIEW_BOUNDS,
+  viewbox: { width: number; height: number } = DEFAULT_KOREA_OVERVIEW_VIEWBOX
+): OverviewProvincePin[] {
   const projected = provinces.map((province) => {
     const pt = projectGeoPoint(
       province.pinLat,
       province.pinLng,
-      KOREA_OVERVIEW_BOUNDS,
-      KOREA_OVERVIEW_VIEWBOX.width,
-      KOREA_OVERVIEW_VIEWBOX.height,
+      bounds,
+      viewbox.width,
+      viewbox.height,
       18
     );
     return {
@@ -144,9 +163,9 @@ export function getOverviewProvincePins(provinces: ProvinceItem[]): OverviewProv
 
   resolvePinCollisions(projected, 17, {
     minX: 24,
-    maxX: KOREA_OVERVIEW_VIEWBOX.width - 24,
+    maxX: viewbox.width - 24,
     minY: 22,
-    maxY: KOREA_OVERVIEW_VIEWBOX.height - 20,
+    maxY: viewbox.height - 20,
   });
 
   return projected.map((item) => ({
@@ -161,7 +180,8 @@ export function getOverviewProvincePins(provinces: ProvinceItem[]): OverviewProv
 
 function choosePlaceLabelSide(
   pin: { x: number; y: number; isInset: boolean },
-  others: { x: number; y: number }[]
+  others: { x: number; y: number }[],
+  viewbox: { width: number; height: number }
 ): LabelSide {
   if (pin.isInset) return 'bottom';
 
@@ -179,12 +199,11 @@ function choosePlaceLabelSide(
     const lx = pin.x + candidate.ox;
     const ly = pin.y + candidate.oy;
 
-    // Penalize out-of-bounds label positions
     let edgePenalty = 0;
     if (lx < 36) edgePenalty += 60;
-    if (lx > PROVINCE_MAP_VIEWBOX.width - 36) edgePenalty += 60;
+    if (lx > viewbox.width - 36) edgePenalty += 60;
     if (ly < 20) edgePenalty += 60;
-    if (ly > PROVINCE_MAP_VIEWBOX.height - 16) edgePenalty += 60;
+    if (ly > viewbox.height - 16) edgePenalty += 60;
 
     let minNeighborDist = Infinity;
     for (const other of others) {
@@ -193,7 +212,6 @@ function choosePlaceLabelSide(
       if (d < minNeighborDist) minNeighborDist = d;
     }
 
-    // Prefer top/bottom over horizontal sides if equally clear
     const sideBonus = candidate.side === 'top' ? 6 : candidate.side === 'bottom' ? 4 : 0;
     const score = minNeighborDist + sideBonus - edgePenalty;
     if (score > bestScore) {
@@ -207,9 +225,11 @@ function choosePlaceLabelSide(
 
 export function getProvincePlacePositions(
   provinceId: string,
-  places: PlaceItem[]
+  places: PlaceItem[],
+  shapesMap?: Record<string, ProvinceGeoShape>,
+  viewbox: { width: number; height: number } = DEFAULT_PROVINCE_MAP_VIEWBOX
 ): ProjectedPlacePin[] {
-  const shape = PROVINCE_GEO_SHAPES[provinceId];
+  const shape = shapesMap?.[provinceId];
   if (!shape || places.length === 0) return [];
 
   const insetMap = new Map<string, { x: number; y: number }>();
@@ -237,8 +257,8 @@ export function getProvincePlacePositions(
       place.lat,
       place.lng,
       shape.bounds,
-      PROVINCE_MAP_VIEWBOX.width,
-      PROVINCE_MAP_VIEWBOX.height,
+      viewbox.width,
+      viewbox.height,
       24
     );
     return {
@@ -257,9 +277,9 @@ export function getProvincePlacePositions(
     15.5,
     {
       minX: 22,
-      maxX: PROVINCE_MAP_VIEWBOX.width - 22,
+      maxX: viewbox.width - 22,
       minY: 22,
-      maxY: PROVINCE_MAP_VIEWBOX.height - 20,
+      maxY: viewbox.height - 20,
     },
     shape.eastSeaInset?.box
   );
@@ -270,7 +290,7 @@ export function getProvincePlacePositions(
     rawY: item.rawY,
     x: round1(item.x),
     y: round1(item.y),
-    labelSide: choosePlaceLabelSide(item, working),
+    labelSide: choosePlaceLabelSide(item, working, viewbox),
     isInset: item.isInset,
   }));
 }
@@ -300,7 +320,7 @@ export function computeBridgePaths(startX: number): BridgeGeometry {
 export function buildExternalMapUrl(
   provider: MapProvider,
   place: Pick<PlaceItem, 'searchQuery' | 'searchQueryEn' | 'lat' | 'lng' | 'nameKo' | 'nameEn'> & {
-    countryCode?: 'KR' | 'RU';
+    countryCode?: CountryCode;
     provinceCode?: string;
     city?: string;
     id?: string;
@@ -318,6 +338,25 @@ export function buildExternalMapUrl(
     Boolean(place.provinceCode?.startsWith('RU_')) ||
     Boolean(place.city?.startsWith('RU_')) ||
     Boolean(place.id?.startsWith('ru-'));
+  const isJapan =
+    place.countryCode === 'JP' ||
+    Boolean(place.provinceCode?.startsWith('JP_')) ||
+    Boolean(place.city?.startsWith('JP_')) ||
+    Boolean(place.id?.startsWith('jp-'));
+
+  if (provider === 'yandex') {
+    if (hasCoords) {
+      return `https://yandex.com/maps/?pt=${place.lng},${place.lat}&z=16&l=map`;
+    }
+    return `https://yandex.com/maps/?text=${encodeURIComponent(googleLabel)}`;
+  }
+
+  if (provider === 'apple') {
+    if (hasCoords) {
+      return `https://maps.apple.com/?ll=${place.lat},${place.lng}&q=${encodeURIComponent(googleLabel)}`;
+    }
+    return `https://maps.apple.com/?q=${encodeURIComponent(googleLabel)}`;
+  }
 
   if (provider === 'osm') {
     if (hasCoords) {
@@ -344,17 +383,27 @@ export function buildExternalMapUrl(
     if (isRussia) {
       return `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
     }
+    if (isJapan) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(googleLabel)}&query_place_id=&center=${place.lat},${place.lng}`;
+    }
     return `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&query=${encodeURIComponent(googleLabel)}`;
   }
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(googleLabel)}`;
 }
 
-export type SocialReviewProvider = 'naverPlace' | 'instagram' | 'tiktokYoutube';
+export type SocialReviewProvider =
+  | 'naverPlace'
+  | 'instagram'
+  | 'tiktokYoutube'
+  | 'naverBlog'
+  | 'googleYandexReview'
+  | 'googleReview';
 
 export function buildExternalSocialUrl(
   provider: SocialReviewProvider,
   place: Pick<PlaceItem, 'nameKo' | 'nameEn' | 'searchQuery' | 'cityKo'> & {
-    countryCode?: 'KR' | 'RU';
+    cityEn?: string;
+    countryCode?: CountryCode;
     provinceCode?: string;
     city?: string;
     id?: string;
@@ -363,19 +412,46 @@ export function buildExternalSocialUrl(
 ): string {
   const koName = (place.nameKo || place.searchQuery || '').trim();
   const enName = (place.nameEn || koName).trim();
+  const cityKo = (place.cityKo || '').trim();
+  const cityEn = (place.cityEn || cityKo).trim();
   const isRussia =
     place.countryCode === 'RU' ||
     Boolean(place.provinceCode?.startsWith('RU_')) ||
     Boolean(place.city?.startsWith('RU_')) ||
     Boolean(place.id?.startsWith('ru-'));
+  const isJapan =
+    place.countryCode === 'JP' ||
+    Boolean(place.provinceCode?.startsWith('JP_')) ||
+    Boolean(place.city?.startsWith('JP_')) ||
+    Boolean(place.id?.startsWith('jp-'));
+  const isSingapore =
+    place.countryCode === 'SG' ||
+    Boolean(place.provinceCode?.startsWith('SG_')) ||
+    Boolean(place.city?.startsWith('SG_')) ||
+    Boolean(place.id?.startsWith('sg-'));
 
   if (provider === 'naverPlace') {
-    const q = place.cityKo && !koName.includes(place.cityKo) ? `${place.cityKo} ${koName}` : koName;
+    const q = cityKo && !koName.includes(cityKo) ? `${cityKo} ${koName}` : koName;
     return `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
   }
 
+  if (provider === 'naverBlog') {
+    const blogQuery = `${koName} ${cityKo} 후기`.trim().replace(/\s+/g, ' ');
+    return `https://search.naver.com/search.naver?where=blog&query=${encodeURIComponent(blogQuery)}`;
+  }
+
+  if (provider === 'googleYandexReview') {
+    const q = `${enName} ${cityEn} review yandex maps`.trim().replace(/\s+/g, ' ');
+    return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  }
+
+  if (provider === 'googleReview') {
+    const q = `${enName} ${cityEn} review`.trim().replace(/\s+/g, ' ');
+    return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  }
+
   if (provider === 'instagram') {
-    const baseTagSource = isRussia && lang !== 'ko' ? enName : koName;
+    const baseTagSource = (isRussia || isJapan || isSingapore) && lang !== 'ko' ? enName : koName;
     const rawTag = baseTagSource.replace(/[^a-zA-Z0-9가-힣ぁ-んァ-ヶ一-龯а-яА-ЯёЁ]/g, '');
     return `https://www.instagram.com/explore/tags/${encodeURIComponent(rawTag || enName)}/`;
   }

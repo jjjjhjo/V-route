@@ -109,13 +109,17 @@ test('initGlassPointerPhysics installs delegated pointer tracking and cleanup re
   try {
     const cleanup = initGlassPointerPhysics();
     assert.equal(props['--rim-angle'], '135deg');
+    assert.equal(props['--glass-x'], undefined);
+    assert.equal(props['--glass-y'], undefined);
+    assert.equal(props['--mouse-x'], undefined);
+    assert.equal(props['--mouse-y'], undefined);
     assert.deepEqual(registeredEvents, [
-      'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerout', 'window:blur',
+      'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'window:blur',
     ]);
     assert.ok(rootClasses.has('has-interactive-glass'));
     cleanup();
     assert.deepEqual(removedEvents, [
-      'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerout', 'window:blur',
+      'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'window:blur',
     ]);
     assert.equal(rootClasses.has('has-interactive-glass'), false);
   } finally {
@@ -123,3 +127,4 @@ test('initGlassPointerPhysics installs delegated pointer tracking and cleanup re
     (globalThis as Record<string, unknown>).window = prevWin;
   }
 });
+

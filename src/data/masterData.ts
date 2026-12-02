@@ -1,5 +1,12 @@
 import type { CountryCode, LanguageCode, PlaceItem, ProvinceItem } from '../types/kroute.ts';
-import { COUNTRY_REGISTRY } from './countryRegistry.ts';
+import {
+  COUNTRY_REGISTRY,
+  ensureAllCountriesLoaded,
+  ensureCountriesForIds,
+  ensureCountryLoaded,
+  isCountryLoaded,
+  subscribeCountryRegistry,
+} from './countryRegistry.ts';
 
 export const K_ROUTE_META = {
   version: '1.2.0',
@@ -9,18 +16,54 @@ export const K_ROUTE_META = {
   totalProvinces: 17,
 } as const;
 
-export const PROVINCES: ProvinceItem[] = COUNTRY_REGISTRY.KR.provinces;
-export const PLACES: PlaceItem[] = COUNTRY_REGISTRY.KR.places;
-export const RUSSIA_PROVINCES: ProvinceItem[] = COUNTRY_REGISTRY.RU.provinces;
-export const RUSSIA_PLACES: PlaceItem[] = COUNTRY_REGISTRY.RU.places;
-export const ALL_PROVINCES: ProvinceItem[] = [
-  ...COUNTRY_REGISTRY.KR.provinces,
-  ...COUNTRY_REGISTRY.RU.provinces,
-];
-export const ALL_PLACES: PlaceItem[] = [
-  ...COUNTRY_REGISTRY.KR.places,
-  ...COUNTRY_REGISTRY.RU.places,
-];
+export const PROVINCES: ProvinceItem[] = [];
+export const PLACES: PlaceItem[] = [];
+export const RUSSIA_PROVINCES: ProvinceItem[] = [];
+export const RUSSIA_PLACES: PlaceItem[] = [];
+export const JAPAN_PROVINCES: ProvinceItem[] = [];
+export const JAPAN_PLACES: PlaceItem[] = [];
+export const SINGAPORE_PROVINCES: ProvinceItem[] = [];
+export const SINGAPORE_PLACES: PlaceItem[] = [];
+export const ALL_PROVINCES: ProvinceItem[] = [];
+export const ALL_PLACES: PlaceItem[] = [];
+
+function syncExportedArrays() {
+  PROVINCES.splice(0, PROVINCES.length, ...COUNTRY_REGISTRY.KR.provinces);
+  PLACES.splice(0, PLACES.length, ...COUNTRY_REGISTRY.KR.places);
+  RUSSIA_PROVINCES.splice(0, RUSSIA_PROVINCES.length, ...COUNTRY_REGISTRY.RU.provinces);
+  RUSSIA_PLACES.splice(0, RUSSIA_PLACES.length, ...COUNTRY_REGISTRY.RU.places);
+  JAPAN_PROVINCES.splice(0, JAPAN_PROVINCES.length, ...COUNTRY_REGISTRY.JP.provinces);
+  JAPAN_PLACES.splice(0, JAPAN_PLACES.length, ...COUNTRY_REGISTRY.JP.places);
+  SINGAPORE_PROVINCES.splice(0, SINGAPORE_PROVINCES.length, ...COUNTRY_REGISTRY.SG.provinces);
+  SINGAPORE_PLACES.splice(0, SINGAPORE_PLACES.length, ...COUNTRY_REGISTRY.SG.places);
+  ALL_PROVINCES.splice(
+    0,
+    ALL_PROVINCES.length,
+    ...COUNTRY_REGISTRY.KR.provinces,
+    ...COUNTRY_REGISTRY.RU.provinces,
+    ...COUNTRY_REGISTRY.JP.provinces,
+    ...COUNTRY_REGISTRY.SG.provinces
+  );
+  ALL_PLACES.splice(
+    0,
+    ALL_PLACES.length,
+    ...COUNTRY_REGISTRY.KR.places,
+    ...COUNTRY_REGISTRY.RU.places,
+    ...COUNTRY_REGISTRY.JP.places,
+    ...COUNTRY_REGISTRY.SG.places
+  );
+}
+
+subscribeCountryRegistry(syncExportedArrays);
+
+export { ensureCountryLoaded, ensureAllCountriesLoaded, ensureCountriesForIds, isCountryLoaded };
+
+export function inferCountryCodeFromId(id: string): CountryCode {
+  if (id.startsWith('RU_') || id.startsWith('ru-')) return 'RU';
+  if (id.startsWith('JP_') || id.startsWith('jp-')) return 'JP';
+  if (id.startsWith('SG_') || id.startsWith('sg-')) return 'SG';
+  return 'KR';
+}
 
 export function getCountryCodeForProvince(provinceId: string): CountryCode {
   for (const country of Object.values(COUNTRY_REGISTRY)) {
@@ -46,11 +89,36 @@ export function getPlacesByCountry(country: CountryCode): PlaceItem[] {
 }
 
 export function getPlace(id: string): PlaceItem | undefined {
-  return ALL_PLACES.find((place) => place.id === id);
+  const hinted = inferCountryCodeFromId(id);
+  const direct = COUNTRY_REGISTRY[hinted].places.find((place) => place.id === id);
+  if (direct) return direct;
+  for (const entry of Object.values(COUNTRY_REGISTRY)) {
+    const match = entry.places.find((place) => place.id === id);
+    if (match) return match;
+  }
+  return undefined;
 }
 
 export function getProvince(id: string): ProvinceItem {
-  return ALL_PROVINCES.find((province) => province.id === id) || PROVINCES[0];
+  const hinted = inferCountryCodeFromId(id);
+  const direct = COUNTRY_REGISTRY[hinted].provinces.find((province) => province.id === id);
+  if (direct) return direct;
+  for (const entry of Object.values(COUNTRY_REGISTRY)) {
+    const match = entry.provinces.find((province) => province.id === id);
+    if (match) return match;
+  }
+  return (
+    COUNTRY_REGISTRY.KR.provinces[0] ||
+    COUNTRY_REGISTRY.RU.provinces[0] ||
+    COUNTRY_REGISTRY.JP.provinces[0] || {
+      id,
+      countryCode: hinted,
+      name: { ko: id, en: id, ja: id, es: id, zh: id, ru: id },
+      pinLat: 37.5665,
+      pinLng: 126.978,
+      hubs: [],
+    }
+  );
 }
 
 export function getProvinceLabel(province: ProvinceItem, lang: LanguageCode): string {
@@ -78,3 +146,29 @@ export function getPlaceCategory(place: PlaceItem, lang: LanguageCode): string {
 export function getPlaceHighlight(place: PlaceItem, lang: LanguageCode): string {
   return place.highlight[lang] || place.highlight.en;
 }
+
+export function getPlaceDescription(place: PlaceItem, lang: LanguageCode): string {
+  if (place.description) {
+    return place.description[lang] || place.description.en || getPlaceHighlight(place, lang);
+  }
+  return getPlaceHighlight(place, lang);
+}
+
+export function getPlaceHighlights(place: PlaceItem, lang: LanguageCode): string {
+  if (!place.highlights) return '';
+  return place.highlights[lang] || place.highlights.en || '';
+}
+
+export function getPlaceAccess(place: PlaceItem, lang: LanguageCode): string {
+  if (place.access) {
+    return place.access[lang] || place.access.en || '';
+  }
+  return place.transit || '';
+}
+
+export function getPlaceLocalTip(place: PlaceItem, lang: LanguageCode): string {
+  if (!place.localTip) return '';
+  if (typeof place.localTip === 'string') return place.localTip;
+  return place.localTip[lang] || place.localTip.en || '';
+}
+

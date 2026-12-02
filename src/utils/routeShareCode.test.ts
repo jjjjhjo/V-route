@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ensureCountryLoaded } from '../data/countryRegistry.ts';
 import { getPlace } from '../data/masterData.ts';
 import {
   buildShareClipboardText,
@@ -8,7 +9,8 @@ import {
   extractRouteShareCode,
 } from './routeShareCode.ts';
 
-test('encodeRouteShareCode and decodeRouteShareCode round-trip multi-day itineraries', () => {
+test('encodeRouteShareCode and decodeRouteShareCode round-trip multi-day itineraries', async () => {
+  await ensureCountryLoaded('KR');
   const days = [
     {
       id: 'day-1',
@@ -44,7 +46,8 @@ test('encodeRouteShareCode and decodeRouteShareCode round-trip multi-day itinera
   });
 });
 
-test('extractRouteShareCode and decodeRouteShareCode parse codes embedded in chat messages', () => {
+test('extractRouteShareCode and decodeRouteShareCode parse codes embedded in chat messages', async () => {
+  await ensureCountryLoaded('KR');
   const code = encodeRouteShareCode([
     { id: 'day-1', stops: [{ placeId: 'jj-001', note: '' }, { placeId: 'jj-003', note: '' }] },
   ]);

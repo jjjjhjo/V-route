@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ensureCountryLoaded } from '../data/countryRegistry.ts';
 import { getPlace } from '../data/masterData.ts';
 import { COPY } from '../data/copy.ts';
 import {
@@ -10,14 +11,16 @@ import {
   haversineDistanceKm,
 } from './travelTime.ts';
 
-test('haversineDistanceKm calculates Seoul to Busan distance accurately', () => {
+test('haversineDistanceKm calculates Seoul to Busan distance accurately', async () => {
+  await ensureCountryLoaded('KR');
   const seoul = getPlace('sl-007')!;
   const busan = getPlace('bs-001')!;
   const dist = haversineDistanceKm(seoul.lat, seoul.lng, busan.lat, busan.lng);
   assert.ok(dist > 310 && dist < 345, `Expected ~325km, got ${dist.toFixed(1)}`);
 });
 
-test('calculateRouteSegment computes sensible urban and intercity travel estimates', () => {
+test('calculateRouteSegment computes sensible urban and intercity travel estimates', async () => {
+  await ensureCountryLoaded('KR');
   const gyeongbokgung = getPlace('sl-007')!;
   const bukchon = getPlace('sl-008')!;
   const haeundae = getPlace('bs-001')!;
@@ -35,7 +38,8 @@ test('calculateRouteSegment computes sensible urban and intercity travel estimat
   assert.ok(longSeg.durationMinutes > 200);
 });
 
-test('calculateDaySegments and calculateTotalTravel summarize day stops', () => {
+test('calculateDaySegments and calculateTotalTravel summarize day stops', async () => {
+  await ensureCountryLoaded('KR');
   const segments = calculateDaySegments(
     [
       { placeId: 'sl-007', note: '' },

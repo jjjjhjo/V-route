@@ -1,13 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ensureAllCountriesLoaded } from './countryRegistry.ts';
 import { CURATED_ROUTES } from './curatedRoutes.ts';
 import { getPlace } from './masterData.ts';
 import type { LanguageCode } from '../types/kroute.ts';
 
 const ALL_LANGS: LanguageCode[] = ['ko', 'en', 'ja', 'es', 'zh', 'ru'];
 
-test('CURATED_ROUTES defines 20 complete multi-language courses (16 KR + 4 RU) with valid place ids', () => {
-  assert.equal(CURATED_ROUTES.length, 20);
+test('CURATED_ROUTES defines 40 complete multi-language courses (16 KR + 8 JP + 8 RU + 8 SG) with valid place ids', async () => {
+  await ensureAllCountriesLoaded();
+  assert.equal(CURATED_ROUTES.length, 40);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'JP').length, 8);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'RU').length, 8);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'SG').length, 8);
 
   const ids = new Set<string>();
   for (const route of CURATED_ROUTES) {
@@ -31,3 +36,4 @@ test('CURATED_ROUTES defines 20 complete multi-language courses (16 KR + 4 RU) w
     }
   }
 });
+

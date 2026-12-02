@@ -781,7 +781,11 @@ export function LandingPortal({
                 handleEnterWith(onExploreRussia);
               } else if (countryId === 'JP') {
                 setSelectedCountry('JP');
-                handleExploreSelected();
+                if (onExploreJapan) {
+                  handleEnterWith(onExploreJapan);
+                } else {
+                  triggerComingSoon();
+                }
               } else {
                 setSelectedCountry('KR');
                 handleEnterWith(onExploreKorea);
@@ -950,11 +954,11 @@ export function LandingPortal({
                   viewBox="0 0 640 300"
                   preserveAspectRatio="xMidYMid meet"
                   onClick={triggerComingSoon}
-                  className="h-full w-full rounded-2xl bg-sky-50/35 select-none cursor-pointer"
+                  className="h-full w-full rounded-2xl bg-slate-100/45 select-none cursor-pointer"
                 >
                   <g
-                    fill="rgba(255, 255, 255, 0.54)"
-                    stroke="rgba(14, 165, 233, 0.46)"
+                    fill="rgba(255, 255, 255, 0.72)"
+                    stroke="rgba(0, 122, 255, 0.42)"
                     strokeWidth="1.2"
                     strokeLinejoin="round"
                   >

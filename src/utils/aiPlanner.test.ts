@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ensureCountryLoaded } from '../data/countryRegistry.ts';
 import { PLACES, PROVINCES, getPlace } from '../data/masterData.ts';
 import {
   buildRouteShareUrl,
@@ -8,7 +9,8 @@ import {
   validateAiItineraryDays,
 } from './aiPlanner.ts';
 
-test('validateAiItineraryDays keeps only real catalog IDs from placeIds or stops and removes duplicates', () => {
+test('validateAiItineraryDays keeps only real catalog IDs from placeIds or stops and removes duplicates', async () => {
+  await ensureCountryLoaded('KR');
   const days = validateAiItineraryDays(
     [
       { placeIds: ['sl-007', 'FAKE-ID-999', 'sl-cafe-01', 'sl-007'] },
@@ -26,7 +28,8 @@ test('validateAiItineraryDays keeps only real catalog IDs from placeIds or stops
   assert.ok(allIds.includes('sl-008'));
 });
 
-test('generateSmartOfflineItinerary builds regional multi-day plan with cafes and landmarks', () => {
+test('generateSmartOfflineItinerary builds regional multi-day plan with cafes and landmarks', async () => {
+  await ensureCountryLoaded('KR');
   const result = generateSmartOfflineItinerary('서울 성수 카페랑 경복궁 2박3일', 3, PLACES, PROVINCES, getPlace, 'ko');
   assert.equal(result.source, 'fallback');
   assert.equal(result.days.length, 3);

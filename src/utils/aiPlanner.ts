@@ -1,5 +1,4 @@
 import type { CountryCode, LanguageCode, Place, ProvinceItem, RouteDay, RouteStop } from '../types/kroute.ts';
-import { isRussiaCulinaryOrCafePlace } from '../data/russiaPlaces.ts';
 import { optimizeDayStops } from './routeOptimizer.ts';
 import { encodeRouteShareCode } from './routeShareCode.ts';
 import { sanitizeDokdoNaming } from './security.ts';
@@ -26,9 +25,18 @@ export interface CatalogEntryForPrompt {
 
 export function isCafePlace(place: Pick<Place, 'category' | 'countryCode' | 'provinceCode'>): boolean {
   const enCat = (place.category.en || '').toLowerCase();
-  if (enCat.includes('cafe') || enCat.includes('dessert')) return true;
+  const koCat = place.category.ko || '';
+  if (enCat.includes('cafe') || enCat.includes('dessert') || koCat.includes('카페')) return true;
   if (place.countryCode === 'RU' || place.provinceCode?.startsWith('RU_')) {
-    return isRussiaCulinaryOrCafePlace(place as Pick<Place, 'category' | 'countryCode'>);
+    return (
+      koCat.includes('맛집') ||
+      koCat.includes('미식') ||
+      koCat.includes('레스토랑') ||
+      enCat.includes('dining') ||
+      enCat.includes('culinary') ||
+      enCat.includes('restaurant') ||
+      enCat.includes('bistro')
+    );
   }
   return false;
 }
@@ -145,6 +153,46 @@ const REGION_KEYWORDS: { provinceId: string; keywords: string[] }[] = [
       'иркутск', 'байкал', 'ольхон', 'листвянка', 'мурманск', 'териберка', 'казань',
     ],
   },
+  {
+    provinceId: 'JP_TOKYO',
+    keywords: [
+      '도쿄', '시부야', '아사쿠사', '센소지', '하라주쿠', '신주쿠', '오모테산도', '스카이트리', '쓰키지', '긴자', '기요스미',
+      'tokyo', 'shibuya', 'asakusa', 'sensoji', 'harajuku', 'shinjuku', 'omotesando', 'skytree', 'tsukiji',
+      '東京', '渋谷', '浅草', '原宿', '新宿', 'tokio', 'токио', 'сибуя', 'асакуса',
+    ],
+  },
+  {
+    provinceId: 'JP_OSAKA',
+    keywords: [
+      '오사카', '도톤보리', '난바', '우메다', '신사이바시', '유니버설', '오사카성', '구로몬', '신세카이', '텐노지', '나카자키초',
+      'osaka', 'dotonbori', 'namba', 'umeda', 'shinsaibashi', 'universal studios', 'kuromon', 'shinsekai',
+      '大阪', '道頓堀', '難波', '梅田', 'осака', 'дотонбори',
+    ],
+  },
+  {
+    provinceId: 'JP_KYOTO',
+    keywords: [
+      '교토', '기요미즈', '청수사', '기온', '후시미', '이나리', '금각사', '아라시야마', '니시키', '도게쓰쿄', '우지',
+      'kyoto', 'kiyomizu', 'gion', 'fushimi', 'inari', 'kinkaku', 'arashiyama', 'nishiki',
+      '京都', '清水寺', '祇園', '嵐山', 'kioto', 'киото', 'гион', 'арасияма',
+    ],
+  },
+  {
+    provinceId: 'JP_FUKUOKA',
+    keywords: [
+      '후쿠오카', '하카타', '텐진', '다자이후', '나카스', '오호리', '모모치', '캐널시티', '이토시마', '모지코', '유후인',
+      'fukuoka', 'hakata', 'tenjin', 'dazaifu', 'nakasu', 'ohori', 'itoshima', 'mojiko', 'yufuin',
+      '福岡', '博多', '天神', '太宰府', 'фукуока', 'хаката',
+    ],
+  },
+  {
+    provinceId: 'JP_HOKKAIDO',
+    keywords: [
+      '삿포로', '오타루', '홋카이도', '북해도', '비에이', '후라노', '하코다테', '스스키노', '오도리', '청의호수', '르타오',
+      'sapporo', 'otaru', 'hokkaido', 'biei', 'furano', 'hakodate', 'susukino', 'odori',
+      '札幌', '小樽', '北海道', '富良野', '函館', 'саппоро', 'отару', 'хоккайдо',
+    ],
+  },
 ];
 
 export function detectPlannerCountry(prompt: string, fallbackCountry: CountryCode = 'KR'): CountryCode {
@@ -156,9 +204,16 @@ export function detectPlannerCountry(prompt: string, fallbackCountry: CountryCod
     );
   if (hasRussiaHint) return 'RU';
 
+  const hasJapanHint =
+    /일본|japan|japon|日本|япони/.test(lower) ||
+    REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('JP_')).some((item) =>
+      item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+    );
+  if (hasJapanHint) return 'JP';
+
   const hasKoreaHint =
     /한국|대한민국|korea|corea|韓国|韩国|корея/.test(lower) ||
-    REGION_KEYWORDS.filter((r) => !r.provinceId.startsWith('RU_')).some((item) =>
+    REGION_KEYWORDS.filter((r) => !r.provinceId.startsWith('RU_') && !r.provinceId.startsWith('JP_')).some((item) =>
       item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
     );
   if (hasKoreaHint) return 'KR';
@@ -198,6 +253,10 @@ export function generateSmartOfflineItinerary(
       ? safeDays <= 2
         ? ['RU_MOSCOW']
         : ['RU_MOSCOW', 'RU_SPB', 'RU_VLADIVOSTOK'].slice(0, Math.min(3, safeDays))
+      : activeCountry === 'JP'
+      ? safeDays <= 2
+        ? ['JP_TOKYO']
+        : ['JP_TOKYO', 'JP_OSAKA', 'JP_KYOTO'].slice(0, Math.min(3, safeDays))
       : safeDays <= 2
       ? ['SEOUL']
       : ['SEOUL', 'BUSAN', 'JEJU'].slice(0, Math.min(3, safeDays));
@@ -205,7 +264,11 @@ export function generateSmartOfflineItinerary(
   let pool = allPlaces.filter((p) => targetProvinces.includes(p.provinceCode));
   if (pool.length === 0) {
     const countryPool = allPlaces.filter((p) =>
-      activeCountry === 'RU' ? p.provinceCode.startsWith('RU_') : !p.provinceCode.startsWith('RU_')
+      activeCountry === 'RU'
+        ? p.provinceCode.startsWith('RU_')
+        : activeCountry === 'JP'
+        ? p.provinceCode.startsWith('JP_')
+        : !p.provinceCode.startsWith('RU_') && !p.provinceCode.startsWith('JP_')
     );
     pool = countryPool.length > 0 ? countryPool : allPlaces;
   }
@@ -280,6 +343,11 @@ export function generateSmartOfflineItinerary(
     RU_SPB: { ko: '상트페테르부르크', en: 'Saint Petersburg', ja: 'サンクトペテルブルク', es: 'San Petersburgo', zh: '圣彼得堡', ru: 'Санкт-Петербург' },
     RU_VLADIVOSTOK: { ko: '블라디보스토크', en: 'Vladivostok', ja: 'ウラジオストク', es: 'Vladivostok', zh: '海参崴', ru: 'Владивосток' },
     RU_IRKUTSK: { ko: '이르쿠츠크·바이칼', en: 'Irkutsk · Baikal', ja: 'イルクーツク・バイカル', es: 'Irkutsk · Baikal', zh: '伊尔库茨克·贝加尔湖', ru: 'Иркутск · Байкал' },
+    JP_TOKYO: { ko: '도쿄', en: 'Tokyo', ja: '東京', es: 'Tokio', zh: '东京', ru: 'Токио' },
+    JP_OSAKA: { ko: '오사카', en: 'Osaka', ja: '大阪', es: 'Osaka', zh: '大阪', ru: 'Осака' },
+    JP_KYOTO: { ko: '교토', en: 'Kyoto', ja: '京都', es: 'Kioto', zh: '京都', ru: 'Киото' },
+    JP_FUKUOKA: { ko: '후쿠오카·규슈', en: 'Fukuoka & Kyushu', ja: '福岡・九州', es: 'Fukuoka y Kyushu', zh: '福冈·九州', ru: 'Фукуока и Кюсю' },
+    JP_HOKKAIDO: { ko: '홋카이도·삿포로', en: 'Hokkaido & Sapporo', ja: '北海道・札幌', es: 'Hokkaido y Sapporo', zh: '北海道·札幌', ru: 'Хоккайдо и Саппоро' },
   };
 
   const provinceLabels = targetProvinces.map((provId) => {

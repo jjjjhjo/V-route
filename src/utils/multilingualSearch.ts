@@ -1,4 +1,5 @@
-import type { LanguageCode, PlaceItem, ProvinceItem } from '../types/kroute.ts';
+import type { CountryCode, LanguageCode, PlaceItem, ProvinceItem } from '../types/kroute.ts';
+import type { SearchIndexPlace, SearchIndexProvince } from '../data/searchIndex.ts';
 
 const ALL_LANGS: LanguageCode[] = ['ko', 'en', 'ja', 'es', 'zh', 'ru'];
 
@@ -29,8 +30,25 @@ export interface ProvinceSearchHit {
   score: number;
 }
 
+export interface IndexPlaceSearchHit {
+  place: SearchIndexPlace;
+  province?: SearchIndexProvince;
+  matchedLang: LanguageCode | null;
+  matchedTerm: string;
+  dualLabel: string;
+  score: number;
+}
+
+export interface IndexProvinceSearchHit {
+  province: SearchIndexProvince;
+  matchedLang: LanguageCode | null;
+  matchedTerm: string;
+  dualLabel: string;
+  score: number;
+}
+
 export interface CountrySearchHit {
-  id: string;
+  id: CountryCode;
   active: boolean;
   title: string;
   subtitle: string;
@@ -42,8 +60,14 @@ export interface GlobalSearchResults {
   countries: CountrySearchHit[];
 }
 
+export interface GlobalIndexSearchResults {
+  places: IndexPlaceSearchHit[];
+  provinces: IndexProvinceSearchHit[];
+  countries: CountrySearchHit[];
+}
+
 export interface CountryCatalogEntry {
-  id: string;
+  id: CountryCode;
   active: boolean;
   labelByLang: Record<LanguageCode, string>;
   aliases: string[];
@@ -79,7 +103,7 @@ export const COUNTRY_CATALOG: CountryCatalogEntry[] = [
   },
   {
     id: 'JP',
-    active: false,
+    active: true,
     labelByLang: {
       ko: '일본',
       en: 'Japan',
@@ -93,17 +117,52 @@ export const COUNTRY_CATALOG: CountryCatalogEntry[] = [
       '도쿄',
       '오사카',
       '교토',
+      '후쿠오카',
+      '삿포로',
+      '홋카이도',
+      '오타루',
       'japan',
       'tokyo',
       'osaka',
       'kyoto',
+      'fukuoka',
+      'sapporo',
+      'hokkaido',
       '日本',
       '東京',
       '大阪',
+      '京都',
+      '福岡',
+      '札幌',
+      '北海道',
       'japon',
       'japón',
+      'tokio',
       'япония',
       'токио',
+      'осака',
+      'киото',
+      'фукуока',
+      'саппоро',
+      'хоккайдо',
+    ],
+  },
+  {
+    id: 'SG',
+    active: true,
+    labelByLang: {
+      ko: '싱가포르',
+      en: 'Singapore',
+      ja: 'シンガポール',
+      es: 'Singapur',
+      zh: '新加坡',
+      ru: 'Сингапур',
+    },
+    aliases: [
+      '싱가포르', '마리나베이', '센토사', '차이나타운', '오차드', '부기스', '캄퐁글램', '주치앗',
+      'singapore', 'marina bay', 'sentosa', 'chinatown', 'orchard', 'bugis', 'kampong glam', 'joo chiat',
+      'シンガポール', 'マリーナベイ', 'セントーサ', 'チャイナタウン', 'オーチャード',
+      'singapur', '新加坡', '滨海湾', '圣淘沙', '牛车水', 'Сингапур', 'Марина-Бей', 'Сентоза',
     ],
   },
   {
@@ -354,3 +413,133 @@ export function searchGlobalMultilingual(
     countries: countries.slice(0, 5),
   };
 }
+
+export function searchGlobalIndex(
+  query: string,
+  indexPlaces: SearchIndexPlace[],
+  indexProvinces: SearchIndexProvince[],
+  activeLang: LanguageCode,
+  limit = 10
+): GlobalIndexSearchResults {
+  const queryNorm = normalizeMultilingualText(query.trim());
+  if (!queryNorm) {
+    return { places: [], provinces: [], countries: [] };
+  }
+
+  const provinceMap = new Map<string, SearchIndexProvince>();
+  for (const p of indexProvinces) {
+    provinceMap.set(p.id, p);
+  }
+
+  const countries: CountrySearchHit[] = [];
+  for (const entry of COUNTRY_CATALOG) {
+    const matchedAlias = entry.aliases.some((alias) => {
+      const n = normalizeMultilingualText(alias);
+      return n.includes(queryNorm) || (queryNorm.length >= 2 && queryNorm.includes(n));
+    });
+    if (matchedAlias) {
+      const labelEn = entry.labelByLang.en || entry.id;
+      countries.push({
+        id: entry.id,
+        active: entry.active,
+        title: entry.labelByLang[activeLang] || entry.labelByLang.en,
+        subtitle: entry.active ? `${labelEn} · V.ROUTE` : 'Global Coming Soon',
+      });
+    }
+  }
+
+  const provinceHits: IndexProvinceSearchHit[] = [];
+  for (const province of indexProvinces) {
+    const nameMatch = findBestLangMatch(province.name, queryNorm);
+    let hubMatchLang: LanguageCode | null = nameMatch.lang;
+    let hubMatchTerm = nameMatch.term;
+    let score = nameMatch.score;
+
+    if (score === 0) {
+      for (const hubName of province.hubNames) {
+        const hm = findBestLangMatch(hubName, queryNorm);
+        if (hm.score > 0) {
+          score = Math.max(score, hm.score - 20);
+          hubMatchLang = hm.lang;
+          hubMatchTerm = hm.term;
+          break;
+        }
+      }
+    }
+
+    if (score > 0) {
+      const koLabel = province.name.ko;
+      const foreign =
+        hubMatchLang && hubMatchLang !== 'ko'
+          ? province.name[hubMatchLang]
+          : activeLang !== 'ko'
+          ? province.name[activeLang]
+          : '';
+      const dualLabel = foreign && foreign !== koLabel ? `${koLabel} · ${foreign}` : koLabel;
+
+      provinceHits.push({
+        province,
+        matchedLang: hubMatchLang,
+        matchedTerm: hubMatchTerm || province.name[activeLang],
+        dualLabel,
+        score,
+      });
+    }
+  }
+  provinceHits.sort((a, b) => b.score - a.score);
+
+  const placeHits: IndexPlaceSearchHit[] = [];
+  for (const place of indexPlaces) {
+    const province = provinceMap.get(place.provinceCode);
+    const nameMatch = findBestLangMatch(place.name, queryNorm);
+    let score = nameMatch.score;
+    let matchedLang = nameMatch.lang;
+    let matchedTerm = nameMatch.term;
+
+    if (score === 0 && province) {
+      const provMatch = findBestLangMatch(province.name, queryNorm);
+      if (provMatch.score > 0) {
+        score = 48;
+        matchedLang = provMatch.lang;
+        matchedTerm = place.name[provMatch.lang || activeLang];
+      }
+    }
+
+    if (score === 0) {
+      const cityNorm = normalizeMultilingualText(`${place.cityKo} ${place.cityEn}`);
+      if (cityNorm.includes(queryNorm)) {
+        score = 40;
+        matchedLang = activeLang;
+        matchedTerm = place.name[activeLang];
+      }
+    }
+
+    if (score > 0) {
+      const koName = place.name.ko;
+      const foreign =
+        matchedLang && matchedLang !== 'ko'
+          ? place.name[matchedLang]
+          : activeLang !== 'ko'
+          ? place.name[activeLang]
+          : '';
+      const dualLabel = foreign && foreign !== koName ? `${koName} · ${foreign}` : koName;
+
+      placeHits.push({
+        place,
+        province,
+        matchedLang,
+        matchedTerm,
+        dualLabel,
+        score,
+      });
+    }
+  }
+  placeHits.sort((a, b) => b.score - a.score);
+
+  return {
+    places: placeHits.slice(0, limit),
+    provinces: provinceHits.slice(0, 6),
+    countries: countries.slice(0, 5),
+  };
+}
+

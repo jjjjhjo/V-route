@@ -2,10 +2,10 @@ export type LanguageCode = 'ko' | 'en' | 'ja' | 'es' | 'zh' | 'ru';
 
 export type LocalizedText = Record<LanguageCode, string>;
 
-export type CountryCode = 'KR' | 'RU' | 'JP';
+export type CountryCode = 'KR' | 'RU' | 'JP' | 'SG';
 export type TabName = 'explore' | 'route' | 'share';
 export type ExploreStage = 'overview' | 'city';
-export type MapProvider = 'naver' | 'kakao' | 'google' | 'osm';
+export type MapProvider = 'naver' | 'kakao' | 'google' | 'osm' | 'yandex' | 'apple';
 
 export interface CuratedRouteDaySpec {
   placeIds: string[];
@@ -41,13 +41,16 @@ export interface Place {
   wikiTitle?: string;
   category: LocalizedText;
   highlight: LocalizedText;
+  description?: LocalizedText;
+  highlights?: LocalizedText;
+  access?: LocalizedText;
   address: string;
   addressEn: string;
   hours: string;
   price: string;
   admission?: string;
   transit?: string;
-  localTip?: string;
+  localTip?: LocalizedText | string;
   durationMinutes: number;
   photos: string[];
   lat: number;
@@ -184,6 +187,8 @@ export interface CopyDictionary {
   kakao: string;
   google: string;
   osm: string;
+  yandex: string;
+  apple: string;
   routeMapTitle: string;
   miniMapTitle: string;
   addToCalendar: string;
@@ -257,6 +262,7 @@ export interface CopyDictionary {
   countryKorea: string;
   countryJapan: string;
   countryRussia: string;
+  countrySingapore: string;
   countrySelectorTitle: string;
   countrySelectorSubtitle: string;
   countryModeGlobe: string;
@@ -274,11 +280,16 @@ export interface CopyDictionary {
   categoryCafes: string;
   socialReviewsTitle: string;
   naverPlace: string;
+  naverBlogReview: string;
+  googleYandexReview: string;
+  googleReview: string;
   instagramTag: string;
   tiktokYoutubeReview: string;
+  travelTipsTitle: string;
   aiPlannerTitle: string;
   aiPlannerPlaceholder: string;
   aiPlannerPlaceholderRussia: string;
+  aiPlannerPlaceholderJapan: string;
   aiPlannerGenerate: string;
   aiPlannerGenerating: string;
   aiPlannerDaysLabel: string;
@@ -300,6 +311,11 @@ export interface CopyDictionary {
   aiPlannerSkeletonText: string;
   aiPlannerFallbackNotice: string;
   aiPlannerFallbackNoticeRussia: string;
+  aiPlannerFallbackNoticeJapan: string;
   photoLoadingLabel: string;
+  loadingRegionLabel: string;
   globalSearchEmptyHint: string;
+  highlightsMenuLabel: string;
+  accessRouteLabel: string;
+  localTipLabel: string;
 }

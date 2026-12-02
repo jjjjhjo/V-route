@@ -1,5 +1,6 @@
 import { COPY, formatDayLabel } from '../data/copy';
 import {
+  getCountryCodeForPlace,
   getHubLabel,
   getPlace,
   getPlaceCategory,
@@ -178,13 +179,13 @@ export function buildScheduledEvents({
       const hubLabel = getHubLabel(place.city, place.district, lang);
       const categoryLabel = getPlaceCategory(place, lang);
       const highlight = getPlaceHighlight(place, lang);
+      const countryCode = getCountryCodeForPlace(place);
+      const countryNameEn =
+        countryCode === 'JP' ? 'Japan' : countryCode === 'RU' ? 'Russia' : 'South Korea';
 
-      const location = `${primaryName}, ${provinceLabel}, South Korea`;
+      const location = `${primaryName}, ${provinceLabel}, ${countryNameEn}`;
 
-      const naverUrl = buildExternalMapUrl('naver', place, lang);
-      const kakaoUrl = buildExternalMapUrl('kakao', place, lang);
       const googleUrl = buildExternalMapUrl('google', place, lang);
-
       const descriptionLines = [
         `${copy.calendarCategoryPrefix}: ${categoryLabel} (${hubLabel})`,
         highlight,
@@ -192,11 +193,31 @@ export function buildScheduledEvents({
       if (stop.note.trim()) {
         descriptionLines.push(`${copy.calendarMemoPrefix}: ${stop.note.trim()}`);
       }
-      descriptionLines.push(
-        `${copy.naver}: ${naverUrl}`,
-        `${copy.kakao}: ${kakaoUrl}`,
-        `${copy.google}: ${googleUrl}`
-      );
+      if (countryCode === 'RU') {
+        const yandexUrl = buildExternalMapUrl('yandex', place, lang);
+        const osmUrl = buildExternalMapUrl('osm', place, lang);
+        descriptionLines.push(
+          `${copy.yandex}: ${yandexUrl}`,
+          `${copy.google}: ${googleUrl}`,
+          `${copy.osm}: ${osmUrl}`
+        );
+      } else if (countryCode === 'JP') {
+        const appleUrl = buildExternalMapUrl('apple', place, lang);
+        const osmUrl = buildExternalMapUrl('osm', place, lang);
+        descriptionLines.push(
+          `${copy.google}: ${googleUrl}`,
+          `${copy.apple}: ${appleUrl}`,
+          `${copy.osm}: ${osmUrl}`
+        );
+      } else {
+        const naverUrl = buildExternalMapUrl('naver', place, lang);
+        const kakaoUrl = buildExternalMapUrl('kakao', place, lang);
+        descriptionLines.push(
+          `${copy.naver}: ${naverUrl}`,
+          `${copy.kakao}: ${kakaoUrl}`,
+          `${copy.google}: ${googleUrl}`
+        );
+      }
 
       events.push({
         dayIndex,
@@ -372,9 +393,12 @@ export function buildGoogleCalendarTripUrl(params: {
     title = `[V.ROUTE] ${shortProvince} ${spanDays}-Day Itinerary`;
   }
 
+  const firstCountryCode = firstPlace ? getCountryCodeForPlace(firstPlace) : 'KR';
+  const firstCountryNameEn =
+    firstCountryCode === 'JP' ? 'Japan' : firstCountryCode === 'RU' ? 'Russia' : 'South Korea';
   const location = firstPlace
-    ? `${getPlaceName(firstPlace, lang)}, ${provinceLabel}, South Korea`
-    : 'South Korea';
+    ? `${getPlaceName(firstPlace, lang)}, ${provinceLabel}, ${firstCountryNameEn}`
+    : firstCountryNameEn;
 
   const detailBlocks: string[] = [];
   for (const entry of targetEntries) {

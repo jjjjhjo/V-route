@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getPlaceName, getProvinceLabel } from '../data/masterData';
-import { isRussiaCulinaryOrCafePlace } from '../data/russiaPlaces';
+import { isCafePlace } from '../utils/aiPlanner';
 import type { LanguageCode, PlaceItem, ProvinceItem } from '../types/kroute';
 
 export interface OsmMapViewProps {
@@ -139,7 +139,7 @@ export function OsmMapView({
       const sig = `detail:${place.id}`;
       if (fitSignatureRef.current !== sig) {
         fitSignatureRef.current = sig;
-        map.setView([place.lat, place.lng], 16, { animate: false });
+        map.fitBounds(L.latLngBounds([place.lat, place.lng], [place.lat, place.lng]), { padding: [96, 112], maxZoom: 14, animate: false });
       }
       return;
     }
@@ -187,10 +187,10 @@ export function OsmMapView({
       if (fitSignatureRef.current !== sig) {
         fitSignatureRef.current = sig;
         if (latLngs.length === 1) {
-          map.setView(latLngs[0], 14, { animate: false });
+          map.fitBounds(L.latLngBounds(latLngs[0], latLngs[0]), { padding: [96, 112], maxZoom: 13, animate: false });
         } else {
           const bounds = L.latLngBounds(latLngs);
-          map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15, animate: false });
+          map.fitBounds(bounds, { padding: [96, 104], maxZoom: 14, animate: false });
         }
       }
       return;
@@ -255,10 +255,10 @@ export function OsmMapView({
       if (fitSignatureRef.current !== sig) {
         fitSignatureRef.current = sig;
         if (latLngs.length === 1) {
-          map.setView(latLngs[0], 8, { animate: false });
+          map.fitBounds(L.latLngBounds(latLngs[0], latLngs[0]), { padding: [112, 128], maxZoom: 7, animate: false });
         } else {
           const bounds = L.latLngBounds(latLngs);
-          map.fitBounds(bounds, { padding: [46, 56], maxZoom: 4, animate: false });
+          map.fitBounds(bounds, { padding: [112, 128], maxZoom: 3, animate: false });
         }
       }
       return;
@@ -277,7 +277,7 @@ export function OsmMapView({
     validPlaces.forEach((item) => {
       latLngs.push([item.lat, item.lng]);
       const isSelected = item.id === selectedId;
-      const isCulinary = isRussiaCulinaryOrCafePlace(item);
+      const isCulinary = isCafePlace(item);
       const label = escapeHtml(getPlaceName(item, lang));
       const kindClass = isCulinary ? 'is-culinary' : 'is-landmark';
       const icon = L.divIcon({
@@ -306,10 +306,10 @@ export function OsmMapView({
     if (fitSignatureRef.current !== sig) {
       fitSignatureRef.current = sig;
       if (latLngs.length === 1) {
-        map.setView(latLngs[0], 14, { animate: false });
+        map.fitBounds(L.latLngBounds(latLngs[0], latLngs[0]), { padding: [96, 112], maxZoom: 13, animate: false });
       } else {
         const bounds = L.latLngBounds(latLngs);
-        map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14, animate: false });
+        map.fitBounds(bounds, { padding: [88, 96], maxZoom: 13, animate: false });
       }
     }
   }, [mode, lang, place, stops, provinces, places, selectedId]);

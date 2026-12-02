@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, MapPin } from 'lucide-react';
+import { ChevronDown, ChevronRight, LoaderCircle, MapPin } from 'lucide-react';
 import { COPY } from '../data/copy';
 import { getProvinceLabel } from '../data/masterData';
-import {
-  KOREA_ISLANDS_POLYS,
-  KOREA_MAINLAND_POLY,
-  KOREA_OVERVIEW_BOUNDS,
-  KOREA_OVERVIEW_VIEWBOX,
-  KOREA_RAIL_SPINES,
-  polygonToPath,
-} from '../data/provinceGeo';
+import { polygonToPath } from '../utils/geoProjector';
 import { getOverviewProvincePins } from '../utils/mapGeometry';
 import { RussiaVectorMap } from './RussiaVectorMap';
 import type { CountryCode, LanguageCode, ProvinceItem } from '../types/kroute';
+
+type ProvinceGeoModule = typeof import('../data/provinceGeo');
+type JapanGeoModule = typeof import('../data/japanGeo');
+type SingaporeGeoModule = typeof import('../data/singaporeGeo');
 
 interface ExploreOverviewProps {
   lang: LanguageCode;
@@ -23,13 +20,40 @@ interface ExploreOverviewProps {
   onSelectProvince: (cityId: string) => void;
 }
 
-const SEA_LABELS: Record<LanguageCode, { east: string; west: string; south: string; dokdo: string }> = {
-  ko: { east: '동해', west: '서해', south: '남해', dokdo: '울릉·독도' },
-  en: { east: 'East Sea', west: 'West Sea', south: 'South Sea', dokdo: 'Ulleung · Dokdo' },
-  ja: { east: '東海', west: '黄海', south: '南海', dokdo: '鬱陵・独島（トクト）' },
-  es: { east: 'Mar del Este', west: 'Mar del Oeste', south: 'Mar del Sur', dokdo: 'Ulleung · Dokdo' },
-  zh: { east: '东海', west: '黄海', south: '南海', dokdo: '郁陵 · 独岛' },
-  ru: { east: 'Восточное море', west: 'Жёлтое море', south: 'Южное море', dokdo: 'Уллын · Токто' },
+const SEA_LABELS: Record<
+  LanguageCode,
+  { east: string; west: string; south: string; dokdo: string; pacific: string }
+> = {
+  ko: { east: '동해', west: '서해', south: '남해', dokdo: '울릉·독도', pacific: '태평양' },
+  en: {
+    east: 'East Sea',
+    west: 'West Sea',
+    south: 'South Sea',
+    dokdo: 'Ulleung · Dokdo',
+    pacific: 'Pacific Ocean',
+  },
+  ja: {
+    east: '東海',
+    west: '黄海',
+    south: '南海',
+    dokdo: '鬱陵・独島（トクト）',
+    pacific: '太平洋',
+  },
+  es: {
+    east: 'Mar del Este',
+    west: 'Mar del Oeste',
+    south: 'Mar del Sur',
+    dokdo: 'Ulleung · Dokdo',
+    pacific: 'Océano Pacífico',
+  },
+  zh: { east: '东海', west: '黄海', south: '南海', dokdo: '郁陵 · 独岛', pacific: '太平洋' },
+  ru: {
+    east: 'Восточное море',
+    west: 'Жёлтое море',
+    south: 'Южное море',
+    dokdo: 'Уллын · Токто',
+    pacific: 'Тихий океан',
+  },
 };
 
 const SHORT_PIN_NAME: Record<string, Partial<Record<LanguageCode, string>>> = {
@@ -50,6 +74,24 @@ const SHORT_PIN_NAME: Record<string, Partial<Record<LanguageCode, string>>> = {
   GYEONGBUK: { ko: '경북', en: 'Gyeongbuk', ja: '慶北', es: 'Gyeongbuk', zh: '庆北', ru: 'Кёнбук' },
   GYEONGNAM: { ko: '경남', en: 'Gyeongnam', ja: '慶南', es: 'Gyeongnam', zh: '庆南', ru: 'Кённам' },
   JEJU: { ko: '제주', en: 'Jeju', ja: '済州', es: 'Jeju', zh: '济州', ru: 'Чеджу' },
+  JP_TOKYO: { ko: '도쿄', en: 'Tokyo', ja: '東京', es: 'Tokio', zh: '东京', ru: 'Токио' },
+  JP_OSAKA: { ko: '오사카', en: 'Osaka', ja: '大阪', es: 'Osaka', zh: '大阪', ru: 'Осака' },
+  JP_KYOTO: { ko: '교토', en: 'Kyoto', ja: '京都', es: 'Kioto', zh: '京都', ru: 'Киото' },
+  JP_FUKUOKA: { ko: '후쿠오카', en: 'Fukuoka', ja: '福岡', es: 'Fukuoka', zh: '福冈', ru: 'Фукуока' },
+  SG_MARINA: { ko: '마리나베이', en: 'Marina Bay', ja: 'マリーナベイ', es: 'Marina Bay', zh: '滨海湾', ru: 'Марина-Бей' },
+  SG_ORCHARD: { ko: '오차드·부기스', en: 'Orchard & Bugis', ja: 'オーチャード・ブギス', es: 'Orchard y Bugis', zh: '乌节路·武吉士', ru: 'Орчард и Бугис' },
+  SG_SENTOSA: { ko: '센토사', en: 'Sentosa', ja: 'セントーサ', es: 'Sentosa', zh: '圣淘沙', ru: 'Сентоза' },
+  SG_CHINATOWN: { ko: '차이나타운', en: 'Chinatown', ja: 'チャイナタウン', es: 'Chinatown', zh: '牛车水', ru: 'Чайнатаун' },
+  SG_KAMPONG: { ko: '가든·뎀프시', en: 'Gardens & Dempsey', ja: '植物園・デンプシー', es: 'Jardines y Dempsey', zh: '植物园·登普西', ru: 'Сады и Демпси' },
+  SG_EASTCOAST: { ko: '동부·창이', en: 'East & Changi', ja: '東部・チャンギ', es: 'Este y Changi', zh: '东部·樟宜', ru: 'Восток и Чанги' },
+  JP_HOKKAIDO: {
+    ko: '홋카이도',
+    en: 'Hokkaido',
+    ja: '北海道',
+    es: 'Hokkaido',
+    zh: '北海道',
+    ru: 'Хоккайдо',
+  },
 };
 
 function getShortPinLabel(province: ProvinceItem, lang: LanguageCode): string {
@@ -68,10 +110,36 @@ export function ExploreOverview({
   onSelectProvince,
 }: ExploreOverviewProps) {
   const isRussia = country === 'RU' || provinces.some((p) => p.countryCode === 'RU');
+  const isJapan = country === 'JP' || provinces.some((p) => p.countryCode === 'JP');
+  const isSingapore = country === 'SG' || provinces.some((p) => p.countryCode === 'SG');
   const [hoveredCityId, setHoveredCityId] = useState<string | null>(null);
   const [mobileListOpen, setMobileListOpen] = useState(false);
+  const [koreaGeo, setKoreaGeo] = useState<ProvinceGeoModule | null>(null);
+  const [japanGeo, setJapanGeo] = useState<JapanGeoModule | null>(null);
+  const [singaporeGeo, setSingaporeGeo] = useState<SingaporeGeoModule | null>(null);
   const gridSectionRef = useRef<HTMLDivElement | null>(null);
   const prevMobileOpenRef = useRef(false);
+
+  // Lazy-load national vector map boundaries only when viewing that country
+  useEffect(() => {
+    let active = true;
+    if (!isRussia && !isJapan && !isSingapore && !koreaGeo) {
+      void import('../data/provinceGeo').then((mod) => {
+        if (active) setKoreaGeo(mod);
+      });
+    } else if (isJapan && !japanGeo) {
+      void import('../data/japanGeo').then((mod) => {
+        if (active) setJapanGeo(mod);
+      });
+    } else if (isSingapore && !singaporeGeo) {
+      void import('../data/singaporeGeo').then((mod) => {
+        if (active) setSingaporeGeo(mod);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [isRussia, isJapan, isSingapore, koreaGeo, japanGeo, singaporeGeo]);
 
   useEffect(() => {
     if (mobileListOpen && !prevMobileOpenRef.current) {
@@ -102,42 +170,78 @@ export function ExploreOverview({
   const sea = SEA_LABELS[lang];
 
   const overviewGeometry = useMemo(() => {
-    if (isRussia) {
+    if (isRussia || isJapan || !koreaGeo) {
       return { mainlandPath: '', islandPaths: [], railPaths: [], pins: [] };
     }
     const mainlandPath = polygonToPath(
-      KOREA_MAINLAND_POLY,
-      KOREA_OVERVIEW_BOUNDS,
-      KOREA_OVERVIEW_VIEWBOX.width,
-      KOREA_OVERVIEW_VIEWBOX.height,
+      koreaGeo.KOREA_MAINLAND_POLY,
+      koreaGeo.KOREA_OVERVIEW_BOUNDS,
+      koreaGeo.KOREA_OVERVIEW_VIEWBOX.width,
+      koreaGeo.KOREA_OVERVIEW_VIEWBOX.height,
       18
     );
 
-    const islandPaths = KOREA_ISLANDS_POLYS.map((island) => ({
+    const islandPaths = koreaGeo.KOREA_ISLANDS_POLYS.map((island) => ({
       name: island.name,
       d: polygonToPath(
         island.poly,
-        KOREA_OVERVIEW_BOUNDS,
-        KOREA_OVERVIEW_VIEWBOX.width,
-        KOREA_OVERVIEW_VIEWBOX.height,
+        koreaGeo.KOREA_OVERVIEW_BOUNDS,
+        koreaGeo.KOREA_OVERVIEW_VIEWBOX.width,
+        koreaGeo.KOREA_OVERVIEW_VIEWBOX.height,
         18
       ),
     }));
 
-    const railPaths = KOREA_RAIL_SPINES.map((line) =>
+    const railPaths = koreaGeo.KOREA_RAIL_SPINES.map((line) =>
       polygonToPath(
         line,
-        KOREA_OVERVIEW_BOUNDS,
-        KOREA_OVERVIEW_VIEWBOX.width,
-        KOREA_OVERVIEW_VIEWBOX.height,
+        koreaGeo.KOREA_OVERVIEW_BOUNDS,
+        koreaGeo.KOREA_OVERVIEW_VIEWBOX.width,
+        koreaGeo.KOREA_OVERVIEW_VIEWBOX.height,
         18,
         false
       )
     );
 
-    const pins = getOverviewProvincePins(provinces);
+    const pins = getOverviewProvincePins(
+      provinces,
+      koreaGeo.KOREA_OVERVIEW_BOUNDS,
+      koreaGeo.KOREA_OVERVIEW_VIEWBOX
+    );
     return { mainlandPath, islandPaths, railPaths, pins };
-  }, [isRussia, provinces]);
+  }, [isRussia, isJapan, koreaGeo, provinces]);
+
+  const japanGeometry = useMemo(() => {
+    if (!isJapan || !japanGeo) {
+      return { islandPaths: [], pins: [] };
+    }
+    const islandPaths = japanGeo.JAPAN_MAINLAND_POLYS.map((island) => ({
+      id: island.id,
+      d: polygonToPath(
+        island.points,
+        japanGeo.JAPAN_OVERVIEW_BOUNDS,
+        japanGeo.JAPAN_OVERVIEW_VIEWBOX.width,
+        japanGeo.JAPAN_OVERVIEW_VIEWBOX.height,
+        22
+      ),
+    }));
+    const pins = getOverviewProvincePins(
+      provinces,
+      japanGeo.JAPAN_OVERVIEW_BOUNDS,
+      japanGeo.JAPAN_OVERVIEW_VIEWBOX
+    );
+    return { islandPaths, pins };
+  }, [isJapan, japanGeo, provinces]);
+
+  const singaporeGeometry = useMemo(() => {
+    if (!isSingapore || !singaporeGeo) return { islandPaths: [], pins: [] };
+    const islandPaths = singaporeGeo.SINGAPORE_ISLAND_POLYS.map((island) => ({
+      id: island.id,
+      d: polygonToPath(island.points, singaporeGeo.SINGAPORE_OVERVIEW_BOUNDS, singaporeGeo.SINGAPORE_OVERVIEW_VIEWBOX.width, singaporeGeo.SINGAPORE_OVERVIEW_VIEWBOX.height, 28, true, 0.92),
+    }));
+    const pins = getOverviewProvincePins(provinces, singaporeGeo.SINGAPORE_OVERVIEW_BOUNDS, singaporeGeo.SINGAPORE_OVERVIEW_VIEWBOX);
+    return { islandPaths, pins };
+  }, [isSingapore, singaporeGeo, provinces]);
 
   const highlightedId = citySelectionLocked
     ? selectedCityId
@@ -145,47 +249,43 @@ export function ExploreOverview({
   const highlightedProvince =
     provinces.find((item) => item.id === highlightedId) || provinces[0];
 
-  if (country === 'JP') {
-    return (
-      <section className="spatial-dashboard space-y-5">
-        <div className="atlas-card lg-card rounded-[24px] p-6 text-center">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            {copy.overviewTitleJapan}
-          </h1>
-          <p className="mt-2 text-sm text-slate-700">
-            {copy.overviewSubJapan}
-          </p>
-          <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-800">
-            {copy.globalComingSoon}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
   return (
     <section className="spatial-dashboard space-y-5">
       <div className="atlas-card lg-card glass-dashboard-panel rounded-[24px] p-4 sm:p-6">
         <div className="mb-4 sm:mb-5">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            {isRussia ? copy.overviewTitleRussia : copy.overviewTitle}
+            {isRussia
+              ? copy.overviewTitleRussia
+              : isJapan
+                ? copy.overviewTitleJapan
+                : isSingapore
+                  ? copy.countrySingapore
+                  : copy.overviewTitle}
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-700">
-            {isRussia ? copy.overviewSubRussia : copy.overviewSub}
+            {isRussia
+              ? copy.overviewSubRussia
+              : isJapan
+                ? copy.overviewSubJapan
+                : isSingapore
+                  ? 'Explore Singapore by six curated regions'
+                  : copy.overviewSub}
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left: Unified vector atlas (shared Korea/Russia rendering system) */}
+          {/* Left: Unified vector atlas (KR / RU / JP dynamic geo loading) */}
           <div className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-[16px] map-stage-surface lg-card glass-map-surface">
-              {/* Floating Clear Liquid Glass Region Hover/Focus Pill */}
-              <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
-                <span className="korea-hover-pill lg-refraction inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-slate-900 transition-colors duration-150">
-                  <MapPin className="h-3.5 w-3.5 text-blue-700" />
-                  <span>{getProvinceLabel(highlightedProvince, lang)}</span>
-                </span>
-              </div>
+            <div className="relative overflow-hidden rounded-[18px] map-stage-surface lg-card glass-map-surface">
+              {/* Floating Static Acrylic Region Hover/Focus Pill */}
+              {highlightedProvince && (
+                <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
+                  <span className="korea-hover-pill map-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-slate-900 transition-colors duration-150">
+                    <MapPin className="h-3.5 w-3.5 text-[#007AFF]" />
+                    <span>{getProvinceLabel(highlightedProvince, lang)}</span>
+                  </span>
+                </div>
+              )}
 
               {isRussia ? (
                 <RussiaVectorMap
@@ -199,180 +299,351 @@ export function ExploreOverview({
                   }}
                   className="w-full"
                 />
-              ) : (
-              <svg
-                id="korea-overview-svg"
-                viewBox={`0 0 ${KOREA_OVERVIEW_VIEWBOX.width} ${KOREA_OVERVIEW_VIEWBOX.height}`}
-                className="w-full h-[390px] sm:h-[450px] lg:h-[540px] block select-none"
-                role="img"
-                aria-label={copy.overviewTitle}
-              >
+              ) : isJapan ? (
+                japanGeo ? (
+                  <svg
+                    id="japan-overview-svg"
+                    data-testid="japan-overview-svg"
+                    viewBox={`0 0 ${japanGeo.JAPAN_OVERVIEW_VIEWBOX.width} ${japanGeo.JAPAN_OVERVIEW_VIEWBOX.height}`}
+                    className="w-full h-[390px] sm:h-[450px] lg:h-[540px] block select-none"
+                    role="img"
+                    aria-label={copy.overviewTitleJapan}
+                  >
+                    {/* Subtle lat/lng grid */}
+                    <g stroke="rgba(148, 163, 184, 0.16)" strokeWidth="0.7" strokeDasharray="3 4">
+                      <line x1="0" y1="90" x2="380" y2="90" />
+                      <line x1="0" y1="180" x2="380" y2="180" />
+                      <line x1="0" y1="270" x2="380" y2="270" />
+                      <line x1="0" y1="350" x2="380" y2="350" />
+                      <line x1="95" y1="0" x2="95" y2="400" />
+                      <line x1="190" y1="0" x2="190" y2="400" />
+                      <line x1="285" y1="0" x2="285" y2="400" />
+                    </g>
 
-                {/* Subtle lat/lng grid */}
-                <g stroke="rgba(148, 163, 184, 0.16)" strokeWidth="0.7" strokeDasharray="3 4">
-                  <line x1="0" y1="90" x2="360" y2="90" />
-                  <line x1="0" y1="180" x2="360" y2="180" />
-                  <line x1="0" y1="270" x2="360" y2="270" />
-                  <line x1="0" y1="350" x2="360" y2="350" />
-                  <line x1="90" y1="0" x2="90" y2="400" />
-                  <line x1="180" y1="0" x2="180" y2="400" />
-                  <line x1="270" y1="0" x2="270" y2="400" />
-                </g>
+                    {/* Sea captions */}
+                    <text
+                      x="86"
+                      y="165"
+                      fontSize="9.5"
+                      fontWeight="600"
+                      fill="rgba(37, 99, 235, 0.45)"
+                      letterSpacing="1.2"
+                    >
+                      {sea.east}
+                    </text>
+                    <text
+                      x="252"
+                      y="335"
+                      fontSize="9.5"
+                      fontWeight="600"
+                      fill="rgba(37, 99, 235, 0.45)"
+                      letterSpacing="1.2"
+                    >
+                      {sea.pacific}
+                    </text>
 
-                {/* Sea captions */}
-                <text
-                  x="275"
-                  y="148"
-                  fontSize="9.5"
-                  fontWeight="600"
-                  fill="rgba(2, 132, 199, 0.45)"
-                  letterSpacing="1.2"
-                >
-                  {sea.east}
-                </text>
-                <text
-                  x="28"
-                  y="218"
-                  fontSize="9.5"
-                  fontWeight="600"
-                  fill="rgba(2, 132, 199, 0.45)"
-                  letterSpacing="1.2"
-                >
-                  {sea.west}
-                </text>
-                <text
-                  x="208"
-                  y="376"
-                  fontSize="9.5"
-                  fontWeight="600"
-                  fill="rgba(2, 132, 199, 0.45)"
-                  letterSpacing="1.2"
-                >
-                  {sea.south}
-                </text>
+                    {/* Japanese Archipelago */}
+                    <g>
+                      {japanGeometry.islandPaths.map((island) => (
+                        <path
+                          key={island.id}
+                          d={island.d}
+                          fill="rgba(255, 255, 255, 0.45)"
+                          stroke="rgba(0, 122, 255, 0.5)"
+                          strokeWidth="1.4"
+                          strokeLinejoin="round"
+                        />
+                      ))}
+                    </g>
 
-                {/* Mainland & Islands */}
-                <g>
-                  <path
-                    d={overviewGeometry.mainlandPath}
-                    fill="rgba(255, 255, 255, 0.18)"
-                    stroke="rgba(14, 165, 233, 0.48)"
-                    strokeWidth="1.4"
-                    strokeLinejoin="round"
-                  />
-                  {overviewGeometry.islandPaths.map((island) => (
+                    {/* Real-Coordinate Region Pins */}
+                    {japanGeometry.pins.map(({ province, x, y, labelSide }) => {
+                      const isActive = highlightedId === province.id;
+                      const shortLabel = getShortPinLabel(province, lang);
+                      const dx = labelSide === 'left' ? -9 : labelSide === 'right' ? 9 : 0;
+                      const dy = labelSide === 'top' ? -10 : labelSide === 'bottom' ? 15 : 3;
+                      const textAnchor =
+                        labelSide === 'left' ? 'end' : labelSide === 'right' ? 'start' : 'middle';
+
+                      return (
+                        <g
+                          key={province.id}
+                          role="button"
+                          tabIndex={0}
+                          data-province-pin={province.id}
+                          aria-label={getProvinceLabel(province, lang)}
+                          transform={`translate(${x}, ${y})`}
+                          onClick={() => onSelectProvince(province.id)}
+                          onMouseEnter={() => {
+                            if (!citySelectionLocked) {
+                              setHoveredCityId(province.id);
+                            }
+                          }}
+                          onFocus={() => {
+                            if (!citySelectionLocked) {
+                              setHoveredCityId(province.id);
+                            }
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              onSelectProvince(province.id);
+                            }
+                          }}
+                          className="cursor-pointer focus:outline-none"
+                        >
+                          <circle r="15" fill="transparent" />
+                          {isActive && (
+                            <circle
+                              r="11"
+                              fill="rgba(0, 122, 255, 0.22)"
+                              className="pin-active-halo"
+                            />
+                          )}
+                          <circle
+                            r={isActive ? 6 : 4.6}
+                            fill={isActive ? '#007AFF' : '#ffffff'}
+                            stroke={isActive ? '#ffffff' : '#007AFF'}
+                            strokeWidth={isActive ? 2 : 1.7}
+                          />
+                          <text
+                            x={dx}
+                            y={dy}
+                            textAnchor={textAnchor}
+                            fontSize={isActive ? '9.8' : '8.8'}
+                            fontWeight={isActive ? '700' : '600'}
+                            fill={isActive ? '#1D4ED8' : '#334155'}
+                            stroke="rgba(255, 255, 255, 0.94)"
+                            strokeWidth="2.8"
+                            paintOrder="stroke"
+                          >
+                            {shortLabel}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                ) : (
+                  <div className="russia-vector-loading h-[390px] sm:h-[450px] lg:h-[540px]">
+                    <LoaderCircle className="h-5 w-5 animate-spin" />
+                    <span>{copy.loadingRegionLabel}</span>
+                  </div>
+                )
+              ) : isSingapore ? (
+                singaporeGeo ? (
+                  <svg
+                    id="singapore-overview-svg"
+                    data-testid="singapore-overview-svg"
+                    viewBox={`0 0 ${singaporeGeo.SINGAPORE_OVERVIEW_VIEWBOX.width} ${singaporeGeo.SINGAPORE_OVERVIEW_VIEWBOX.height}`}
+                    className="w-full h-[390px] sm:h-[450px] lg:h-[540px] block select-none"
+                    role="img"
+                    aria-label={copy.countrySingapore}
+                  >
+                    <g stroke="rgba(148, 163, 184, 0.16)" strokeWidth="0.7" strokeDasharray="3 4">
+                      {[90, 180, 270, 350].map((y) => <line key={`sg-h-${y}`} x1="0" y1={y} x2="380" y2={y} />)}
+                      {[95, 190, 285].map((x) => <line key={`sg-v-${x}`} x1={x} y1="0" x2={x} y2="400" />)}
+                    </g>
+                    <text x="34" y="355" fontSize="10" fill="rgba(37,99,235,0.42)">STRAIT OF SINGAPORE</text>
+                    <g>
+                      {singaporeGeometry.islandPaths.map((island) => (
+                        <path key={island.id} d={island.d} fill="rgba(255,255,255,0.48)" stroke="rgba(0,122,255,0.54)" strokeWidth="1.5" strokeLinejoin="round" />
+                      ))}
+                    </g>
+                    {singaporeGeometry.pins.map(({ province, x, y, labelSide }) => {
+                      const isActive = highlightedId === province.id;
+                      const shortLabel = getShortPinLabel(province, lang);
+                      const dx = labelSide === 'left' ? -9 : labelSide === 'right' ? 9 : 0;
+                      const dy = labelSide === 'top' ? -10 : labelSide === 'bottom' ? 15 : 3;
+                      const textAnchor = labelSide === 'left' ? 'end' : labelSide === 'right' ? 'start' : 'middle';
+                      return (
+                        <g key={province.id} role="button" tabIndex={0} data-province-pin={province.id} aria-label={getProvinceLabel(province, lang)} transform={`translate(${x}, ${y})`} onClick={() => onSelectProvince(province.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectProvince(province.id); } }} className="cursor-pointer">
+                          {isActive && <circle r="12" fill="rgba(0,122,255,0.20)" />}
+                          <circle r={isActive ? 6 : 4.5} fill={isActive ? '#007AFF' : '#fff'} stroke="#007AFF" strokeWidth="1.7" />
+                          <text x={dx} y={dy} textAnchor={textAnchor} fontSize="9" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.96)" strokeWidth="3" paintOrder="stroke">{shortLabel}</text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                ) : (
+                  <div className="russia-vector-loading h-[390px] sm:h-[450px] lg:h-[540px]"><LoaderCircle className="h-5 w-5 animate-spin" /><span>{copy.loadingRegionLabel}</span></div>
+                )
+              ) : koreaGeo ? (
+                <svg
+                  id="korea-overview-svg"
+                  viewBox={`0 0 ${koreaGeo.KOREA_OVERVIEW_VIEWBOX.width} ${koreaGeo.KOREA_OVERVIEW_VIEWBOX.height}`}
+                  className="w-full h-[390px] sm:h-[450px] lg:h-[540px] block select-none"
+                  role="img"
+                  aria-label={copy.overviewTitle}
+                >
+                  {/* Subtle lat/lng grid */}
+                  <g stroke="rgba(148, 163, 184, 0.16)" strokeWidth="0.7" strokeDasharray="3 4">
+                    <line x1="0" y1="90" x2="360" y2="90" />
+                    <line x1="0" y1="180" x2="360" y2="180" />
+                    <line x1="0" y1="270" x2="360" y2="270" />
+                    <line x1="0" y1="350" x2="360" y2="350" />
+                    <line x1="90" y1="0" x2="90" y2="400" />
+                    <line x1="180" y1="0" x2="180" y2="400" />
+                    <line x1="270" y1="0" x2="270" y2="400" />
+                  </g>
+
+                  {/* Sea captions */}
+                  <text
+                    x="275"
+                    y="148"
+                    fontSize="9.5"
+                    fontWeight="600"
+                    fill="rgba(2, 132, 199, 0.45)"
+                    letterSpacing="1.2"
+                  >
+                    {sea.east}
+                  </text>
+                  <text
+                    x="28"
+                    y="218"
+                    fontSize="9.5"
+                    fontWeight="600"
+                    fill="rgba(2, 132, 199, 0.45)"
+                    letterSpacing="1.2"
+                  >
+                    {sea.west}
+                  </text>
+                  <text
+                    x="208"
+                    y="376"
+                    fontSize="9.5"
+                    fontWeight="600"
+                    fill="rgba(2, 132, 199, 0.45)"
+                    letterSpacing="1.2"
+                  >
+                    {sea.south}
+                  </text>
+
+                  {/* Mainland & Islands */}
+                  <g>
                     <path
-                      key={island.name}
-                      d={island.d}
-                      fill="rgba(255, 255, 255, 0.18)"
-                      stroke="rgba(14, 165, 233, 0.52)"
-                      strokeWidth="1.2"
+                      d={overviewGeometry.mainlandPath}
+                      fill="rgba(255, 255, 255, 0.36)"
+                      stroke="rgba(0, 122, 255, 0.48)"
+                      strokeWidth="1.4"
                       strokeLinejoin="round"
                     />
-                  ))}
-                </g>
-
-                {/* Subtle Dokdo / Ulleungdo label */}
-                <text
-                  x="294"
-                  y="112"
-                  textAnchor="middle"
-                  fontSize="7.8"
-                  fontWeight="600"
-                  fill="rgba(15, 23, 42, 0.56)"
-                >
-                  {sea.dokdo}
-                </text>
-
-                {/* Major Rail Connectors */}
-                <g
-                  fill="none"
-                  stroke="rgba(14, 165, 233, 0.25)"
-                  strokeWidth="1.2"
-                  strokeDasharray="3 3"
-                  strokeLinecap="round"
-                >
-                  {overviewGeometry.railPaths.map((d, idx) => (
-                    <path key={idx} d={d} />
-                  ))}
-                </g>
-
-                {/* Real-Coordinate Province Pins */}
-                {overviewGeometry.pins.map(({ province, x, y, labelSide }) => {
-                  const isActive = highlightedId === province.id;
-                  const shortLabel = getShortPinLabel(province, lang);
-                  const dx = labelSide === 'left' ? -8 : labelSide === 'right' ? 8 : 0;
-                  const dy = labelSide === 'top' ? -9 : labelSide === 'bottom' ? 14 : 3;
-                  const textAnchor =
-                    labelSide === 'left' ? 'end' : labelSide === 'right' ? 'start' : 'middle';
-
-                  return (
-                    <g
-                      key={province.id}
-                      role="button"
-                      tabIndex={0}
-                      data-province-pin={province.id}
-                      aria-label={getProvinceLabel(province, lang)}
-                      transform={`translate(${x}, ${y})`}
-                      onClick={() => onSelectProvince(province.id)}
-                      onMouseEnter={() => {
-                        if (!citySelectionLocked) {
-                          setHoveredCityId(province.id);
-                        }
-                      }}
-                      onFocus={() => {
-                        if (!citySelectionLocked) {
-                          setHoveredCityId(province.id);
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          onSelectProvince(province.id);
-                        }
-                      }}
-                      className="cursor-pointer focus:outline-none"
-                    >
-                      {/* Invisible generous tap target */}
-                      <circle r="13" fill="transparent" />
-
-                      {isActive && (
-                        <circle
-                          r="10"
-                          fill="rgba(14, 165, 233, 0.24)"
-                          className="pin-active-halo"
-                        />
-                      )}
-
-                      <circle
-                        r={isActive ? 5.6 : 4.2}
-                        fill={isActive ? '#0284c7' : '#ffffff'}
-                        stroke={isActive ? '#ffffff' : '#0284c7'}
-                        strokeWidth={isActive ? 2 : 1.7}
+                    {overviewGeometry.islandPaths.map((island) => (
+                      <path
+                        key={island.name}
+                        d={island.d}
+                        fill="rgba(255, 255, 255, 0.36)"
+                        stroke="rgba(0, 122, 255, 0.52)"
+                        strokeWidth="1.2"
+                        strokeLinejoin="round"
                       />
+                    ))}
+                  </g>
 
-                      <text
-                        x={dx}
-                        y={dy}
-                        textAnchor={textAnchor}
-                        fontSize={isActive ? '9.2' : '8.2'}
-                        fontWeight={isActive ? '700' : '600'}
-                        fill={isActive ? '#0369a1' : '#334155'}
-                        stroke="rgba(255, 255, 255, 0.92)"
-                        strokeWidth="2.8"
-                        paintOrder="stroke"
+                  {/* Subtle Dokdo / Ulleungdo label */}
+                  <text
+                    x="294"
+                    y="112"
+                    textAnchor="middle"
+                    fontSize="7.8"
+                    fontWeight="600"
+                    fill="rgba(15, 23, 42, 0.56)"
+                  >
+                    {sea.dokdo}
+                  </text>
+
+                  {/* Major Rail Connectors */}
+                  <g
+                    fill="none"
+                    stroke="rgba(0, 122, 255, 0.25)"
+                    strokeWidth="1.2"
+                    strokeDasharray="3 3"
+                    strokeLinecap="round"
+                  >
+                    {overviewGeometry.railPaths.map((d, idx) => (
+                      <path key={idx} d={d} />
+                    ))}
+                  </g>
+
+                  {/* Real-Coordinate Province Pins */}
+                  {overviewGeometry.pins.map(({ province, x, y, labelSide }) => {
+                    const isActive = highlightedId === province.id;
+                    const shortLabel = getShortPinLabel(province, lang);
+                    const dx = labelSide === 'left' ? -8 : labelSide === 'right' ? 8 : 0;
+                    const dy = labelSide === 'top' ? -9 : labelSide === 'bottom' ? 14 : 3;
+                    const textAnchor =
+                      labelSide === 'left' ? 'end' : labelSide === 'right' ? 'start' : 'middle';
+
+                    return (
+                      <g
+                        key={province.id}
+                        role="button"
+                        tabIndex={0}
+                        data-province-pin={province.id}
+                        aria-label={getProvinceLabel(province, lang)}
+                        transform={`translate(${x}, ${y})`}
+                        onClick={() => onSelectProvince(province.id)}
+                        onMouseEnter={() => {
+                          if (!citySelectionLocked) {
+                            setHoveredCityId(province.id);
+                          }
+                        }}
+                        onFocus={() => {
+                          if (!citySelectionLocked) {
+                            setHoveredCityId(province.id);
+                          }
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            onSelectProvince(province.id);
+                          }
+                        }}
+                        className="cursor-pointer focus:outline-none"
                       >
-                        {shortLabel}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+                        <circle r="13" fill="transparent" />
+
+                        {isActive && (
+                          <circle
+                            r="10"
+                            fill="rgba(0, 122, 255, 0.24)"
+                            className="pin-active-halo"
+                          />
+                        )}
+
+                        <circle
+                          r={isActive ? 5.6 : 4.2}
+                          fill={isActive ? '#007AFF' : '#ffffff'}
+                          stroke={isActive ? '#ffffff' : '#007AFF'}
+                          strokeWidth={isActive ? 2 : 1.7}
+                        />
+
+                        <text
+                          x={dx}
+                          y={dy}
+                          textAnchor={textAnchor}
+                          fontSize={isActive ? '9.2' : '8.2'}
+                          fontWeight={isActive ? '700' : '600'}
+                          fill={isActive ? '#1D4ED8' : '#334155'}
+                          stroke="rgba(255, 255, 255, 0.92)"
+                          strokeWidth="2.8"
+                          paintOrder="stroke"
+                        >
+                          {shortLabel}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              ) : (
+                <div className="russia-vector-loading h-[390px] sm:h-[450px] lg:h-[540px]">
+                  <LoaderCircle className="h-5 w-5 animate-spin" />
+                  <span>{copy.loadingRegionLabel}</span>
+                </div>
               )}
             </div>
 
             {/* Mobile toggle for region list (Korea 17 regions) */}
-            {!isRussia && (
+            {!isRussia && !isJapan && (
               <div className="mt-3 lg:hidden">
                 <button
                   id="toggle-city-list-btn"
@@ -380,7 +651,7 @@ export function ExploreOverview({
                   onClick={() => setMobileListOpen((prev) => !prev)}
                   aria-expanded={mobileListOpen}
                   aria-controls="city-quick-grid"
-                  className="lg-card glass-interactive glass-elastic w-full min-h-[44px] flex items-center justify-between rounded-[16px] px-4 py-3 text-[13px] font-semibold text-slate-800 hover:text-slate-950"
+                  className="acrylic-3d-pill glass-elastic w-full min-h-[44px] flex items-center justify-between rounded-[18px] px-4 py-3 text-[13px] font-semibold text-slate-800 hover:text-slate-950"
                 >
                   <span>{mobileListOpen ? copy.hideList : copy.listView}</span>
                   <ChevronDown
@@ -396,7 +667,9 @@ export function ExploreOverview({
           {/* Right: Region Selector Cards (Full unclipped grid expansion) */}
           <div
             ref={gridSectionRef}
-            className={`lg:col-span-5 quick-grid-accordion ${isRussia || mobileListOpen ? 'is-open' : ''}`}
+            className={`lg:col-span-5 quick-grid-accordion ${
+              isRussia || isJapan || isSingapore || mobileListOpen ? 'is-open' : ''
+            }`}
           >
             <div className="quick-grid-accordion-inner">
               <div
@@ -418,8 +691,8 @@ export function ExploreOverview({
                           setHoveredCityId(province.id);
                         }
                       }}
-                      className={`city-card-btn lg-card glass-interactive glass-elastic group flex min-h-[48px] items-center justify-between gap-2 rounded-[16px] px-3.5 py-3 text-left ${
-                        isActive ? '!border-blue-600/35 !bg-blue-50/70' : ''
+                      className={`city-card-btn glass-elastic group flex min-h-[48px] items-center justify-between gap-2 rounded-[16px] px-3.5 py-3 text-left ${
+                        isActive ? 'glass-pastel-blue !border-[#007AFF]/40' : ''
                       }`}
                     >
                       <span

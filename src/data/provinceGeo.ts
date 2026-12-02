@@ -1,15 +1,6 @@
-import type { GeoBounds } from '../types/kroute';
-
-export interface ProvinceGeoShape {
-  bounds: GeoBounds;
-  polygons: [number, number][][]; // [lat, lng][]
-  cutouts?: [number, number][][]; // optional inner enclave boundary (e.g., Seoul inside Gyeonggi, Gwangju inside Jeonnam)
-  rivers?: [number, number][][]; // optional river/waterway polyline
-  eastSeaInset?: {
-    box: { x: number; y: number; w: number; h: number };
-    islands: { id: string; label: string; x: number; y: number; r: number }[];
-  };
-}
+import type { GeoBounds } from '../types/kroute.ts';
+import { projectGeoPoint, polygonToPath, type ProvinceGeoShape } from '../utils/geoProjector.ts';
+export { projectGeoPoint, polygonToPath, type ProvinceGeoShape };
 
 // National overview bounds covering Mainland South Korea + Jeju + Ulleungdo + Dokdo
 export const KOREA_OVERVIEW_BOUNDS: GeoBounds = {
@@ -21,48 +12,6 @@ export const KOREA_OVERVIEW_BOUNDS: GeoBounds = {
 
 export const KOREA_OVERVIEW_VIEWBOX = { width: 360, height: 400 };
 export const PROVINCE_MAP_VIEWBOX = { width: 360, height: 250 };
-
-/**
- * Equirectangular projection adjusted by cos(36°) (~0.809) so Korea's aspect ratio is true-to-geography.
- */
-export function projectGeoPoint(
-  lat: number,
-  lng: number,
-  bounds: GeoBounds,
-  width: number,
-  height: number,
-  padding = 18
-): { x: number; y: number } {
-  const cosLat = 0.809;
-  const lonSpan = (bounds.maxLon - bounds.minLon) * cosLat;
-  const latSpan = bounds.maxLat - bounds.minLat;
-  const availW = width - padding * 2;
-  const availH = height - padding * 2;
-  const scale = Math.min(availW / lonSpan, availH / latSpan);
-
-  const renderedW = lonSpan * scale;
-  const renderedH = latSpan * scale;
-  const offsetX = (width - renderedW) / 2;
-  const offsetY = (height - renderedH) / 2;
-
-  const x = offsetX + (lng - bounds.minLon) * cosLat * scale;
-  const y = offsetY + (bounds.maxLat - lat) * scale;
-  return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
-}
-
-export function polygonToPath(
-  points: [number, number][],
-  bounds: GeoBounds,
-  width: number,
-  height: number,
-  padding = 18,
-  closed = true
-): string {
-  if (!points.length) return '';
-  const projected = points.map(([lat, lng]) => projectGeoPoint(lat, lng, bounds, width, height, padding));
-  const cmds = projected.map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`);
-  return closed ? `${cmds.join(' ')} Z` : cmds.join(' ');
-}
 
 // High-detail South Korea national coastline & islands in real WGS84 [lat, lng]
 export const KOREA_MAINLAND_POLY: [number, number][] = [

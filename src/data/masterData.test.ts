@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COPY, LANGUAGES, formatDayLabel } from './copy.ts';
+import { ensureCountryLoaded } from './countryRegistry.ts';
 import { K_ROUTE_META, PLACES, PROVINCES, getHubLabel, getPlaceCategory, getPlaceHighlight, getPlaceName, getProvinceLabel } from './masterData.ts';
 import type { LanguageCode } from '../types/kroute.ts';
 
 const ALL_LANGS: LanguageCode[] = ['ko', 'en', 'ja', 'es', 'zh', 'ru'];
 
-test('masterData contains all 17 South Korean provinces and preserves 6 languages', () => {
+test('masterData contains all 17 South Korean provinces and preserves 6 languages', async () => {
+  await ensureCountryLoaded('KR');
   assert.equal(PROVINCES.length, 17);
   assert.equal(K_ROUTE_META.totalProvinces, 17);
   assert.equal(LANGUAGES.length, 6);
@@ -62,7 +64,8 @@ test('masterData contains all 17 South Korean provinces and preserves 6 language
   }
 });
 
-test('no compound place separators (·, /, &) remain in Korean place names', () => {
+test('no compound place separators (·, /, &) remain in Korean place names', async () => {
+  await ensureCountryLoaded('KR');
   for (const place of PLACES) {
     const koName = place.name.ko;
     assert.ok(!koName.includes('·'), `Unsplit · separator found in ${place.id}: ${koName}`);

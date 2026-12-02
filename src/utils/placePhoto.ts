@@ -556,11 +556,13 @@ async function queryWikimediaPipeline(
   }
 }
 
-async function queryRussiaWikipediaPipeline(
+async function queryWorldWikipediaPipeline(
   place: Pick<PlaceItem, 'nameKo' | 'nameEn'> & {
     wikiTitle?: string;
     name?: Partial<Record<LanguageCode, string>>;
   },
+  fallbackWikiHost: 'ru.wikipedia.org' | 'ja.wikipedia.org',
+  fallbackLangKey: 'ru' | 'ja',
   fetchImpl: typeof fetch
 ): Promise<{ photo: PlacePhotoInfo | null; hadTransientError: boolean }> {
   const enTitle = (place.wikiTitle || '').trim();
@@ -568,7 +570,7 @@ async function queryRussiaWikipediaPipeline(
     return { photo: null, hadTransientError: false };
   }
 
-  const resolveRussiaHost = async (
+  const resolveHost = async (
     wikiHost: string,
     title: string
   ): Promise<PlacePhotoInfo | null> => {
@@ -604,11 +606,11 @@ async function queryRussiaWikipediaPipeline(
   };
 
   try {
-    let result = await resolveRussiaHost('en.wikipedia.org', enTitle);
+    let result = await resolveHost('en.wikipedia.org', enTitle);
     if (!result) {
-      const ruCandidate = (place.name?.ru || enTitle).trim();
-      if (ruCandidate) {
-        result = await resolveRussiaHost('ru.wikipedia.org', ruCandidate);
+      const localCandidate = (place.name?.[fallbackLangKey] || enTitle).trim();
+      if (localCandidate) {
+        result = await resolveHost(fallbackWikiHost, localCandidate);
       }
     }
     return { photo: result, hadTransientError: false };
@@ -644,7 +646,13 @@ export async function fetchPlacePhoto(
     Boolean(place.city?.startsWith('RU_')) ||
     place.id.startsWith('ru-');
 
-  if (isRussia && (!place.wikiTitle || !place.wikiTitle.trim())) {
+  const isJapan =
+    place.countryCode === 'JP' ||
+    Boolean(place.provinceCode?.startsWith('JP_')) ||
+    Boolean(place.city?.startsWith('JP_')) ||
+    place.id.startsWith('jp-');
+
+  if ((isRussia || isJapan) && (!place.wikiTitle || !place.wikiTitle.trim())) {
     return null;
   }
 
@@ -670,18 +678,23 @@ export async function fetchPlacePhoto(
   const task = (async (): Promise<PlacePhotoInfo | null> => {
     let hadTransientError = false;
 
-    if (isRussia) {
+    if (isRussia || isJapan) {
       if (!online) return null;
-      const ruResult = await queryRussiaWikipediaPipeline(place, fetchImpl);
-      if (ruResult.photo) {
+      const worldResult = await queryWorldWikipediaPipeline(
+        place,
+        isJapan ? 'ja.wikipedia.org' : 'ru.wikipedia.org',
+        isJapan ? 'ja' : 'ru',
+        fetchImpl
+      );
+      if (worldResult.photo) {
         writeCacheEntry(
           place.id,
-          { status: 'ok', ...ruResult.photo, cachedAt: Date.now() },
+          { status: 'ok', ...worldResult.photo, cachedAt: Date.now() },
           options.storage
         );
-        return ruResult.photo;
+        return worldResult.photo;
       }
-      if (!ruResult.hadTransientError) {
+      if (!worldResult.hadTransientError) {
         writeCacheEntry(place.id, { status: 'none', cachedAt: Date.now() }, options.storage);
       }
       return null;

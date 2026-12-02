@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ClipboardPaste,
@@ -7,6 +7,7 @@ import {
   Replace,
 } from 'lucide-react';
 import { COPY, formatDayLabel } from '../data/copy';
+import { ensureAllCountriesLoaded, useCountryCacheVersion } from '../data/countryRegistry';
 import { CURATED_ROUTES } from '../data/curatedRoutes';
 import { getPlace, getPlaceName } from '../data/masterData';
 import type { CuratedRouteDaySpec, LanguageCode, RouteDay } from '../types/kroute';
@@ -39,12 +40,17 @@ export function RouteShareView({
   onOpenDetail,
 }: RouteShareViewProps) {
   const copy = COPY[lang];
+  const countryCacheVersion = useCountryCacheVersion();
   const [rawCodeInput, setRawCodeInput] = useState('');
   const [decodedShare, setDecodedShare] = useState<DecodedRouteShare | null>(null);
   const [decodeError, setDecodeError] = useState(false);
   const [activeRegionKey, setActiveRegionKey] = useState<string>('ALL');
   const [topCalendarOpen, setTopCalendarOpen] = useState(false);
   const [previewCalendarOpen, setPreviewCalendarOpen] = useState(false);
+
+  useEffect(() => {
+    void ensureAllCountriesLoaded();
+  }, []);
 
   const previewRouteDays = useMemo<RouteDay[]>(
     () =>
@@ -76,7 +82,8 @@ export function RouteShareView({
     return CURATED_ROUTES.filter((route) => route.regionKey === activeRegionKey);
   }, [activeRegionKey]);
 
-  const parseAndPreview = (text: string) => {
+  const parseAndPreview = async (text: string) => {
+    await ensureAllCountriesLoaded();
     const parsed = decodeRouteShareCode(text, getPlace);
     if (!parsed) {
       setDecodedShare(null);
@@ -89,7 +96,7 @@ export function RouteShareView({
 
   const handlePasteAndLoad = async () => {
     if (rawCodeInput.trim().length > 0) {
-      parseAndPreview(rawCodeInput);
+      await parseAndPreview(rawCodeInput);
       return;
     }
 
@@ -98,7 +105,7 @@ export function RouteShareView({
         const clipText = await navigator.clipboard.readText();
         if (clipText && clipText.trim().length > 0) {
           setRawCodeInput(clipText);
-          parseAndPreview(clipText);
+          await parseAndPreview(clipText);
           return;
         }
       }
@@ -189,7 +196,7 @@ export function RouteShareView({
               <button
                 type="button"
                 data-action="load-share-code"
-                onClick={() => parseAndPreview(rawCodeInput)}
+                onClick={() => void parseAndPreview(rawCodeInput)}
                 className="lg-cta-sky glass-interactive glass-elastic min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold"
               >
                 <span>{copy.friendCodeLoadButton}</span>
@@ -347,7 +354,7 @@ export function RouteShareView({
                   </p>
                 </div>
 
-                <div className="space-y-1.5 pt-0.5">
+                <div className="space-y-1.5 pt-0.5" data-cache-version={countryCacheVersion}>
                   {route.days.map((daySpec, dIdx) => (
                     <div
                       key={`${route.id}-day-${dIdx}`}
@@ -359,7 +366,7 @@ export function RouteShareView({
                       <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
                         {daySpec.placeIds.map((id, idx) => {
                           const place = getPlace(id);
-                          if (!place) return null;
+                          const displayName = place ? getPlaceName(place, lang) : id;
                           return (
                             <span key={`${route.id}-${dIdx}-${id}`} className="inline-flex items-center gap-1">
                               {idx > 0 && (
@@ -370,7 +377,7 @@ export function RouteShareView({
                                 onClick={() => onOpenDetail(id)}
                                 className="font-medium text-slate-800 hover:text-blue-700 underline-offset-2 hover:underline text-left"
                               >
-                                {getPlaceName(place, lang)}
+                                {displayName}
                               </button>
                             </span>
                           );
@@ -384,9 +391,11 @@ export function RouteShareView({
               <button
                 type="button"
                 data-action="apply-curated-route"
-                onClick={() =>
-                  onApplyDays(route.days, 'replace', copy.curatedRouteAppliedToast)
-                }
+                onClick={() => {
+                  void ensureAllCountriesLoaded().then(() => {
+                    onApplyDays(route.days, 'replace', copy.curatedRouteAppliedToast);
+                  });
+                }}
                 className="lg-cta-sky glass-interactive glass-elastic min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold"
               >
                 <span>{copy.applyCuratedRoute}</span>

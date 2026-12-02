@@ -98,7 +98,9 @@ export function Header({
                   ? copy.overviewTitleRussia
                   : activeCountry === 'JP'
                     ? copy.overviewTitleJapan
-                    : copy.overviewTitle}
+                    : activeCountry === 'SG'
+                      ? copy.countrySingapore
+                      : copy.overviewTitle}
               </span>
             )}
           </span>
@@ -129,7 +131,9 @@ export function Header({
                   ? copy.countryRussia
                   : activeCountry === 'JP'
                     ? copy.countryJapan
-                    : copy.countryKorea}
+                    : activeCountry === 'SG'
+                      ? copy.countrySingapore
+                      : copy.countryKorea}
               </span>
               <ChevronDown
                 className={`h-3 w-3 shrink-0 opacity-75 transition-transform duration-300 ease-out ${

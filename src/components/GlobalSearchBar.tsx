@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Coffee, Compass, Globe2, MapPin, Search, X } from 'lucide-react';
 import { COPY } from '../data/copy';
-import { ALL_PLACES, ALL_PROVINCES, getPlaceCategory, getProvinceLabel } from '../data/masterData';
-import { isCafePlace } from '../utils/aiPlanner';
-import { searchGlobalMultilingual } from '../utils/multilingualSearch';
+import { PROVINCE_SEARCH_SUMMARIES, SEARCH_INDEX_PLACES } from '../data/searchIndex';
+import { searchGlobalIndex } from '../utils/multilingualSearch';
 import type { CountryCode, LanguageCode } from '../types/kroute';
 
 interface GlobalSearchBarProps {
@@ -66,7 +65,14 @@ export function GlobalSearchBar({
   }, []);
 
   const results = useMemo(
-    () => searchGlobalMultilingual(query, ALL_PLACES, ALL_PROVINCES, lang, 10),
+    () =>
+      searchGlobalIndex(
+        query,
+        SEARCH_INDEX_PLACES,
+        PROVINCE_SEARCH_SUMMARIES,
+        lang,
+        10
+      ),
     [query, lang]
   );
 
@@ -92,8 +98,8 @@ export function GlobalSearchBar({
           : 'relative z-30 w-full overflow-visible'
       }
     >
-      <div className="ios-glass-dock flex min-h-[46px] items-center gap-2 rounded-full px-3.5 py-1 sm:px-4">
-        <Search className="h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
+      <div className="acrylic-3d-pill flex min-h-[46px] items-center gap-2 rounded-full px-3.5 py-1 sm:px-4">
+        <Search className="h-4 w-4 shrink-0 text-[#007AFF]" aria-hidden="true" />
         <input
           ref={inputRef}
           type="search"
@@ -119,7 +125,7 @@ export function GlobalSearchBar({
             data-testid={variant === 'modal' ? 'modal-search-clear' : 'global-search-clear'}
             aria-label={copy.globalSearchClear}
             onClick={handleClear}
-            className="glass-interactive glass-elastic -mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-900/8 hover:text-slate-950"
+            className="glass-elastic -mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-900/8 hover:text-slate-950"
           >
             <X className="h-4 w-4" />
           </button>
@@ -136,7 +142,7 @@ export function GlobalSearchBar({
           {!hasAnyHit ? (
             <div
               data-testid="global-search-empty-state"
-              className="glass-subsurface rounded-[14px] px-4 py-5 text-center space-y-1.5"
+              className="glass-subsurface rounded-[16px] px-4 py-5 text-center space-y-1.5"
             >
               <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500">
                 <Search className="h-4 w-4" />
@@ -175,12 +181,12 @@ export function GlobalSearchBar({
                             setComingSoonCountry(country.title);
                           }
                         }}
-                        className="glass-subsurface glass-interactive glass-elastic w-full min-h-[44px] flex items-center justify-between gap-2 rounded-[14px] px-3.5 py-2 text-left"
+                        className="glass-pastel-blue glass-elastic w-full min-h-[44px] flex items-center justify-between gap-2 rounded-[14px] px-3.5 py-2 text-left"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <Globe2
                             className={`h-4 w-4 shrink-0 ${
-                              country.active ? 'text-[#1D4ED8]' : 'text-slate-500'
+                              country.active ? 'text-[#2563EB]' : 'text-slate-500'
                             }`}
                           />
                           <span className="truncate text-[13px] font-bold text-slate-900">
@@ -189,7 +195,7 @@ export function GlobalSearchBar({
                         </div>
                         <span
                           className={`shrink-0 text-[11px] font-semibold ${
-                            country.active ? 'text-[#1D4ED8]' : 'text-slate-500'
+                            country.active ? 'text-[#2563EB]' : 'text-slate-500'
                           }`}
                         >
                           {country.active ? copy.countryActiveBadge : copy.globalComingSoon}
@@ -198,7 +204,7 @@ export function GlobalSearchBar({
                     ))}
                   </div>
                   {comingSoonCountry && (
-                    <div className="mt-1.5 rounded-[12px] bg-sky-50 border border-sky-200/70 px-3 py-2 text-[11px] font-semibold text-sky-900">
+                    <div className="mt-1.5 rounded-[12px] glass-pastel-blue px-3 py-2 text-[11px] font-semibold text-sky-900">
                       {comingSoonCountry} · {copy.globalComingSoon}
                     </div>
                   )}
@@ -212,29 +218,32 @@ export function GlobalSearchBar({
                     {copy.globalSearchProvincesGroup}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {results.provinces.map((hit) => (
-                      <button
-                        key={hit.province.id}
-                        type="button"
-                        data-search-province={hit.province.id}
-                        onClick={() => {
-                          setIsOpen(false);
-                          setQuery('');
-                          onSelectProvince(hit.province.id);
-                        }}
-                        className="glass-subsurface glass-interactive glass-elastic min-h-[44px] flex items-center justify-between gap-2 rounded-[14px] px-3.5 py-2 text-left"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Compass className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
-                          <span className="truncate text-[13px] font-bold text-slate-900">
-                            {hit.dualLabel}
+                    {results.provinces.map((hit) => {
+                      const provLabel = hit.province.name[lang] || hit.province.name.en;
+                      return (
+                        <button
+                          key={hit.province.id}
+                          type="button"
+                          data-search-province={hit.province.id}
+                          onClick={() => {
+                            setIsOpen(false);
+                            setQuery('');
+                            onSelectProvince(hit.province.id);
+                          }}
+                          className="glass-pastel-mint glass-elastic min-h-[44px] flex items-center justify-between gap-2 rounded-[14px] px-3.5 py-2 text-left"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Compass className="h-4 w-4 shrink-0 text-[#059669]" />
+                            <span className="truncate text-[13px] font-bold text-slate-900">
+                              {hit.dualLabel}
+                            </span>
+                          </div>
+                          <span className="shrink-0 text-[11px] font-semibold text-[#047857]">
+                            {provLabel}
                           </span>
-                        </div>
-                        <span className="shrink-0 text-[11px] font-semibold text-sky-800">
-                          {getProvinceLabel(hit.province, lang)}
-                        </span>
-                      </button>
-                    ))}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -247,7 +256,10 @@ export function GlobalSearchBar({
                   </div>
                   <div className="space-y-1.5">
                     {results.places.map((hit) => {
-                      const cafe = isCafePlace(hit.place);
+                      const cafe = hit.place.isCafe;
+                      const provLabel = hit.province
+                        ? hit.province.name[lang] || hit.province.name.en
+                        : hit.place.provinceCode;
                       return (
                         <button
                           key={hit.place.id}
@@ -256,25 +268,33 @@ export function GlobalSearchBar({
                           onClick={() => {
                             setIsOpen(false);
                             setQuery('');
-                            onSelectPlace(hit.province.id, hit.place.id);
+                            onSelectPlace(hit.place.provinceCode, hit.place.id);
                           }}
-                          className="glass-subsurface glass-interactive glass-elastic w-full min-h-[48px] flex items-center justify-between gap-2.5 rounded-[14px] px-3.5 py-2 text-left"
+                          className={`${
+                            cafe ? 'glass-pastel-peach' : 'glass-pastel-blue'
+                          } glass-elastic w-full min-h-[48px] flex items-center justify-between gap-2.5 rounded-[14px] px-3.5 py-2 text-left`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             {cafe ? (
-                              <Coffee className="h-4 w-4 shrink-0 text-amber-600" />
+                              <Coffee className="h-4 w-4 shrink-0 text-[#EA580C]" />
                             ) : (
-                              <MapPin className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
+                              <MapPin className="h-4 w-4 shrink-0 text-[#2563EB]" />
                             )}
                             <div className="min-w-0">
                               <div className="truncate text-[13px] font-bold text-slate-900">
                                 {hit.dualLabel}
                               </div>
                               <div className="truncate text-[11px] text-slate-600">
-                                {getProvinceLabel(hit.province, lang)} ·{' '}
+                                {provLabel} ·{' '}
                                 {lang === 'ko' ? hit.place.cityKo : hit.place.cityEn} ·{' '}
-                                <span className={cafe ? 'text-amber-800 font-semibold' : 'text-sky-800 font-semibold'}>
-                                  {getPlaceCategory(hit.place, lang)}
+                                <span
+                                  className={
+                                    cafe
+                                      ? 'text-[#EA580C] font-semibold'
+                                      : 'text-[#007AFF] font-semibold'
+                                  }
+                                >
+                                  {cafe ? copy.categoryCafes : copy.categoryAttractions}
                                 </span>
                               </div>
                             </div>

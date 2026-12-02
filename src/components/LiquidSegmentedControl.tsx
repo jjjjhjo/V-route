@@ -180,19 +180,6 @@ export function LiquidSegmentedControl<T extends string>({
     handle.x.set(deltaFromActiveSlot);
     handle.scaleX.set(stretch);
     handle.scaleY.set(squash);
-
-    if (handle.el) {
-      const pillPctX =
-        state.slotWidth > 0
-          ? Math.max(8, Math.min(92, ((localX - clampedX) / state.slotWidth) * 100))
-          : 50;
-      const pillPctY =
-        state.trackHeight > 0
-          ? Math.max(10, Math.min(90, (state.lastClientY / state.trackHeight) * 100))
-          : 35;
-      handle.el.style.setProperty('--gx', `${pillPctX.toFixed(1)}%`);
-      handle.el.style.setProperty('--gy', `${pillPctY.toFixed(1)}%`);
-    }
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {

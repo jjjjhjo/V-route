@@ -7,15 +7,21 @@ import { Header } from './components/Header';
 import { LiquidSegmentedControl } from './components/LiquidSegmentedControl';
 import { ToastBanner, type ToastMessage } from './components/ToastBanner';
 import { COPY, formatCopy, formatDayLabel } from './data/copy';
+import {
+  ensureAllCountriesLoaded,
+  ensureCountriesForIds,
+  ensureCountryLoaded,
+  useCountryCacheVersion,
+} from './data/countryRegistry';
 import { CURATED_ROUTES } from './data/curatedRoutes';
 import {
-  ALL_PLACES,
   getCountryCodeForProvince,
   getPlace,
   getPlaceName,
   getPlacesByCountry,
   getProvince,
   getProvincesByCountry,
+  inferCountryCodeFromId,
 } from './data/masterData';
 import type {
   CountryCode,
@@ -70,41 +76,46 @@ function useIsDesktop(): boolean {
   return isDesktop;
 }
 
-export default function App() {
-  const [initialEntry] = useState(() =>
-    typeof window === 'undefined'
-      ? null
-      : resolveDirectEntry(window.location.search, window.location.hash, ALL_PLACES, CURATED_ROUTES)
+function hasDirectEntryIntent(): boolean {
+  if (typeof window === 'undefined') return false;
+  const search = window.location.search || '';
+  const hash = window.location.hash || '';
+  const params = new URLSearchParams(search);
+  return (
+    params.has('place') ||
+    params.has('course') ||
+    hash.includes('KROUTE-') ||
+    hash.includes('route=')
   );
-  const [planner, setPlanner] = useState<PersistedPlannerState>(() => {
-    const saved = loadPlannerState();
-    if (!initialEntry || initialEntry.kind === 'place') return saved;
+}
 
-    let nextId = saved.nextDayId;
-    const days: RouteDay[] = initialEntry.days.slice(0, MAX_ROUTE_DAYS).map((placeIds) => {
-      const day: RouteDay = {
-        id: `day-${nextId}`,
-        stops: placeIds.map((placeId) => ({ placeId, note: '' })),
-      };
-      nextId += 1;
-      return day;
-    });
-    return { ...saved, days, activeDayIdx: 0, nextDayId: nextId };
-  });
-  const [showLanding, setShowLanding] = useState(() => !initialEntry);
+export default function App() {
+  const countryCacheVersion = useCountryCacheVersion();
+  const [planner, setPlanner] = useState<PersistedPlannerState>(() => loadPlannerState());
+  const [showLanding, setShowLanding] = useState(() => !hasDirectEntryIntent());
   const [activeTab, setActiveTab] = useState<TabName>('explore');
   const [desktopRightTab, setDesktopRightTab] = useState<'route' | 'share'>('route');
   const [exploreStage, setExploreStage] = useState<ExploreStage>('overview');
   const [selectedCityId, setSelectedCityId] = useState<string>(() =>
-    planner.country === 'RU' ? 'RU_MOSCOW' : 'SEOUL'
+    planner.country === 'RU'
+      ? 'RU_MOSCOW'
+      : planner.country === 'JP'
+        ? 'JP_TOKYO'
+        : 'SEOUL'
   );
-  const [citySelectionLocked, setCitySelectionLocked] = useState<boolean>(() => Boolean(initialEntry));
+  const [citySelectionLocked, setCitySelectionLocked] = useState<boolean>(() =>
+    hasDirectEntryIntent()
+  );
   const [activeDistrict, setActiveDistrict] = useState<string>('ALL');
   const [selectedPlaceId, setSelectedPlaceId] = useState<string>(() =>
-    planner.country === 'RU' ? 'ru-msk-01' : 'sl-001'
+    planner.country === 'RU'
+      ? 'ru-msk-01'
+      : planner.country === 'JP'
+        ? 'jp-tyo-01'
+        : 'sl-001'
   );
-  const [placeSelectionLocked, setPlaceSelectionLocked] = useState<boolean>(
-    () => initialEntry?.kind === 'place'
+  const [placeSelectionLocked, setPlaceSelectionLocked] = useState<boolean>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('place')
   );
   const [detailPlaceId, setDetailPlaceId] = useState<string | null>(null);
   const [appInfoOpen, setAppInfoOpen] = useState(false);
@@ -213,63 +224,114 @@ export default function App() {
     }, 2600);
   }, []);
 
-  // Resolve route/course/place links before showing the landing portal.
-  // The target is parsed during the initial state setup, so direct links never flash the landing screen.
+  // Hydrate initial active country, saved itinerary stop countries, and any URL deep links
   useEffect(() => {
     if (initialEntryAppliedRef.current) return;
     initialEntryAppliedRef.current = true;
-    if (!initialEntry) return;
+    let active = true;
 
-    if (initialEntry.kind === 'place') {
-      const place = getPlace(initialEntry.placeId);
-      if (!place) return;
-      const entryCountry = getCountryCodeForProvince(initialEntry.provinceId);
-      setPlanner((prev) =>
-        prev.country === entryCountry ? prev : { ...prev, country: entryCountry }
-      );
-      setSelectedCityId(initialEntry.provinceId);
-      setActiveDistrict('ALL');
-      setSelectedPlaceId(place.id);
-      setExploreStage('city');
-      setActiveTab('explore');
-      setDetailPlaceId(place.id);
-      return;
-    }
+    const hydrateInitialState = async () => {
+      const directIntent = hasDirectEntryIntent();
+      const stopIds = planner.days.flatMap((d) => d.stops.map((s) => s.placeId));
+      await Promise.all([
+        ensureCountryLoaded(activeCountry),
+        ensureCountriesForIds(stopIds),
+        directIntent ? ensureAllCountriesLoaded() : Promise.resolve(),
+      ]);
+      if (!active || typeof window === 'undefined') return;
 
-    const firstPlaceId = initialEntry.days[0]?.[0];
-    const firstPlace = firstPlaceId ? getPlace(firstPlaceId) : undefined;
-    if (firstPlace) {
-      const targetProvId = initialEntry.provinceId || firstPlace.city;
-      const entryCountry = getCountryCodeForProvince(targetProvId);
-      setPlanner((prev) =>
-        prev.country === entryCountry ? prev : { ...prev, country: entryCountry }
+      const allLoadedPlaces = [
+        ...getPlacesByCountry('KR'),
+        ...getPlacesByCountry('JP'),
+        ...getPlacesByCountry('RU'),
+      ];
+      const entry = resolveDirectEntry(
+        window.location.search,
+        window.location.hash,
+        allLoadedPlaces,
+        CURATED_ROUTES
       );
-      setSelectedCityId(targetProvId);
-      setActiveDistrict('ALL');
-      setSelectedPlaceId(firstPlace.id);
-      setExploreStage('city');
-    }
-    setActiveTab('route');
-    setDesktopRightTab('route');
-    if (initialEntry.kind === 'route') {
-      showToast(COPY[planner.lang].shareLinkLoadedToast, 'success');
-    }
-  }, [initialEntry, showToast]);
+      if (!entry) {
+        if (directIntent) setShowLanding(true);
+        return;
+      }
+
+      setShowLanding(false);
+      if (entry.kind === 'place') {
+        const place = getPlace(entry.placeId);
+        if (!place) return;
+        const entryCountry = getCountryCodeForProvince(entry.provinceId);
+        setPlanner((prev) =>
+          prev.country === entryCountry ? prev : { ...prev, country: entryCountry }
+        );
+        setSelectedCityId(entry.provinceId);
+        setActiveDistrict('ALL');
+        setSelectedPlaceId(place.id);
+        setPlaceSelectionLocked(true);
+        setExploreStage('city');
+        setActiveTab('explore');
+        setDetailPlaceId(place.id);
+        return;
+      }
+
+      const firstPlaceId = entry.days[0]?.[0];
+      const firstPlace = firstPlaceId ? getPlace(firstPlaceId) : undefined;
+      setPlanner((prev) => {
+        let nextId = prev.nextDayId;
+        const newDays: RouteDay[] = entry.days.slice(0, MAX_ROUTE_DAYS).map((placeIds) => {
+          const day: RouteDay = {
+            id: `day-${nextId}`,
+            stops: placeIds.map((placeId) => ({ placeId, note: '' })),
+          };
+          nextId += 1;
+          return day;
+        });
+        const entryCountry = firstPlace
+          ? getCountryCodeForProvince(entry.provinceId || firstPlace.city)
+          : prev.country;
+        return {
+          ...prev,
+          country: entryCountry,
+          days: newDays,
+          activeDayIdx: 0,
+          nextDayId: nextId,
+        };
+      });
+
+      if (firstPlace) {
+        const targetProvId = entry.provinceId || firstPlace.city;
+        setSelectedCityId(targetProvId);
+        setActiveDistrict('ALL');
+        setSelectedPlaceId(firstPlace.id);
+        setExploreStage('city');
+      }
+      setActiveTab('route');
+      setDesktopRightTab('route');
+      if (entry.kind === 'route') {
+        showToast(COPY[planner.lang].shareLinkLoadedToast, 'success');
+      }
+    };
+
+    void hydrateInitialState();
+    return () => {
+      active = false;
+    };
+  }, [activeCountry, planner.days, planner.lang, showToast]);
 
   const activeProvinces = useMemo(
     () => getProvincesByCountry(activeCountry),
-    [activeCountry]
+    [activeCountry, countryCacheVersion]
   );
 
   const currentProvince = useMemo(() => {
     const prov = getProvince(selectedCityId);
     if ((prov.countryCode ?? 'KR') === activeCountry) return prov;
     return activeProvinces[0] ?? prov;
-  }, [selectedCityId, activeCountry, activeProvinces]);
+  }, [selectedCityId, activeCountry, activeProvinces, countryCacheVersion]);
 
   const provincePlaces = useMemo(
-    () => ALL_PLACES.filter((place) => place.city === currentProvince.id),
-    [currentProvince.id]
+    () => getPlacesByCountry(activeCountry).filter((place) => place.city === currentProvince.id),
+    [activeCountry, currentProvince.id, countryCacheVersion]
   );
 
   const activeDay: RouteDay = days[activeDayIdx] || days[0];
@@ -280,7 +342,7 @@ export default function App() {
 
   const detailPlace = useMemo(
     () => (detailPlaceId ? getPlace(detailPlaceId) ?? null : null),
-    [detailPlaceId]
+    [detailPlaceId, countryCacheVersion]
   );
 
   const handleChangeLang = useCallback((nextLang: LanguageCode) => {
@@ -331,11 +393,17 @@ export default function App() {
   }, []);
 
   const handleSelectCountry = useCallback((country: CountryCode) => {
+    const fallbackCityId =
+      country === 'RU' ? 'RU_MOSCOW' : country === 'JP' ? 'JP_TOKYO' : 'SEOUL';
+    const fallbackPlaceId =
+      country === 'RU' ? 'ru-msk-01' : country === 'JP' ? 'jp-tyo-01' : 'sl-001';
     const defaultProvs = getProvincesByCountry(country);
     const defaultPlaces = getPlacesByCountry(country);
-    const defaultCityId = defaultProvs[0]?.id ?? (country === 'RU' ? 'RU_MOSCOW' : 'SEOUL');
+    const defaultCityId = defaultProvs[0]?.id ?? fallbackCityId;
     const defaultPlaceId =
-      defaultPlaces.find((p) => p.city === defaultCityId)?.id ?? defaultPlaces[0]?.id ?? 'sl-001';
+      defaultPlaces.find((p) => p.city === defaultCityId)?.id ??
+      defaultPlaces[0]?.id ??
+      fallbackPlaceId;
 
     setPlanner((prev) => ({ ...prev, country }));
     setSelectedCityId(defaultCityId);
@@ -346,11 +414,22 @@ export default function App() {
     setExploreStage('overview');
     setActiveTab('explore');
     setShowLanding(false);
+
+    void ensureCountryLoaded(country).then((entry) => {
+      const loadedCityId = entry.provinces[0]?.id ?? defaultCityId;
+      const loadedPlaceId =
+        entry.places.find((p) => p.city === loadedCityId)?.id ??
+        entry.places[0]?.id ??
+        defaultPlaceId;
+      setSelectedCityId((curr) => (curr === defaultCityId ? loadedCityId : curr));
+      setSelectedPlaceId((curr) => (curr === defaultPlaceId ? loadedPlaceId : curr));
+    });
   }, []);
 
   const handleSelectProvince = useCallback((cityId: string) => {
-    const nextCountry = getCountryCodeForProvince(cityId);
-    const firstPlace = ALL_PLACES.find((p) => p.city === cityId);
+    const nextCountry = inferCountryCodeFromId(cityId);
+    const loadedPlaces = getPlacesByCountry(nextCountry);
+    const firstPlace = loadedPlaces.find((p) => p.city === cityId);
     setPlanner((prev) =>
       prev.country === nextCountry ? prev : { ...prev, country: nextCountry }
     );
@@ -363,10 +442,19 @@ export default function App() {
     }
     setActiveTab('explore');
     setExploreStage('city');
+
+    if (!firstPlace) {
+      void ensureCountryLoaded(nextCountry).then((entry) => {
+        const asyncFirst = entry.places.find((p) => p.city === cityId);
+        if (asyncFirst) {
+          setSelectedPlaceId(asyncFirst.id);
+        }
+      });
+    }
   }, []);
 
   const handleSelectPlaceFromSearch = useCallback((provinceId: string, placeId: string) => {
-    const nextCountry = getCountryCodeForProvince(provinceId);
+    const nextCountry = inferCountryCodeFromId(provinceId || placeId);
     setPlanner((prev) =>
       prev.country === nextCountry ? prev : { ...prev, country: nextCountry }
     );
@@ -377,6 +465,12 @@ export default function App() {
     setPlaceSelectionLocked(true);
     setActiveTab('explore');
     setExploreStage('city');
+    void ensureCountryLoaded(nextCountry);
+  }, []);
+
+  const handleOpenDetail = useCallback((placeId: string) => {
+    void ensureCountryLoaded(inferCountryCodeFromId(placeId));
+    setDetailPlaceId(placeId);
   }, []);
 
   const handleSelectDistrict = useCallback(
@@ -797,7 +891,7 @@ export default function App() {
             setPlaceSelectionLocked(true);
           }}
           onAddPlaceToDay={handleAddPlaceToDay}
-          onOpenDetail={setDetailPlaceId}
+          onOpenDetail={handleOpenDetail}
         />
       </div>
     </div>
@@ -828,7 +922,7 @@ export default function App() {
       onOptimizeDay={handleOptimizeDay}
       onUndoOptimize={handleUndoOptimize}
       onUpdateStopNote={handleUpdateStopNote}
-      onOpenDetail={setDetailPlaceId}
+      onOpenDetail={handleOpenDetail}
       onGoExplore={handleGoOverview}
       tripStartDate={tripStartDate}
       onChangeTripStartDate={handleChangeTripStartDate}
@@ -850,7 +944,7 @@ export default function App() {
       onChangeTripStartDate={handleChangeTripStartDate}
       onCalendarExportSuccess={handleCalendarExportSuccess}
       onApplyDays={handleApplyRouteDays}
-      onOpenDetail={setDetailPlaceId}
+      onOpenDetail={handleOpenDetail}
     />
     </Suspense>
   );
@@ -860,7 +954,7 @@ export default function App() {
   if (showLanding) {
     return (
       <MotionConfig reducedMotion="user">
-        <Suspense fallback={<div className="h-dvh w-full bg-sky-50" aria-label="Loading V.ROUTE" />}>
+        <Suspense fallback={<div className="h-dvh w-full bg-[#eef2f6]" aria-label="Loading V.ROUTE" />}>
         <LandingPortal
           lang={lang}
           activeCountry={activeCountry}

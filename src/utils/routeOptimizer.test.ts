@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ensureCountryLoaded } from '../data/countryRegistry.ts';
 import { getPlace } from '../data/masterData.ts';
 import { optimizeDayStops } from './routeOptimizer.ts';
 import { calculateDaySegments, calculateTotalTravel } from './travelTime.ts';
 
-test('optimizeDayStops leaves < 3 stops unchanged', () => {
+test('optimizeDayStops leaves < 3 stops unchanged', async () => {
+  await ensureCountryLoaded('KR');
   const twoStops = [
     { placeId: 'sl-007', note: 'Start' },
     { placeId: 'sl-014', note: 'Market' },
@@ -14,7 +16,8 @@ test('optimizeDayStops leaves < 3 stops unchanged', () => {
   assert.deepEqual(res.stops, twoStops);
 });
 
-test('optimizeDayStops reorders zigzag itinerary while keeping index 0 fixed and preserving notes', () => {
+test('optimizeDayStops reorders zigzag itinerary while keeping index 0 fixed and preserving notes', async () => {
+  await ensureCountryLoaded('KR');
   // Zigzag across Seoul: Gyeongbokgung (north-west) -> Lotte World Tower (south-east) -> Bukchon (right next to Gyeongbokgung) -> Yeouido (west)
   const zigzag = [
     { placeId: 'sl-007', note: 'Morning palace' },
@@ -39,7 +42,8 @@ test('optimizeDayStops reorders zigzag itinerary while keeping index 0 fixed and
   assert.equal(noteMap.get('sl-027'), 'River picnic');
 });
 
-test('optimizeDayStops is idempotent once route is already optimal', () => {
+test('optimizeDayStops is idempotent once route is already optimal', async () => {
+  await ensureCountryLoaded('KR');
   const zigzag = [
     { placeId: 'sl-007', note: '' },
     { placeId: 'sl-020', note: '' },

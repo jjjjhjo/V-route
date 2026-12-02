@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PLACES, PROVINCES, getHubLabel, getProvince } from '../data/masterData.ts';
+import { ensureAllCountriesLoaded } from '../data/countryRegistry.ts';
+import { JAPAN_PROVINCE_SHAPES } from '../data/japanGeo.ts';
+import { PLACES, PROVINCES, getHubLabel, getPlace, getPlacesByCountry, getProvince, getProvincesByCountry } from '../data/masterData.ts';
 import {
   KOREA_ISLANDS_POLYS,
   KOREA_MAINLAND_POLY,
@@ -12,6 +14,7 @@ import {
 } from '../data/provinceGeo.ts';
 import {
   buildExternalMapUrl,
+  buildExternalSocialUrl,
   computeBridgePaths,
   computePinRatioX,
   getOverviewProvincePins,
@@ -19,7 +22,8 @@ import {
   searchPlaces,
 } from './mapGeometry.ts';
 
-test('Stage 1 overview map renders valid SVG paths and 17 separated province pins inside bounds', () => {
+test('Stage 1 overview map renders valid SVG paths and 17 separated province pins inside bounds', async () => {
+  await ensureAllCountriesLoaded();
   const mainlandPath = polygonToPath(
     KOREA_MAINLAND_POLY,
     KOREA_OVERVIEW_BOUNDS,
@@ -40,7 +44,9 @@ test('Stage 1 overview map renders valid SVG paths and 17 separated province pin
   }
 });
 
-test('Stage 2 province SVG shapes exist for all 17 provinces and place pins resolve without overlap', () => {
+test('Stage 2 province SVG shapes exist for all 17 KR and 5 JP provinces and place pins resolve without overlap', async () => {
+  await ensureAllCountriesLoaded();
+
   for (const province of PROVINCES) {
     const shape = PROVINCE_GEO_SHAPES[province.id];
     assert.ok(shape, `Missing PROVINCE_GEO_SHAPES for ${province.id}`);
@@ -58,7 +64,7 @@ test('Stage 2 province SVG shapes exist for all 17 provinces and place pins reso
     }
 
     const provincePlaces = PLACES.filter((p) => p.city === province.id);
-    const projected = getProvincePlacePositions(province.id, provincePlaces);
+    const projected = getProvincePlacePositions(province.id, provincePlaces, PROVINCE_GEO_SHAPES);
     assert.equal(projected.length, provincePlaces.length);
 
     for (const pin of projected) {
@@ -75,6 +81,16 @@ test('Stage 2 province SVG shapes exist for all 17 provinces and place pins reso
         );
       }
     }
+  }
+
+  const jpProvinces = getProvincesByCountry('JP');
+  const jpPlaces = getPlacesByCountry('JP');
+  for (const province of jpProvinces) {
+    const shape = JAPAN_PROVINCE_SHAPES[province.id];
+    assert.ok(shape, `Missing JAPAN_PROVINCE_SHAPES for ${province.id}`);
+    const regionPlaces = jpPlaces.filter((p) => p.city === province.id);
+    const projected = getProvincePlacePositions(province.id, regionPlaces, JAPAN_PROVINCE_SHAPES);
+    assert.equal(projected.length, regionPlaces.length);
   }
 });
 
@@ -93,7 +109,8 @@ test('computePinRatioX and computeBridgePaths map DOM coordinates to SVG 0..360 
   assert.equal(bridge.mainPath, 'M 90 2 C 90 14, 180 20, 180 31');
 });
 
-test('buildExternalMapUrl passes exact lat/lng coordinates and place name for NAVER, Kakao, and Google Maps', () => {
+test('buildExternalMapUrl passes exact lat/lng coordinates and place name for NAVER, Kakao, and Google Maps', async () => {
+  await ensureAllCountriesLoaded();
   const gyeongbokgung = PLACES.find((p) => p.id === 'sl-007');
   assert.ok(gyeongbokgung);
 
@@ -122,43 +139,40 @@ test('buildExternalMapUrl passes exact lat/lng coordinates and place name for NA
   );
 });
 
-test('searchPlaces finds landmarks across Korean, English, Japanese, and Chinese queries', () => {
+test('searchPlaces finds landmarks across Korean, English, Japanese, and Chinese queries', async () => {
+  await ensureAllCountriesLoaded();
   assert.ok(searchPlaces('경복궁', PLACES, getProvince, getHubLabel, 'ko').some((p) => p.id === 'sl-007'));
   assert.ok(searchPlaces('Gyeongbokgung', PLACES, getProvince, getHubLabel, 'en').some((p) => p.id === 'sl-007'));
   assert.ok(searchPlaces('城山日出峰', PLACES, getProvince, getHubLabel, 'ja').some((p) => p.id === 'jj-001'));
   assert.ok(searchPlaces('海云台', PLACES, getProvince, getHubLabel, 'zh').some((p) => p.id === 'bs-001'));
 });
 
-test('buildExternalMapUrl builds OpenStreetMap and Google Maps query URLs for Russia', () => {
-  const kremlin = {
-    id: 'ru-msk-01',
-    city: 'RU_MOSCOW',
-    cityKo: '모스크바',
-    cityEn: 'Moscow',
-    nameKo: '모스크바 크렘린',
-    nameEn: 'Moscow Kremlin',
-    categoryKo: '랜드마크',
-    categoryEn: 'Landmark',
-    district: '모스크바',
-    hours: '10:00-17:00',
-    price: 'RUB 1000',
-    durationMinutes: 120,
-    address: 'Moscow, 103132',
-    addressEn: 'Moscow, 103132',
-    searchQuery: '모스크바 크렘린',
-    searchQueryEn: 'Moscow Kremlin',
-    lat: 55.752,
-    lng: 37.6175,
-    highlightKo: '',
-    highlightEn: '',
-    photos: [],
-    tags: [],
-  };
+test('buildExternalMapUrl and buildExternalSocialUrl support Russia Yandex and Japan Apple/Google review links', async () => {
+  await ensureAllCountriesLoaded();
+  const kremlin = getPlace('ru-msk-01')!;
+  assert.ok(kremlin);
 
-  const osmUrl = buildExternalMapUrl('osm', kremlin, 'ru');
-  assert.equal(osmUrl, 'https://www.openstreetmap.org/?mlat=55.752&mlon=37.6175#map=16/55.752/37.6175');
+  assert.equal(
+    buildExternalMapUrl('yandex', kremlin, 'ru'),
+    `https://yandex.com/maps/?pt=${kremlin.lng},${kremlin.lat}&z=16&l=map`
+  );
+  assert.equal(
+    buildExternalMapUrl('osm', kremlin, 'ru'),
+    `https://www.openstreetmap.org/?mlat=${kremlin.lat}&mlon=${kremlin.lng}#map=16/${kremlin.lat}/${kremlin.lng}`
+  );
+  assert.equal(
+    buildExternalMapUrl('google', kremlin, 'ko'),
+    `https://www.google.com/maps/search/?api=1&query=${kremlin.lat},${kremlin.lng}`
+  );
 
-  const googleRuUrl = buildExternalMapUrl('google', kremlin, 'ko');
-  assert.equal(googleRuUrl, 'https://www.google.com/maps/search/?api=1&query=55.752,37.6175');
+  const shibuya = getPlace('jp-tyo-01')!;
+  assert.ok(shibuya);
+  assert.ok(buildExternalMapUrl('apple', shibuya, 'en').startsWith(`https://maps.apple.com/?ll=${shibuya.lat},${shibuya.lng}`));
+  assert.ok(buildExternalSocialUrl('naverBlog', shibuya, 'ko').includes('search.naver.com/search.naver?where=blog'));
+  assert.equal(
+    buildExternalSocialUrl('googleReview', shibuya, 'en'),
+    `https://www.google.com/search?q=${encodeURIComponent(`${shibuya.nameEn} ${shibuya.cityEn} review`)}`
+  );
 });
+
 

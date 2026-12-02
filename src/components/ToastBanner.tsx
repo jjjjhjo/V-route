@@ -42,11 +42,15 @@ export function ToastBanner({ toast }: ToastBannerProps) {
         visible ? 'is-visible' : 'is-hidden'
       }`}
     >
-      <div className="toast-banner lg-refraction inline-flex items-center gap-2.5 rounded-2xl px-4 py-2.5 text-[13px] font-semibold text-slate-900">
+      <div
+        className={`toast-banner inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-[13px] font-bold ${
+          isSuccess ? 'glass-pastel-mint text-[#065F46]' : 'glass-pastel-blue text-[#0C4A6E]'
+        }`}
+      >
         {isSuccess ? (
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" />
         ) : (
-          <Info className="h-4 w-4 shrink-0 text-sky-600" />
+          <Info className="h-4 w-4 shrink-0 text-[#007AFF]" />
         )}
         <span className="leading-snug">{renderedToast.text}</span>
       </div>

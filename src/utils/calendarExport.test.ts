@@ -9,6 +9,7 @@ import {
   foldIcsLine,
   generateIcsCalendar,
 } from './calendarExport.ts';
+import { ensureCountryLoaded } from '../data/countryRegistry.ts';
 import { COPY } from '../data/copy.ts';
 import type { RouteDay } from '../types/kroute.ts';
 
@@ -55,7 +56,8 @@ test('escapeIcsText and foldIcsLine follow RFC 5545 escaping and 75-octet UTF-8 
   });
 });
 
-test('generateIcsCalendar produces valid RFC 5545 CRLF output with VTIMEZONE, VEVENT details, and scope filtering', () => {
+test('generateIcsCalendar produces valid RFC 5545 CRLF output with VTIMEZONE, VEVENT details, and scope filtering', async () => {
+  await ensureCountryLoaded('KR');
   const full = generateIcsCalendar({
     days: SAMPLE_DAYS,
     activeDayIdx: 0,
@@ -100,7 +102,8 @@ test('generateIcsCalendar produces valid RFC 5545 CRLF output with VTIMEZONE, VE
   assert.ok(day2Unfolded.includes('DTSTART;TZID=Asia/Seoul:20261221T100000'));
 });
 
-test('buildGoogleCalendarUrl encodes template parameters for first selected stop', () => {
+test('buildGoogleCalendarUrl encodes template parameters for first selected stop', async () => {
+  await ensureCountryLoaded('KR');
   const urlStr = buildGoogleCalendarUrl({
     days: SAMPLE_DAYS,
     activeDayIdx: 0,
@@ -118,7 +121,8 @@ test('buildGoogleCalendarUrl encodes template parameters for first selected stop
   assert.match(parsed.searchParams.get('details') || '', /map\.naver\.com/);
 });
 
-test('buildGoogleCalendarTripUrl encodes multi-day trip range (end = last day + 1) and per-day links', () => {
+test('buildGoogleCalendarTripUrl encodes multi-day trip range (end = last day + 1) and per-day links', async () => {
+  await ensureCountryLoaded('KR');
   const fullTrip = new URL(
     buildGoogleCalendarTripUrl({
       days: SAMPLE_DAYS,

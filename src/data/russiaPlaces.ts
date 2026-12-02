@@ -1,4 +1,7 @@
 import type { LanguageCode, LocalizedText, Place, ProvinceItem } from '../types/kroute.ts';
+import { buildPlaceDetailDefaults } from './placeDetailDefaults.ts';
+import { createExpandedPlace } from './expandedPlaceFactory.ts';
+import { RUSSIA_EXPANDED_PLACES } from './expandedCountryPlaces.ts';
 
 export interface RussiaProvinceBundle {
   province: ProvinceItem;
@@ -37,6 +40,7 @@ function makePlace(input: RussiaPlaceInput, hubIndex: number, placeIndex: number
     wikiTitle: input.wikiTitle,
     category: input.category,
     highlight: input.highlight,
+    ...buildPlaceDetailDefaults({ countryCode: 'RU', cityCode: input.cityCode, category: input.category, highlight: input.highlight }),
     address: input.address,
     addressEn: input.addressEn,
     hours: input.hours,
@@ -678,7 +682,7 @@ const MOSCOW_PLACES: RussiaPlaceInput[] = [
     cityCode: 'msk-center',
     cityKo: '트베르·크렘린',
     cityEn: 'Center & Kremlin',
-    wikiTitle: '',
+    wikiTitle: 'Patriarch Ponds',
     lat: 55.7618,
     lng: 37.6042,
     hours: '08:30–22:00',
@@ -1129,7 +1133,7 @@ const SPB_PLACES: RussiaPlaceInput[] = [
     cityCode: 'spb-nevsky',
     cityKo: '궁전광장·네프스키',
     cityEn: 'Palace Sq & Nevsky',
-    wikiTitle: '',
+    wikiTitle: 'Nevsky Prospekt',
     lat: 59.9349,
     lng: 30.3515,
     hours: '08:30–22:00',
@@ -1612,7 +1616,7 @@ const VLADIVOSTOK_PLACES: RussiaPlaceInput[] = [
     cityCode: 'vlv-center',
     cityKo: '금각만·시내',
     cityEn: 'Center & Golden Horn',
-    wikiTitle: '',
+    wikiTitle: 'Vladivostok',
     lat: 43.1180,
     lng: 131.8835,
     hours: '09:00–21:00',
@@ -1644,7 +1648,7 @@ const VLADIVOSTOK_PLACES: RussiaPlaceInput[] = [
     cityCode: 'vlv-center',
     cityKo: '금각만·시내',
     cityEn: 'Center & Golden Horn',
-    wikiTitle: '',
+    wikiTitle: 'Svetlanskaya Street',
     lat: 43.1178,
     lng: 131.8842,
     hours: '08:30–23:00',
@@ -1676,7 +1680,7 @@ const VLADIVOSTOK_PLACES: RussiaPlaceInput[] = [
     cityCode: 'vlv-center',
     cityKo: '금각만·시내',
     cityEn: 'Center & Golden Horn',
-    wikiTitle: '',
+    wikiTitle: 'Svetlanskaya Street',
     lat: 43.1149,
     lng: 131.8802,
     hours: '08:00–22:00',
@@ -2223,7 +2227,7 @@ export const RUSSIA_PROVINCE_BUNDLES: RussiaProvinceBundle[] = [
         },
       ],
     },
-    places: VLADIVOSTOK_PLACES.map((item, idx) => makePlace(item, 2, idx)),
+    places: VLADIVOSTOK_PLACES.slice(0, 15).map((item, idx) => makePlace(item, 2, idx)),
   },
   {
     province: {
@@ -2282,6 +2286,13 @@ export const RUSSIA_PROVINCE_BUNDLES: RussiaProvinceBundle[] = [
   },
 ];
 
+
+for (const definition of RUSSIA_EXPANDED_PLACES) {
+  const bundle = RUSSIA_PROVINCE_BUNDLES.find(({ province }) => province.id === definition.provinceCode);
+  if (!bundle) continue;
+  bundle.places.push(createExpandedPlace(definition, bundle.places.length));
+}
+
 export function isRussiaCulinaryOrCafePlace(place: Pick<Place, 'countryCode' | 'category'>): boolean {
   const catEn = (place.category.en || '').toLowerCase();
   if (catEn.includes('cafe') || catEn.includes('dessert')) return true;
@@ -2306,7 +2317,7 @@ export const RUSSIA_GUIDE_BY_LANG: Record<
   }
 > = {
   ko: {
-    title: '2026 러시아 실전 여행 가이드',
+    title: '여행 팁',
     subtitle: '결제 · 통신(eSIM) · 교통 · 시즌별 핵심 팁',
     items: [
       {
@@ -2332,7 +2343,7 @@ export const RUSSIA_GUIDE_BY_LANG: Record<
     ],
   },
   en: {
-    title: '2026 Russia Travel Essentials',
+    title: 'Travel Tips',
     subtitle: 'Payments, eSIM Rules, Rail Transit & Seasons',
     items: [
       {
@@ -2358,7 +2369,7 @@ export const RUSSIA_GUIDE_BY_LANG: Record<
     ],
   },
   ja: {
-    title: '2026 ロシア旅行実践ガイド',
+    title: '旅行のヒント',
     subtitle: '決済・通信(eSIM)・鉄道・季節の重要ポイント',
     items: [
       {
@@ -2384,7 +2395,7 @@ export const RUSSIA_GUIDE_BY_LANG: Record<
     ],
   },
   es: {
-    title: 'Guía Esencial Rusia 2026',
+    title: 'Consejos de viaje',
     subtitle: 'Pagos, eSIM, Trenes y Temporadas',
     items: [
       {
@@ -2410,7 +2421,7 @@ export const RUSSIA_GUIDE_BY_LANG: Record<
     ],
   },
   zh: {
-    title: '2026 俄罗斯实用旅行指南',
+    title: '旅行贴士',
     subtitle: '支付换汇 · 通讯eSIM · 铁路交通 · 季节攻略',
     items: [
       {
@@ -2436,7 +2447,7 @@ export const RUSSIA_GUIDE_BY_LANG: Record<
     ],
   },
   ru: {
-    title: 'Памятка путешественнику · Россия 2026',
+    title: 'Советы путешественникам',
     subtitle: 'Оплата, связь и eSIM, поезда, сезоны',
     items: [
       {
