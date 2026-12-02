@@ -61,7 +61,7 @@ test('Stage 1 TourAPI searchKeyword2 picks closest <=2km match and converts http
   const storage = createMemoryStorage();
   const mockFetch = (async (input: string | URL) => {
     const url = String(input);
-    if (url.includes('/KorService2/searchKeyword2')) {
+    if (url.includes('/api/tour') && new URL(url, 'https://vroute.test').searchParams.get('endpoint') === 'searchKeyword2') {
       return new Response(
         JSON.stringify({
           response: {
@@ -94,7 +94,7 @@ test('Stage 1 TourAPI searchKeyword2 picks closest <=2km match and converts http
 
   const photo = await fetchPlacePhoto(
     { id: 'sl-007', nameKo: '경복궁', nameEn: 'Gyeongbokgung Palace', lat: 37.5796, lng: 126.977 },
-    { fetchImpl: mockFetch, storage, isOnline: true, serviceKey: 'test-key' }
+    { fetchImpl: mockFetch, storage, isOnline: true }
   );
 
   assert.deepEqual(photo, {
@@ -112,10 +112,10 @@ test('Stage 1b locationBasedList2 -> Stage 2 local webp -> Stage 3 Wikimedia fal
   // Case A: searchKeyword2 misses -> locationBasedList2 succeeds
   const locFetch = (async (input: string | URL) => {
     const url = String(input);
-    if (url.includes('/KorService2/searchKeyword2')) {
+    if (url.includes('/api/tour') && new URL(url, 'https://vroute.test').searchParams.get('endpoint') === 'searchKeyword2') {
       return new Response(JSON.stringify({ response: { body: { items: '' } } }), { status: 200 });
     }
-    if (url.includes('/KorService2/locationBasedList2')) {
+    if (url.includes('/api/tour') && new URL(url, 'https://vroute.test').searchParams.get('endpoint') === 'locationBasedList2') {
       return new Response(
         JSON.stringify({
           response: {
@@ -139,7 +139,7 @@ test('Stage 1b locationBasedList2 -> Stage 2 local webp -> Stage 3 Wikimedia fal
 
   const locPhoto = await fetchPlacePhoto(
     { id: 'p-loc', nameKo: '근처명소', nameEn: 'Nearby', lat: 37.5801, lng: 126.9802 },
-    { fetchImpl: locFetch, storage, isOnline: true, serviceKey: 'test-key' }
+    { fetchImpl: locFetch, storage, isOnline: true }
   );
   assert.equal(locPhoto?.sourceType, 'tourapi');
   assert.equal(locPhoto?.imageUrl, 'https://tong.visitkorea.or.kr/nearby.jpg');
@@ -158,7 +158,7 @@ test('Stage 1b locationBasedList2 -> Stage 2 local webp -> Stage 3 Wikimedia fal
 
   const localPhoto = await fetchPlacePhoto(
     { id: 'p-local', nameKo: '로컬명소', nameEn: 'Local', lat: 37.5, lng: 127.0 },
-    { fetchImpl: localFetch, storage, isOnline: true, serviceKey: 'test-key' }
+    { fetchImpl: localFetch, storage, isOnline: true }
   );
   assert.deepEqual(localPhoto, {
     imageUrl: '/images/places/p-local.webp',
@@ -170,7 +170,7 @@ test('Stage 1b locationBasedList2 -> Stage 2 local webp -> Stage 3 Wikimedia fal
   // Case C: TourAPI & local miss -> Wikimedia Commons succeeds & caches cleanly
   const wikiFetch = (async (input: string | URL) => {
     const url = String(input);
-    if (url.includes('/KorService2/')) {
+    if (url.includes('/api/tour')) {
       return new Response(JSON.stringify({ response: { body: { items: '' } } }), { status: 200 });
     }
     if (url.includes('/images/places/')) {
@@ -226,7 +226,7 @@ test('Stage 1b locationBasedList2 -> Stage 2 local webp -> Stage 3 Wikimedia fal
 
   const wikiPhoto = await fetchPlacePhoto(
     { id: 'p-wiki', nameKo: '위키명소', nameEn: 'Wiki Spot', lat: 35.1, lng: 129.0 },
-    { fetchImpl: wikiFetch, storage, isOnline: true, serviceKey: 'test-key' }
+    { fetchImpl: wikiFetch, storage, isOnline: true }
   );
   assert.deepEqual(wikiPhoto, {
     imageUrl: 'https://upload.wikimedia.org/test.jpg',
@@ -244,7 +244,7 @@ test('TourAPI scoring prefers exact landmark attraction over closer event/food/s
   const storage = createMemoryStorage();
   const mockFetch = (async (input: string | URL) => {
     const url = String(input);
-    if (url.includes('/KorService2/searchKeyword2')) {
+    if (url.includes('/api/tour') && new URL(url, 'https://vroute.test').searchParams.get('endpoint') === 'searchKeyword2') {
       return new Response(
         JSON.stringify({
           response: {
@@ -288,7 +288,7 @@ test('TourAPI scoring prefers exact landmark attraction over closer event/food/s
 
   const photo = await fetchPlacePhoto(
     { id: 'sl-007', nameKo: '경복궁', nameEn: 'Gyeongbokgung Palace', lat: 37.5796, lng: 126.977 },
-    { fetchImpl: mockFetch, storage, isOnline: true, serviceKey: 'test-key' }
+    { fetchImpl: mockFetch, storage, isOnline: true }
   );
 
   assert.deepEqual(photo, {
@@ -298,4 +298,94 @@ test('TourAPI scoring prefers exact landmark attraction over closer event/food/s
     sourceUrl: '',
   });
 });
+
+test('Russia Wikimedia photo pipeline resolves en->ru wikiTitle and skips empty wikiTitle cleanly', async () => {
+  const storage = createMemoryStorage();
+  let fetchCalled = false;
+
+  const noWikiResult = await fetchPlacePhoto(
+    {
+      id: 'ru-msk-15',
+      city: 'RU_MOSCOW',
+      nameKo: '카페 푸시킨',
+      nameEn: 'Cafe Pushkin',
+      wikiTitle: '',
+      lat: 55.7642,
+      lng: 37.6041,
+    },
+    {
+      fetchImpl: (async () => {
+        fetchCalled = true;
+        return new Response('{}', { status: 404 });
+      }) as typeof fetch,
+      storage,
+      isOnline: true,
+    }
+  );
+  assert.equal(noWikiResult, null);
+  assert.equal(fetchCalled, false);
+
+  const ruWikiFetch = (async (input: string | URL) => {
+    const url = String(input);
+    if (url.includes('en.wikipedia.org') && (url.includes('Moscow%20Kremlin') || url.includes('Moscow_Kremlin'))) {
+      return new Response(
+        JSON.stringify({
+          query: {
+            pages: {
+              '10': {
+                pageimage: 'Kremlin.jpg',
+                thumbnail: { source: 'https://upload.wikimedia.org/kremlin.jpg' },
+              },
+            },
+          },
+        }),
+        { status: 200 }
+      );
+    }
+    if (url.includes('commons.wikimedia.org')) {
+      return new Response(
+        JSON.stringify({
+          query: {
+            pages: {
+              '20': {
+                imageinfo: [
+                  {
+                    descriptionurl: 'https://commons.wikimedia.org/wiki/File:Kremlin.jpg',
+                    extmetadata: {
+                      Artist: { value: 'Traveler' },
+                      LicenseShortName: { value: 'CC BY 4.0' },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response('{}', { status: 404 });
+  }) as typeof fetch;
+
+  const ruPhoto = await fetchPlacePhoto(
+    {
+      id: 'ru-msk-01',
+      city: 'RU_MOSCOW',
+      nameKo: '모스크바 크렘린',
+      nameEn: 'Moscow Kremlin',
+      wikiTitle: 'Moscow Kremlin',
+      lat: 55.752,
+      lng: 37.6175,
+    },
+    { fetchImpl: ruWikiFetch, storage, isOnline: true }
+  );
+
+  assert.deepEqual(ruPhoto, {
+    imageUrl: 'https://upload.wikimedia.org/kremlin.jpg',
+    sourceType: 'wikimedia',
+    attributionText: '© Traveler · CC BY 4.0',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Kremlin.jpg',
+  });
+});
+
 

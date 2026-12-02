@@ -86,7 +86,7 @@ export function LiquidSegmentedControl<T extends string>({
   layoutId,
   className = '',
   buttonClassName = '',
-  activeButtonClassName = 'text-sky-900',
+  activeButtonClassName = 'text-blue-800',
   inactiveButtonClassName = 'text-slate-700 hover:text-slate-950',
   iconClassName = 'h-4 w-4 shrink-0',
   activeIconClassName = '',
@@ -354,7 +354,7 @@ export function LiquidSegmentedControl<T extends string>({
             aria-current={ariaCurrentPage && isActive ? 'page' : undefined}
             onClick={() => onSelect(item.id)}
             {...(item.dataAttributes ?? {})}
-            className={`glass-interactive relative z-10 inline-flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${buttonClassName} ${
+            className={`glass-interactive relative z-10 inline-flex items-center justify-center rounded-full min-w-0 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${buttonClassName} ${
               isActive ? activeButtonClassName : inactiveButtonClassName
             }`}
           >
@@ -364,20 +364,18 @@ export function LiquidSegmentedControl<T extends string>({
                 handleRef={activeDropletRef}
               />
             )}
-            <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
+            <span className="relative z-10 inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full overflow-hidden px-1">
               {Icon && (
                 <Icon
-                  className={`${iconClassName} ${isActive ? activeIconClassName : ''}`}
+                  className={`${iconClassName} ${isActive ? activeIconClassName : ''} shrink-0`}
                   strokeWidth={isActive ? 2.3 : 2}
                 />
               )}
-              <span className="whitespace-nowrap">{item.label}</span>
+              <span className="truncate min-w-0">{item.label}</span>
               {typeof item.badge === 'number' && item.badge > 0 && (
                 <span
-                  className={`tabular-nums rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold ${
-                    isActive
-                      ? 'bg-sky-600/14 text-sky-800'
-                      : 'bg-slate-900/8 text-slate-600'
+                  className={`tabular-nums shrink-0 text-[11px] leading-none font-bold ${
+                    isActive ? 'text-blue-700' : 'text-slate-600'
                   }`}
                 >
                   {item.badge}

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ChevronDown, Compass, Globe2, Map, MapPin } from 'lucide-react';
 import { COPY, LANGUAGES } from '../data/copy';
-import type { LanguageCode } from '../types/kroute';
-import { IOS_SPRING } from '../utils/motionConfig';
+import type { CountryCode, LanguageCode } from '../types/kroute';
+import { IOS_SPRING, IOS_TAP_SCALE } from '../utils/motionConfig';
 import { GlobalSearchBar } from './GlobalSearchBar';
 import { LiquidSegmentedControl } from './LiquidSegmentedControl';
 
@@ -11,14 +11,22 @@ type PortalMapMode = 'globe' | 'map';
 
 interface LandingPortalProps {
   lang: LanguageCode;
+  activeCountry?: CountryCode;
+  globePaused?: boolean;
   onChangeLang: (lang: LanguageCode) => void;
   onExploreKorea: () => void;
+  onExploreRussia: () => void;
+  onExploreJapan?: () => void;
   onSelectPlace: (provinceId: string, placeId: string) => void;
   onSelectProvince: (provinceId: string) => void;
 }
 
 const KOREA_LON_DEG = 127.77;
 const KOREA_LAT_DEG = 35.91;
+const JAPAN_LON_DEG = 138.25;
+const JAPAN_LAT_DEG = 36.20;
+const RUSSIA_LON_DEG = 82.0;
+const RUSSIA_LAT_DEG = 60.0;
 
 // Simplified continent coastline polygons [lon, lat] for lightweight interactive globe rendering
 const CONTINENT_POLYS: [number, number][][] = [
@@ -142,17 +150,90 @@ function projectGlobePoint(
   return { x: cx + x, y: cy - y, z };
 }
 
+function drawGlobePin(
+  ctx: CanvasRenderingContext2D,
+  pt: { x: number; y: number; z: number },
+  label: string,
+  isSelected: boolean,
+  pulsePhase: number
+) {
+  if (pt.z <= 0.05) return;
+
+  if (isSelected) {
+    const pulseRadius = 10 + Math.sin(pulsePhase) * 4.2;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pulseRadius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(29, 78, 216, 0.24)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#1D4ED8';
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.font = '700 11.5px Pretendard, Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.strokeText(label, pt.x, pt.y - 11);
+    ctx.fillStyle = '#1D4ED8';
+    ctx.fillText(label, pt.x, pt.y - 11);
+  } else {
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#1D4ED8';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#1D4ED8';
+    ctx.fill();
+
+    ctx.font = '600 10.5px Pretendard, Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 3.0;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
+    ctx.strokeText(label, pt.x, pt.y - 9);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fillText(label, pt.x, pt.y - 9);
+  }
+}
+
 export function LandingPortal({
   lang,
+  activeCountry,
+  globePaused = false,
   onChangeLang,
   onExploreKorea,
+  onExploreRussia,
+  onExploreJapan,
   onSelectPlace,
   onSelectProvince,
 }: LandingPortalProps) {
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState<CountryCode>(activeCountry || 'KR');
+  const selectedCountryRef = useRef<CountryCode>(selectedCountry);
   const [mode, setMode] = useState<PortalMapMode>('globe');
   const [isExiting, setIsExiting] = useState(false);
   const [comingSoonVisible, setComingSoonVisible] = useState(false);
+
+  useEffect(() => {
+    selectedCountryRef.current = selectedCountry;
+  }, [selectedCountry]);
+
+  useEffect(() => {
+    if (activeCountry) {
+      setSelectedCountry(activeCountry);
+    }
+  }, [activeCountry]);
 
   const exitTimerRef = useRef<number | null>(null);
   const comingSoonTimerRef = useRef<number | null>(null);
@@ -174,6 +255,16 @@ export function LandingPortal({
     startY: 0,
   });
   const koreaScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
+    x: 0,
+    y: 0,
+    visible: true,
+  });
+  const japanScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
+    x: 0,
+    y: 0,
+    visible: true,
+  });
+  const russiaScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
     x: 0,
     y: 0,
     visible: true,
@@ -208,9 +299,9 @@ export function LandingPortal({
     };
   }, []);
 
-  // Background wireframe SVG rotation via deltaTime rAF + rotate3d (zero React re-renders, pauses when hidden/exiting)
+  // Background wireframe SVG rotation via deltaTime rAF + rotate3d (zero React re-renders, pauses when hidden/exiting/covered)
   useEffect(() => {
-    if (isExiting) return;
+    if (isExiting || globePaused) return;
     const svg = wireframeRef.current;
     if (!svg) return;
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -252,7 +343,7 @@ export function LandingPortal({
       stopLoop();
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [isExiting]);
+  }, [isExiting, globePaused]);
 
   const triggerComingSoon = () => {
     setComingSoonVisible(true);
@@ -300,7 +391,7 @@ export function LandingPortal({
     return () => observer.disconnect();
   }, [mode]);
 
-  // Interactive orthographic globe loop — deltaTime synchronized across 60/120/144/240Hz, paused when hidden/flat-map
+  // Interactive orthographic globe loop — deltaTime synchronized across 60/120/144/240Hz, paused when hidden/flat-map/covered
   useEffect(() => {
     if (mode !== 'globe' || isExiting) return;
     const canvas = canvasRef.current;
@@ -312,7 +403,7 @@ export function LandingPortal({
     let pulsePhase = 0;
     let prevTime = performance.now();
 
-    const drawFrame = (now: number) => {
+    const drawFrame = (now: number, scheduleNext = true) => {
       const dtSec = Math.min(0.05, Math.max(0, (now - prevTime) / 1000));
       prevTime = now;
 
@@ -433,7 +524,9 @@ export function LandingPortal({
         ctx.stroke();
       }
 
-      // Active South Korea Pin (#1D4ED8)
+      const activeC = selectedCountryRef.current;
+
+      // Korea Pin (127.77, 35.91)
       const krPt = projectGlobePoint(
         KOREA_LON_DEG,
         KOREA_LAT_DEG,
@@ -444,43 +537,48 @@ export function LandingPortal({
         radius
       );
       koreaScreenRef.current = { x: krPt.x, y: krPt.y, visible: krPt.z > 0.05 };
+      drawGlobePin(ctx, krPt, copy.countryKorea, activeC === 'KR', pulsePhase);
 
-      if (krPt.z > 0.05) {
-        const pulseRadius = 10 + Math.sin(pulsePhase) * 4.2;
-        ctx.beginPath();
-        ctx.arc(krPt.x, krPt.y, pulseRadius, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(29, 78, 216, 0.24)';
-        ctx.fill();
+      // Japan Pin (138.25, 36.20)
+      const jpPt = projectGlobePoint(
+        JAPAN_LON_DEG,
+        JAPAN_LAT_DEG,
+        rotLon,
+        rotLat,
+        cx,
+        cy,
+        radius
+      );
+      japanScreenRef.current = { x: jpPt.x, y: jpPt.y, visible: jpPt.z > 0.05 };
+      drawGlobePin(ctx, jpPt, copy.countryJapan, activeC === 'JP', pulsePhase + 0.5);
 
-        ctx.beginPath();
-        ctx.arc(krPt.x, krPt.y, 6, 0, Math.PI * 2);
-        ctx.fillStyle = '#1D4ED8';
-        ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
+      // Russia Pin (82.0, 60.0)
+      const ruPt = projectGlobePoint(
+        RUSSIA_LON_DEG,
+        RUSSIA_LAT_DEG,
+        rotLon,
+        rotLat,
+        cx,
+        cy,
+        radius
+      );
+      russiaScreenRef.current = { x: ruPt.x, y: ruPt.y, visible: ruPt.z > 0.05 };
+      drawGlobePin(ctx, ruPt, copy.countryRussia, activeC === 'RU', pulsePhase + 1.1);
 
-        // Crisp country label above the active Korea pin
-        ctx.font = '700 11.5px Pretendard, Inter, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.strokeText(copy.countryKorea, krPt.x, krPt.y - 11);
-        ctx.fillStyle = '#1D4ED8';
-        ctx.fillText(copy.countryKorea, krPt.x, krPt.y - 11);
+      ctx.restore();
+      ctx.restore();
+
+      if (scheduleNext && !globePaused && !document.hidden) {
+        rafId = requestAnimationFrame((nextNow) => drawFrame(nextNow, true));
+      } else {
+        rafId = 0;
       }
-
-      ctx.restore();
-      ctx.restore();
-
-      rafId = requestAnimationFrame(drawFrame);
     };
 
     const startLoop = () => {
-      if (rafId || document.hidden) return;
+      if (rafId || globePaused || document.hidden) return;
       prevTime = performance.now();
-      rafId = requestAnimationFrame(drawFrame);
+      rafId = requestAnimationFrame((nextNow) => drawFrame(nextNow, true));
     };
 
     const stopLoop = () => {
@@ -491,22 +589,47 @@ export function LandingPortal({
     };
 
     const onVisibilityChange = () => {
-      if (document.hidden) stopLoop();
+      if (document.hidden || globePaused) stopLoop();
       else startLoop();
     };
 
-    startLoop();
+    if (globePaused) {
+      drawFrame(performance.now(), false);
+    } else {
+      startLoop();
+    }
     document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
     return () => {
       stopLoop();
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [mode, isExiting, copy.countryKorea]);
+  }, [mode, isExiting, globePaused, copy.countryKorea, copy.countryJapan, copy.countryRussia, selectedCountry]);
 
   const modes: { id: PortalMapMode; label: string; icon: typeof Globe2 }[] = [
     { id: 'globe', label: copy.countryModeGlobe, icon: Globe2 },
     { id: 'map', label: copy.countryModeMap, icon: Map },
   ];
+
+  const handleExploreSelected = () => {
+    if (selectedCountry === 'RU') {
+      handleEnterWith(onExploreRussia);
+    } else if (selectedCountry === 'JP') {
+      if (onExploreJapan) {
+        handleEnterWith(onExploreJapan);
+      } else {
+        triggerComingSoon();
+      }
+    } else {
+      handleEnterWith(onExploreKorea);
+    }
+  };
+
+  const buttonLabel =
+    selectedCountry === 'RU'
+      ? copy.countrySelectRussiaAction
+      : selectedCountry === 'JP'
+        ? copy.countrySelectJapanAction
+        : copy.countrySelectKoreaAction;
 
   return (
     <main
@@ -561,12 +684,20 @@ export function LandingPortal({
         </svg>
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 sm:gap-3.5 pb-6">
+      <motion.div
+        initial={{ y: 28, opacity: 0, scale: 0.975 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        transition={{
+          delay: 0.6,
+          ...IOS_SPRING,
+        }}
+        className="relative z-10 mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 sm:gap-3.5 pb-6"
+      >
         {/* Compact Brand Header + 6-Language Dropdown */}
         <header className="relative z-50 flex h-14 shrink-0 items-center justify-between gap-2 overflow-visible">
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <div className="landing-brand-icon flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white">
-              <Compass className="h-5 w-5" strokeWidth={2} />
+            <div className="landing-brand-icon flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-[12px] overflow-hidden shadow-sm shadow-sky-500/20">
+              <img src="/icon.svg" alt="V.ROUTE" className="h-full w-full object-cover" />
             </div>
             <h1 className="shrink-0 whitespace-nowrap text-[19px] sm:text-[22px] font-bold tracking-[-0.04em] text-slate-950 leading-none">
               V.ROUTE
@@ -577,13 +708,13 @@ export function LandingPortal({
             <motion.button
               type="button"
               data-motion="true"
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: IOS_TAP_SCALE }}
               transition={IOS_SPRING}
               aria-label={copy.language}
               aria-haspopup="listbox"
               aria-expanded={languageOpen}
               onClick={() => setLanguageOpen((open) => !open)}
-              className="ios-glass-dock glass-interactive glass-elastic inline-flex h-9 sm:h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 sm:px-3.5 text-xs sm:text-sm font-semibold text-slate-900 whitespace-nowrap"
+              className="ios-glass-dock glass-interactive glass-elastic inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 sm:px-3.5 text-xs sm:text-sm font-semibold text-slate-900 whitespace-nowrap"
             >
               <Globe2 className="h-3.5 w-3.5 shrink-0 text-sky-700" />
               <span className="whitespace-nowrap shrink-0">{currentLanguage.label}</span>
@@ -640,7 +771,22 @@ export function LandingPortal({
           <GlobalSearchBar
             lang={lang}
             variant="modal"
-            onSelectKorea={() => handleEnterWith(onExploreKorea)}
+            onSelectKorea={() => {
+              setSelectedCountry('KR');
+              handleEnterWith(onExploreKorea);
+            }}
+            onSelectCountry={(countryId) => {
+              if (countryId === 'RU') {
+                setSelectedCountry('RU');
+                handleEnterWith(onExploreRussia);
+              } else if (countryId === 'JP') {
+                setSelectedCountry('JP');
+                handleExploreSelected();
+              } else {
+                setSelectedCountry('KR');
+                handleEnterWith(onExploreKorea);
+              }
+            }}
             onSelectProvince={(provinceId) =>
               handleEnterWith(() => onSelectProvince(provinceId))
             }
@@ -665,7 +811,7 @@ export function LandingPortal({
               setMode(nextMode);
               setComingSoonVisible(false);
             }}
-            buttonClassName="min-h-[40px] gap-1.5 px-3.5 py-1.5 text-xs sm:text-[13px] font-bold"
+            buttonClassName="min-h-[44px] gap-1.5 px-3.5 py-1.5 text-xs sm:text-[13px] font-bold"
             activeButtonClassName="text-sky-900"
             inactiveButtonClassName="text-slate-700 hover:text-slate-950"
             iconClassName="h-4 w-4 shrink-0"
@@ -673,8 +819,17 @@ export function LandingPortal({
         </div>
 
         {/* Main Clear Liquid Glass Stage (Interactive Globe or Flat Map) */}
-        <section className="landing-glass-card ios-glass-dock relative z-10 flex w-full flex-col rounded-[28px] sm:rounded-[32px] p-4 pb-6 sm:p-5 sm:pb-7">
-          <div className="relative h-[250px] sm:h-[295px] md:h-[310px] w-full shrink-0 overflow-hidden isolate rounded-2xl">
+        <section
+          data-glass-draggable="true"
+          className="landing-glass-card ios-glass-dock relative z-10 flex w-full flex-col rounded-[32px] p-4 pb-6 sm:p-5 sm:pb-7"
+        >
+          <div
+            data-glass-drag-handle
+            aria-hidden="true"
+            className="glass-drag-handle"
+            title="Drag glass surface"
+          />
+          <div className="squircle-inner-16 relative h-[250px] sm:h-[295px] md:h-[310px] w-full shrink-0 overflow-hidden isolate rounded-[16px]">
             <motion.div
               className="portal-mode-track"
               initial={false}
@@ -748,8 +903,26 @@ export function LandingPortal({
                     const clickX = event.clientX - rect.left;
                     const clickY = event.clientY - rect.top;
                     const kr = koreaScreenRef.current;
+                    const jp = japanScreenRef.current;
+                    const ru = russiaScreenRef.current;
                     if (kr.visible && Math.hypot(clickX - kr.x, clickY - (kr.y - 6)) <= 36) {
-                      handleEnterWith(onExploreKorea);
+                      if (selectedCountryRef.current === 'KR') {
+                        handleEnterWith(onExploreKorea);
+                      } else {
+                        setSelectedCountry('KR');
+                      }
+                    } else if (jp.visible && Math.hypot(clickX - jp.x, clickY - (jp.y - 6)) <= 36) {
+                      if (selectedCountryRef.current === 'JP') {
+                        handleExploreSelected();
+                      } else {
+                        setSelectedCountry('JP');
+                      }
+                    } else if (ru.visible && Math.hypot(clickX - ru.x, clickY - (ru.y - 6)) <= 36) {
+                      if (selectedCountryRef.current === 'RU') {
+                        handleEnterWith(onExploreRussia);
+                      } else {
+                        setSelectedCountry('RU');
+                      }
                     } else {
                       triggerComingSoon();
                     }
@@ -799,36 +972,178 @@ export function LandingPortal({
                     <path d="M494,196 L564,194 L582,238 L538,258 L496,236 Z" />
                   </g>
 
-                  {/* Active South Korea Pin */}
+                  {/* Korea Pin */}
                   <g
                     data-testid="korea-flat-pin"
                     transform="translate(534, 108)"
                     onClick={(event) => {
                       event.stopPropagation();
-                      handleEnterWith(onExploreKorea);
+                      if (selectedCountry === 'KR') {
+                        handleEnterWith(onExploreKorea);
+                      } else {
+                        setSelectedCountry('KR');
+                      }
                     }}
                     className="cursor-pointer"
                   >
                     <circle r="22" fill="transparent" />
-                    <circle
-                      r="11.5"
-                      fill="rgba(29, 78, 216, 0.24)"
-                      className="pin-active-halo"
-                    />
-                    <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                    <text
-                      x="0"
-                      y="-13"
-                      textAnchor="middle"
-                      fontSize="11.5"
-                      fontWeight="700"
-                      fill="#1D4ED8"
-                      stroke="rgba(255,255,255,0.92)"
-                      strokeWidth="3.2"
-                      paintOrder="stroke"
-                    >
-                      {copy.countryKorea}
-                    </text>
+                    {selectedCountry === 'KR' ? (
+                      <>
+                        <circle
+                          r="11.5"
+                          fill="rgba(29, 78, 216, 0.24)"
+                          className="pin-active-halo"
+                        />
+                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
+                        <text
+                          x="0"
+                          y="-13"
+                          textAnchor="middle"
+                          fontSize="11.5"
+                          fontWeight="700"
+                          fill="#1D4ED8"
+                          stroke="rgba(255,255,255,0.92)"
+                          strokeWidth="3.2"
+                          paintOrder="stroke"
+                        >
+                          {copy.countryKorea}
+                        </text>
+                      </>
+                    ) : (
+                      <>
+                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
+                        <circle r="2.2" fill="#1D4ED8" />
+                        <text
+                          x="0"
+                          y="-11"
+                          textAnchor="middle"
+                          fontSize="10.5"
+                          fontWeight="600"
+                          fill="rgba(15, 23, 42, 0.82)"
+                          stroke="rgba(255,255,255,0.90)"
+                          strokeWidth="2.8"
+                          paintOrder="stroke"
+                        >
+                          {copy.countryKorea}
+                        </text>
+                      </>
+                    )}
+                  </g>
+
+                  {/* Japan Pin */}
+                  <g
+                    data-testid="japan-flat-pin"
+                    transform="translate(562, 114)"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (selectedCountry === 'JP') {
+                        handleExploreSelected();
+                      } else {
+                        setSelectedCountry('JP');
+                      }
+                    }}
+                    className="cursor-pointer"
+                  >
+                    <circle r="22" fill="transparent" />
+                    {selectedCountry === 'JP' ? (
+                      <>
+                        <circle
+                          r="11.5"
+                          fill="rgba(29, 78, 216, 0.24)"
+                          className="pin-active-halo"
+                        />
+                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
+                        <text
+                          x="0"
+                          y="-13"
+                          textAnchor="middle"
+                          fontSize="11.5"
+                          fontWeight="700"
+                          fill="#1D4ED8"
+                          stroke="rgba(255,255,255,0.92)"
+                          strokeWidth="3.2"
+                          paintOrder="stroke"
+                        >
+                          {copy.countryJapan}
+                        </text>
+                      </>
+                    ) : (
+                      <>
+                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
+                        <circle r="2.2" fill="#1D4ED8" />
+                        <text
+                          x="0"
+                          y="-11"
+                          textAnchor="middle"
+                          fontSize="10.5"
+                          fontWeight="600"
+                          fill="rgba(15, 23, 42, 0.82)"
+                          stroke="rgba(255,255,255,0.90)"
+                          strokeWidth="2.8"
+                          paintOrder="stroke"
+                        >
+                          {copy.countryJapan}
+                        </text>
+                      </>
+                    )}
+                  </g>
+
+                  {/* Russia Pin */}
+                  <g
+                    data-testid="russia-flat-pin"
+                    transform="translate(466, 72)"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (selectedCountry === 'RU') {
+                        handleEnterWith(onExploreRussia);
+                      } else {
+                        setSelectedCountry('RU');
+                      }
+                    }}
+                    className="cursor-pointer"
+                  >
+                    <circle r="22" fill="transparent" />
+                    {selectedCountry === 'RU' ? (
+                      <>
+                        <circle
+                          r="11.5"
+                          fill="rgba(29, 78, 216, 0.22)"
+                          className="pin-active-halo"
+                        />
+                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
+                        <text
+                          x="0"
+                          y="-13"
+                          textAnchor="middle"
+                          fontSize="11.5"
+                          fontWeight="700"
+                          fill="#1D4ED8"
+                          stroke="rgba(255,255,255,0.92)"
+                          strokeWidth="3.2"
+                          paintOrder="stroke"
+                        >
+                          {copy.countryRussia}
+                        </text>
+                      </>
+                    ) : (
+                      <>
+                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
+                        <circle r="2.2" fill="#1D4ED8" />
+                        <text
+                          x="0"
+                          y="-11"
+                          textAnchor="middle"
+                          fontSize="10.5"
+                          fontWeight="600"
+                          fill="rgba(15, 23, 42, 0.82)"
+                          stroke="rgba(255,255,255,0.90)"
+                          strokeWidth="2.8"
+                          paintOrder="stroke"
+                        >
+                          {copy.countryRussia}
+                        </text>
+                      </>
+                    )}
                   </g>
                 </svg>
               </div>
@@ -844,24 +1159,26 @@ export function LandingPortal({
             )}
           </div>
 
-          {/* Primary Korea Entry Button */}
-          <div className="flex shrink-0 justify-center pt-3.5 pb-1.5">
+          {/* Exactly ONE dynamic primary country entry button */}
+          <div className="flex shrink-0 justify-center items-center pt-3.5 pb-1.5 min-h-[52px]">
             <motion.button
+              key={selectedCountry}
               type="button"
               data-motion="true"
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: IOS_TAP_SCALE }}
               transition={IOS_SPRING}
-              data-action="select-korea-portal"
-              onClick={() => handleEnterWith(onExploreKorea)}
+              data-action="select-country-portal"
+              data-selected-country={selectedCountry}
+              onClick={handleExploreSelected}
               disabled={isExiting}
-              className="landing-primary-button glass-interactive glass-elastic inline-flex min-h-[46px] sm:min-h-[50px] w-full max-w-[280px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13.5px] sm:text-[14px] font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-wait"
+              className="landing-primary-button glass-interactive glass-elastic inline-flex min-h-[50px] sm:min-h-[52px] w-full sm:w-auto sm:min-w-[220px] max-w-[280px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13.5px] sm:text-[14px] font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-wait shadow-lg shadow-blue-600/25 transition-all duration-200"
             >
               <MapPin className="h-4 w-4 shrink-0" />
-              <span>{copy.countrySelectKoreaAction}</span>
+              <span className="truncate">{buttonLabel}</span>
             </motion.button>
           </div>
         </section>
-      </div>
+      </motion.div>
     </main>
   );
 }

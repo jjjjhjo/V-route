@@ -42,11 +42,11 @@ export function BottomNav({
         ariaLabel={copy.mainNav}
         ariaCurrentPage
         className="bottom-nav"
-        buttonClassName="min-h-[44px] gap-1 sm:gap-1.5 py-2.5 px-1 sm:px-2 text-[11px] sm:text-[13px] font-semibold"
-        activeButtonClassName="text-sky-700 font-bold"
+        buttonClassName="min-h-[46px] gap-1 sm:gap-1.5 py-2.5 px-1 sm:px-2 text-[11.5px] sm:text-[13px] font-semibold"
+        activeButtonClassName="text-[#1D4ED8] font-bold"
         inactiveButtonClassName="text-slate-700 hover:text-slate-950"
         iconClassName="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"
-        activeIconClassName="text-sky-600"
+        activeIconClassName="text-[#1D4ED8]"
       />
     </nav>
   );

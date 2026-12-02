@@ -1,6 +1,5 @@
-import type { LanguageCode, PlaceItem, ProvinceItem } from '../types/kroute.ts';
-import { PROVINCES_PART_1 } from './provincesPart1.ts';
-import { PROVINCES_PART_2 } from './provincesPart2.ts';
+import type { CountryCode, LanguageCode, PlaceItem, ProvinceItem } from '../types/kroute.ts';
+import { COUNTRY_REGISTRY } from './countryRegistry.ts';
 
 export const K_ROUTE_META = {
   version: '1.2.0',
@@ -10,18 +9,48 @@ export const K_ROUTE_META = {
   totalProvinces: 17,
 } as const;
 
-const ALL_BUNDLES = [...PROVINCES_PART_1, ...PROVINCES_PART_2];
+export const PROVINCES: ProvinceItem[] = COUNTRY_REGISTRY.KR.provinces;
+export const PLACES: PlaceItem[] = COUNTRY_REGISTRY.KR.places;
+export const RUSSIA_PROVINCES: ProvinceItem[] = COUNTRY_REGISTRY.RU.provinces;
+export const RUSSIA_PLACES: PlaceItem[] = COUNTRY_REGISTRY.RU.places;
+export const ALL_PROVINCES: ProvinceItem[] = [
+  ...COUNTRY_REGISTRY.KR.provinces,
+  ...COUNTRY_REGISTRY.RU.provinces,
+];
+export const ALL_PLACES: PlaceItem[] = [
+  ...COUNTRY_REGISTRY.KR.places,
+  ...COUNTRY_REGISTRY.RU.places,
+];
 
-export const PROVINCES: ProvinceItem[] = ALL_BUNDLES.map((bundle) => bundle.province);
+export function getCountryCodeForProvince(provinceId: string): CountryCode {
+  for (const country of Object.values(COUNTRY_REGISTRY)) {
+    if (country.provinces.some((province) => province.id === provinceId)) return country.code;
+  }
+  const prefix = provinceId.slice(0, 2) as CountryCode;
+  return prefix in COUNTRY_REGISTRY ? prefix : 'KR';
+}
 
-export const PLACES: PlaceItem[] = ALL_BUNDLES.flatMap((bundle) => bundle.places);
+export function getCountryCodeForPlace(
+  place: Pick<PlaceItem, 'countryCode' | 'provinceCode'>
+): CountryCode {
+  if (place.countryCode) return place.countryCode;
+  return getCountryCodeForProvince(place.provinceCode);
+}
+
+export function getProvincesByCountry(country: CountryCode): ProvinceItem[] {
+  return COUNTRY_REGISTRY[country].provinces;
+}
+
+export function getPlacesByCountry(country: CountryCode): PlaceItem[] {
+  return COUNTRY_REGISTRY[country].places;
+}
 
 export function getPlace(id: string): PlaceItem | undefined {
-  return PLACES.find((place) => place.id === id);
+  return ALL_PLACES.find((place) => place.id === id);
 }
 
 export function getProvince(id: string): ProvinceItem {
-  return PROVINCES.find((province) => province.id === id) || PROVINCES[0];
+  return ALL_PROVINCES.find((province) => province.id === id) || PROVINCES[0];
 }
 
 export function getProvinceLabel(province: ProvinceItem, lang: LanguageCode): string {

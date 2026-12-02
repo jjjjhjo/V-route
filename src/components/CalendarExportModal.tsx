@@ -69,7 +69,7 @@ export function CalendarExportModal({
     setVisible(false);
     const exitTimer = window.setTimeout(() => {
       setRendered(false);
-    }, 300);
+    }, 280);
     return () => window.clearTimeout(exitTimer);
   }, [isOpen, currentDayCount]);
 
@@ -154,6 +154,11 @@ export function CalendarExportModal({
         className={`sheet-card ios-glass-sheet is-responsive-modal flex flex-col overflow-hidden w-full sm:max-w-[560px] rounded-t-[28px] sm:rounded-[28px] max-h-[90dvh] ${
           visible ? 'is-open' : 'is-closing'
         }`}
+        onTransitionEnd={(event) => {
+          if (!visible && event.target === event.currentTarget && event.propertyName === 'transform') {
+            setRendered(false);
+          }
+        }}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="shrink-0 pt-3 pb-1 sm:hidden">
@@ -163,7 +168,7 @@ export function CalendarExportModal({
 
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-700 mb-1.5">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 mb-1.5">
               <CalendarCheck2 className="h-3.5 w-3.5" />
               <span>RFC 5545 · Asia/Seoul</span>
             </div>
@@ -179,19 +184,19 @@ export function CalendarExportModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="lg-refraction glass-interactive flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-slate-950"
+            className="lg-refraction glass-interactive glass-elastic flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-slate-950"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Trip Start Date Picker */}
-        <div className="mt-5 glass-subsurface rounded-2xl p-3.5">
+        <div className="mt-5 glass-subsurface rounded-[16px] p-3.5">
           <label
             htmlFor="calendar-start-date"
             className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-2"
           >
-            <Calendar className="h-3.5 w-3.5 text-sky-600" />
+            <Calendar className="h-3.5 w-3.5 text-blue-700" />
             <span>{copy.tripStartDate}</span>
           </label>
           <input
@@ -204,7 +209,7 @@ export function CalendarExportModal({
                 onChangeStartDate(event.target.value);
               }
             }}
-            className="glass-subsurface-subtle w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 tabular-nums focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-colors duration-150"
+            className="glass-subsurface-subtle w-full min-h-[44px] rounded-[12px] px-3.5 py-2.5 text-sm font-semibold text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition-colors duration-150"
           />
         </div>
 
@@ -218,7 +223,7 @@ export function CalendarExportModal({
               disabled={currentDayCount === 0}
               aria-pressed={scope === 'current'}
               onClick={() => setScope('current')}
-              className={`glass-interactive flex items-center justify-between gap-2 rounded-2xl px-3 py-3 text-left disabled:opacity-45 disabled:cursor-not-allowed ${
+              className={`glass-interactive glass-elastic min-h-[48px] flex items-center justify-between gap-2 rounded-[16px] px-3.5 py-3 text-left disabled:opacity-45 disabled:cursor-not-allowed ${
                 scope === 'current'
                   ? 'ios-glass-dock lg-chip-active font-bold'
                   : 'glass-subsurface text-slate-800 hover:text-slate-950'
@@ -228,10 +233,8 @@ export function CalendarExportModal({
                 {formatCopy(lang, 'currentDayOnly', { day: activeDayLabel })}
               </span>
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                  scope === 'current'
-                    ? 'bg-sky-600 text-white'
-                    : 'bg-slate-900/10 text-slate-700'
+                className={`shrink-0 text-xs font-bold tabular-nums ${
+                  scope === 'current' ? 'text-blue-700' : 'text-slate-600'
                 }`}
               >
                 {currentDayCount}
@@ -244,7 +247,7 @@ export function CalendarExportModal({
               disabled={totalCount === 0}
               aria-pressed={scope === 'all'}
               onClick={() => setScope('all')}
-              className={`glass-interactive flex items-center justify-between gap-2 rounded-2xl px-3 py-3 text-left disabled:opacity-45 disabled:cursor-not-allowed ${
+              className={`glass-interactive glass-elastic min-h-[48px] flex items-center justify-between gap-2 rounded-[16px] px-3.5 py-3 text-left disabled:opacity-45 disabled:cursor-not-allowed ${
                 scope === 'all'
                   ? 'ios-glass-dock lg-chip-active font-bold'
                   : 'glass-subsurface text-slate-800 hover:text-slate-950'
@@ -254,10 +257,8 @@ export function CalendarExportModal({
                 {formatCopy(lang, 'allDaysExport', { range: allDaysRange })}
               </span>
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                  scope === 'all'
-                    ? 'bg-sky-600 text-white'
-                    : 'bg-slate-900/10 text-slate-700'
+                className={`shrink-0 text-xs font-bold tabular-nums ${
+                  scope === 'all' ? 'text-blue-700' : 'text-slate-600'
                 }`}
               >
                 {totalCount}
@@ -267,8 +268,8 @@ export function CalendarExportModal({
         </div>
 
         {/* Schedule Preview Summary */}
-        <div className="mt-4 glass-subsurface rounded-2xl !border-white/80 px-3.5 py-2.5 text-xs text-slate-800">
-          <div className="font-semibold text-sky-800">
+        <div className="mt-4 glass-subsurface rounded-[16px] px-3.5 py-2.5 text-xs text-slate-800">
+          <div className="font-semibold text-blue-700">
             {formatCopy(lang, 'calendarStopsPreview', { count: scheduledEvents.length })}
           </div>
           <div className="mt-0.5 text-[11px] text-slate-600 tabular-nums">
@@ -286,7 +287,7 @@ export function CalendarExportModal({
             data-action="export-ics"
             disabled={scheduledEvents.length === 0}
             onClick={handleExportIcs}
-            className="lg-cta-sky glass-interactive w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold disabled:opacity-45 disabled:cursor-not-allowed"
+            className="lg-cta-sky glass-interactive glass-elastic w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[16px] px-4 py-3 text-sm font-bold disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <Download className="h-4 w-4 shrink-0" />
             <span>{copy.exportIcsButton}</span>
@@ -297,11 +298,11 @@ export function CalendarExportModal({
             target="_blank"
             rel="noopener noreferrer"
             data-action="open-google-calendar"
-            className={`lg-card glass-interactive w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 hover:text-sky-700 ${
+            className={`lg-card glass-interactive glass-elastic w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[16px] px-4 py-3 text-sm font-semibold text-slate-800 hover:text-blue-700 ${
               scheduledEvents.length === 0 ? 'pointer-events-none opacity-45' : ''
             }`}
           >
-            <ExternalLink className="h-4 w-4 shrink-0 text-sky-600" />
+            <ExternalLink className="h-4 w-4 shrink-0 text-blue-700" />
             <span>{copy.openGoogleCalendar}</span>
           </a>
         </div>

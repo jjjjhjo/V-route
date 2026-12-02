@@ -1,11 +1,8 @@
-import type { PlaceItem } from '../types/kroute';
+import type { CountryCode, LanguageCode, PlaceItem } from '../types/kroute';
 import { haversineDistanceKm } from './travelTime';
 
 export const PHOTO_CACHE_KEY = 'k_route_photo_cache_v2';
 
-const KTO_BASE_URL = 'https://apis.data.go.kr/B551011/KorService2';
-const DEFAULT_KTO_API_KEY =
-  'b46cddeb3f4360b1f6646d30872dd5dc75761576523ad47b65720a652d017307';
 
 export type PhotoSourceType = 'tourapi' | 'local' | 'wikimedia';
 
@@ -31,12 +28,6 @@ export type CachedPhotoLookup =
 
 const inFlightRequests = new Map<string, Promise<PlacePhotoInfo | null>>();
 
-function getKtoServiceKey(): string {
-  const envKey = (
-    import.meta as unknown as { env?: Record<string, string | undefined> }
-  )?.env?.VITE_KTO_API_KEY;
-  return (envKey && envKey.trim()) || DEFAULT_KTO_API_KEY;
-}
 
 export function normalizeHttpsUrl(url: string): string {
   const trimmed = (url || '').trim();
@@ -101,7 +92,7 @@ function readCacheStore(
   storage?: Pick<Storage, 'getItem'> | null
 ): Record<string, CachedPhotoEntry> {
   const target =
-    storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+    storage ?? (typeof window !== 'undefined' ? window.sessionStorage : null);
   if (!target) return {};
   try {
     const raw = target.getItem(PHOTO_CACHE_KEY);
@@ -122,7 +113,7 @@ function writeCacheEntry(
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null
 ): void {
   const target =
-    storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+    storage ?? (typeof window !== 'undefined' ? window.sessionStorage : null);
   if (!target) return;
   try {
     const store = readCacheStore(target);
@@ -315,31 +306,36 @@ export function pickClosestTourApiPhoto(
 
 async function queryTourApiPhoto(
   place: Pick<PlaceItem, 'nameKo' | 'lat' | 'lng'>,
-  fetchImpl: typeof fetch,
-  serviceKey: string
+  fetchImpl: typeof fetch
 ): Promise<{ photo: PlacePhotoInfo | null; hadTransientError: boolean }> {
-  const encodedKey = encodeURIComponent(serviceKey);
   const keyword = cleanWikiKeyword(place.nameKo);
   let hadTransientError = false;
 
+  const requestProxy = async (params: Record<string, string>) => {
+    const query = new URLSearchParams(params);
+    const response = await fetchImpl(`/api/tour?${query.toString()}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) {
+      if (response.status === 429 || response.status >= 500) hadTransientError = true;
+      return [] as TourApiItem[];
+    }
+    const payload = await response.json();
+    return extractTourApiItems(payload);
+  };
+
   if (keyword) {
     try {
-      const kwUrl =
-        `${KTO_BASE_URL}/searchKeyword2?serviceKey=${encodedKey}` +
-        `&keyword=${encodeURIComponent(keyword)}` +
-        `&MobileOS=ETC&MobileApp=KROUTE&_type=json&arrange=O&numOfRows=12&pageNo=1`;
-
-      const res = await fetchImpl(kwUrl);
-      if (res.status === 429 || res.status >= 500) {
-        hadTransientError = true;
-      } else if (res.ok) {
-        const json = await res.json();
-        const items = extractTourApiItems(json);
-        const match = pickClosestTourApiPhoto(items, place.lat, place.lng, 2.0, place.nameKo, 'keyword');
-        if (match) {
-          return { photo: match, hadTransientError: false };
-        }
-      }
+      const items = await requestProxy({
+        endpoint: 'searchKeyword2',
+        keyword,
+        arrange: 'O',
+        numOfRows: '12',
+        pageNo: '1',
+      });
+      const match = pickClosestTourApiPhoto(items, place.lat, place.lng, 2.0, place.nameKo, 'keyword');
+      if (match) return { photo: match, hadTransientError: false };
     } catch {
       hadTransientError = true;
     }
@@ -347,23 +343,17 @@ async function queryTourApiPhoto(
 
   if (Number.isFinite(place.lat) && Number.isFinite(place.lng)) {
     try {
-      const locUrl =
-        `${KTO_BASE_URL}/locationBasedList2?serviceKey=${encodedKey}` +
-        `&mapX=${encodeURIComponent(String(place.lng))}` +
-        `&mapY=${encodeURIComponent(String(place.lat))}` +
-        `&radius=350&MobileOS=ETC&MobileApp=KROUTE&_type=json&arrange=E&numOfRows=10`;
-
-      const res = await fetchImpl(locUrl);
-      if (res.status === 429 || res.status >= 500) {
-        hadTransientError = true;
-      } else if (res.ok) {
-        const json = await res.json();
-        const items = extractTourApiItems(json);
-        const match = pickClosestTourApiPhoto(items, place.lat, place.lng, 2.0, place.nameKo, 'location');
-        if (match) {
-          return { photo: match, hadTransientError: false };
-        }
-      }
+      const items = await requestProxy({
+        endpoint: 'locationBasedList2',
+        mapX: String(place.lng),
+        mapY: String(place.lat),
+        radius: '350',
+        arrange: 'E',
+        numOfRows: '10',
+        pageNo: '1',
+      });
+      const match = pickClosestTourApiPhoto(items, place.lat, place.lng, 2.0, place.nameKo, 'location');
+      if (match) return { photo: match, hadTransientError: false };
     } catch {
       hadTransientError = true;
     }
@@ -407,14 +397,15 @@ interface WikiPageImageResult {
 async function queryWikipediaPageImage(
   wikiHost: string,
   title: string,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  thumbSize = 900
 ): Promise<WikiPageImageResult | null> {
   const keyword = cleanWikiKeyword(title);
   if (!keyword) return null;
 
   const url =
     `https://${wikiHost}/w/api.php?action=query&prop=pageimages` +
-    `&piprop=thumbnail|name&pithumbsize=900&redirects=1&format=json&origin=*` +
+    `&piprop=thumbnail|name&pithumbsize=${thumbSize}&redirects=1&format=json&origin=*` +
     `&titles=${encodeURIComponent(keyword)}`;
 
   const res = await fetchImpl(url);
@@ -565,17 +556,98 @@ async function queryWikimediaPipeline(
   }
 }
 
+async function queryRussiaWikipediaPipeline(
+  place: Pick<PlaceItem, 'nameKo' | 'nameEn'> & {
+    wikiTitle?: string;
+    name?: Partial<Record<LanguageCode, string>>;
+  },
+  fetchImpl: typeof fetch
+): Promise<{ photo: PlacePhotoInfo | null; hadTransientError: boolean }> {
+  const enTitle = (place.wikiTitle || '').trim();
+  if (!enTitle) {
+    return { photo: null, hadTransientError: false };
+  }
+
+  const resolveRussiaHost = async (
+    wikiHost: string,
+    title: string
+  ): Promise<PlacePhotoInfo | null> => {
+    const pageImg = await queryWikipediaPageImage(wikiHost, title, fetchImpl, 800);
+    if (!pageImg || !pageImg.thumbnailUrl) return null;
+
+    let attributionText = 'Wikipedia · Wikimedia Commons';
+    let sourceUrl = `https://${wikiHost}/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
+
+    try {
+      let meta = await queryCommonsImageInfo(
+        'commons.wikimedia.org',
+        pageImg.pageimage,
+        fetchImpl
+      );
+      if (!meta && pageImg.wikiHost !== 'commons.wikimedia.org') {
+        meta = await queryCommonsImageInfo(pageImg.wikiHost, pageImg.pageimage, fetchImpl);
+      }
+      if (meta) {
+        attributionText = `© ${meta.author} · ${meta.license}`;
+        sourceUrl = meta.sourceUrl;
+      }
+    } catch {
+      // Non-fatal: Wikipedia thumbnail URL is still valid when extmetadata lookup fails
+    }
+
+    return {
+      imageUrl: pageImg.thumbnailUrl,
+      sourceType: 'wikimedia',
+      attributionText,
+      sourceUrl,
+    };
+  };
+
+  try {
+    let result = await resolveRussiaHost('en.wikipedia.org', enTitle);
+    if (!result) {
+      const ruCandidate = (place.name?.ru || enTitle).trim();
+      if (ruCandidate) {
+        result = await resolveRussiaHost('ru.wikipedia.org', ruCandidate);
+      }
+    }
+    return { photo: result, hadTransientError: false };
+  } catch {
+    return { photo: null, hadTransientError: true };
+  }
+}
+
 export interface FetchPlacePhotoOptions {
   fetchImpl?: typeof fetch;
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
   isOnline?: boolean;
-  serviceKey?: string;
 }
 
+export type PlacePhotoRequestInput = Pick<
+  PlaceItem,
+  'id' | 'nameKo' | 'nameEn' | 'lat' | 'lng'
+> & {
+  countryCode?: CountryCode;
+  provinceCode?: string;
+  city?: string;
+  wikiTitle?: string;
+  name?: Partial<Record<LanguageCode, string>>;
+};
+
 export async function fetchPlacePhoto(
-  place: Pick<PlaceItem, 'id' | 'nameKo' | 'nameEn' | 'lat' | 'lng'>,
+  place: PlacePhotoRequestInput,
   options: FetchPlacePhotoOptions = {}
 ): Promise<PlacePhotoInfo | null> {
+  const isRussia =
+    place.countryCode === 'RU' ||
+    Boolean(place.provinceCode?.startsWith('RU_')) ||
+    Boolean(place.city?.startsWith('RU_')) ||
+    place.id.startsWith('ru-');
+
+  if (isRussia && (!place.wikiTitle || !place.wikiTitle.trim())) {
+    return null;
+  }
+
   const cached = getCachedPlacePhoto(place.id, options.storage);
   if (cached.hit) {
     return cached.data;
@@ -587,21 +659,37 @@ export async function fetchPlacePhoto(
       ? navigator.onLine
       : true);
 
-  const useCustomDeps = Boolean(options.fetchImpl || options.storage || options.serviceKey);
+  const useCustomDeps = Boolean(options.fetchImpl || options.storage);
   if (!useCustomDeps) {
     const existing = inFlightRequests.get(place.id);
     if (existing) return existing;
   }
 
   const fetchImpl = options.fetchImpl ?? fetch;
-  const serviceKey = options.serviceKey ?? getKtoServiceKey();
 
   const task = (async (): Promise<PlacePhotoInfo | null> => {
     let hadTransientError = false;
 
+    if (isRussia) {
+      if (!online) return null;
+      const ruResult = await queryRussiaWikipediaPipeline(place, fetchImpl);
+      if (ruResult.photo) {
+        writeCacheEntry(
+          place.id,
+          { status: 'ok', ...ruResult.photo, cachedAt: Date.now() },
+          options.storage
+        );
+        return ruResult.photo;
+      }
+      if (!ruResult.hadTransientError) {
+        writeCacheEntry(place.id, { status: 'none', cachedAt: Date.now() }, options.storage);
+      }
+      return null;
+    }
+
     // 1. TourAPI v4.4 (KorService2): keyword search (<=2km) then location-based (350m)
     if (online) {
-      const tourResult = await queryTourApiPhoto(place, fetchImpl, serviceKey);
+      const tourResult = await queryTourApiPhoto(place, fetchImpl);
       if (tourResult.photo) {
         writeCacheEntry(
           place.id,

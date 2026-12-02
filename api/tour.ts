@@ -16,6 +16,7 @@ export const ALLOWED_TOUR_ENDPOINTS = new Set([
   'detailCommon2',
   'detailIntro2',
   'detailImage2',
+  'locationBasedList2',
 ] as const);
 
 export type TourEndpoint =
@@ -23,7 +24,8 @@ export type TourEndpoint =
   | 'searchKeyword2'
   | 'detailCommon2'
   | 'detailIntro2'
-  | 'detailImage2';
+  | 'detailImage2'
+  | 'locationBasedList2';
 
 export interface TourQueryParams {
   endpoint?: unknown;
@@ -35,6 +37,9 @@ export interface TourQueryParams {
   arrange?: unknown;
   numOfRows?: unknown;
   pageNo?: unknown;
+  mapX?: unknown;
+  mapY?: unknown;
+  radius?: unknown;
 }
 
 export interface TourApiResponseData {
@@ -148,6 +153,17 @@ function sanitizeArrangeParam(value: unknown): string {
   return /^[ABCDEOPQR]$/.test(clean) ? clean : 'O';
 }
 
+function parseCoordinate(value: unknown, min: number, max: number): number | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
+}
+
+function sanitizeRadius(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.max(1, Math.min(2000, Math.round(parsed))) : 1000;
+}
+
 export async function handleTourRequest(
   params: TourQueryParams,
   options: {
@@ -176,6 +192,9 @@ export async function handleTourRequest(
   const contentId = sanitizeDigitsParam(params.contentId, 20);
   const contentTypeId = sanitizeDigitsParam(params.contentTypeId, 4);
   const arrange = sanitizeArrangeParam(params.arrange);
+  const mapX = parseCoordinate(params.mapX, -180, 180);
+  const mapY = parseCoordinate(params.mapY, -90, 90);
+  const radius = sanitizeRadius(params.radius);
 
   const rawRows = Number(params.numOfRows);
   const numOfRows = Number.isFinite(rawRows) ? Math.max(1, Math.min(30, Math.round(rawRows))) : 12;
@@ -190,6 +209,13 @@ export async function handleTourRequest(
         message: 'A keyword parameter is required for searchKeyword2.',
       },
     };
+  }
+
+  if (
+    endpoint === 'locationBasedList2' &&
+    (mapX === null || mapY === null)
+  ) {
+    return { status: 400, body: { error: 'INVALID_COORDINATES', message: 'Valid mapX and mapY coordinates are required.' } };
   }
 
   if (
@@ -244,6 +270,9 @@ export async function handleTourRequest(
     queryParts.push(`contentId=${contentId}`, `contentTypeId=${contentTypeId || '12'}`);
   } else if (endpoint === 'detailImage2') {
     queryParts.push(`contentId=${contentId}`, 'imageYN=Y', 'subImageYN=Y');
+  } else if (endpoint === 'locationBasedList2') {
+    queryParts.push(`mapX=${mapX}`, `mapY=${mapY}`, `radius=${radius}`, `arrange=${arrange}`);
+    if (contentTypeId) queryParts.push(`contentTypeId=${contentTypeId}`);
   }
 
   const requestUrl = `${KTO_BASE_URL}/${endpoint}?${queryParts.join('&')}`;
@@ -319,6 +348,9 @@ export async function GET(request: Request): Promise<Response> {
       arrange: url.searchParams.get('arrange') ?? undefined,
       numOfRows: url.searchParams.get('numOfRows') ?? undefined,
       pageNo: url.searchParams.get('pageNo') ?? undefined,
+      mapX: url.searchParams.get('mapX') ?? undefined,
+      mapY: url.searchParams.get('mapY') ?? undefined,
+      radius: url.searchParams.get('radius') ?? undefined,
     };
     const result = await handleTourRequest(params);
     return new Response(JSON.stringify(result.body), {

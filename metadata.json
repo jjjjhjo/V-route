@@ -1,6 +1,6 @@
 {
   "name": "V.ROUTE",
-  "description": "Interactive 17-region South Korea travel map and multi-day route planner with 6-language support and Liquid Glass UI.",
+  "description": "여행지를 탐색하고 일정을 구성해 캘린더에 저장하는 여행 플래너 V.ROUTE",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

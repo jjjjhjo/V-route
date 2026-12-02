@@ -1,4 +1,4 @@
-import type { LanguageCode, PersistedPlannerState, RouteDay, RouteStop } from '../types/kroute';
+import type { CountryCode, LanguageCode, PersistedPlannerState, RouteDay, RouteStop } from '../types/kroute';
 
 export const STORAGE_KEY = 'trip_planner_state_v1';
 export const MAX_ROUTE_DAYS = 60;
@@ -116,8 +116,12 @@ export function sanitizePlannerState(raw: unknown): PersistedPlannerState {
     ? raw.tripStartDate
     : fallback.tripStartDate;
 
+  const countryField: { country?: CountryCode } =
+    raw.country === 'RU' || raw.country === 'KR' ? { country: raw.country } : {};
+
   return {
     lang,
+    ...countryField,
     days,
     savedIds,
     activeDayIdx,
@@ -225,4 +229,23 @@ export function downloadJsonFile(jsonContent: string, filename: string): boolean
 
   return true;
 }
+
+export async function purgeAllLocalData(storage?: { clear(): void } | null): Promise<void> {
+  const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+  try {
+    target?.clear?.();
+  } catch {}
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.clear();
+    }
+  } catch {}
+  try {
+    if (typeof window !== 'undefined' && window.caches && typeof window.caches.keys === 'function') {
+      const keys = await window.caches.keys();
+      await Promise.all(keys.map((key) => window.caches.delete(key)));
+    }
+  } catch {}
+}
+
 

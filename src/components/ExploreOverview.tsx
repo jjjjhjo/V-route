@@ -11,10 +11,12 @@ import {
   polygonToPath,
 } from '../data/provinceGeo';
 import { getOverviewProvincePins } from '../utils/mapGeometry';
-import type { LanguageCode, ProvinceItem } from '../types/kroute';
+import { OsmMapView } from './OsmMapView';
+import type { CountryCode, LanguageCode, ProvinceItem } from '../types/kroute';
 
 interface ExploreOverviewProps {
   lang: LanguageCode;
+  country?: CountryCode;
   provinces: ProvinceItem[];
   selectedCityId: string;
   citySelectionLocked?: boolean;
@@ -24,7 +26,7 @@ interface ExploreOverviewProps {
 const SEA_LABELS: Record<LanguageCode, { east: string; west: string; south: string; dokdo: string }> = {
   ko: { east: '동해', west: '서해', south: '남해', dokdo: '울릉·독도' },
   en: { east: 'East Sea', west: 'West Sea', south: 'South Sea', dokdo: 'Ulleung · Dokdo' },
-  ja: { east: '東海', west: '黄海', south: '南海', dokdo: '鬱陵・独島' },
+  ja: { east: '東海', west: '黄海', south: '南海', dokdo: '鬱陵・独島（トクト）' },
   es: { east: 'Mar del Este', west: 'Mar del Oeste', south: 'Mar del Sur', dokdo: 'Ulleung · Dokdo' },
   zh: { east: '东海', west: '黄海', south: '南海', dokdo: '郁陵 · 独岛' },
   ru: { east: 'Восточное море', west: 'Жёлтое море', south: 'Южное море', dokdo: 'Уллын · Токто' },
@@ -59,11 +61,13 @@ function getShortPinLabel(province: ProvinceItem, lang: LanguageCode): string {
 
 export function ExploreOverview({
   lang,
+  country,
   provinces,
   selectedCityId,
   citySelectionLocked = false,
   onSelectProvince,
 }: ExploreOverviewProps) {
+  const isRussia = country === 'RU' || provinces.some((p) => p.countryCode === 'RU');
   const [hoveredCityId, setHoveredCityId] = useState<string | null>(null);
   const [mobileListOpen, setMobileListOpen] = useState(false);
   const gridSectionRef = useRef<HTMLDivElement | null>(null);
@@ -138,28 +142,59 @@ export function ExploreOverview({
   const highlightedProvince =
     provinces.find((item) => item.id === highlightedId) || provinces[0];
 
+  if (country === 'JP') {
+    return (
+      <section className="space-y-5">
+        <div className="atlas-card lg-card rounded-[24px] p-6 text-center">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            {copy.overviewTitleJapan}
+          </h1>
+          <p className="mt-2 text-sm text-slate-700">
+            {copy.overviewSubJapan}
+          </p>
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-800">
+            {copy.globalComingSoon}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-5">
-      <div className="atlas-card lg-card rounded-3xl p-4 sm:p-6">
+      <div className="atlas-card lg-card rounded-[24px] p-4 sm:p-6">
         <div className="mb-4 sm:mb-5">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            {copy.overviewTitle}
+            {isRussia ? copy.overviewTitleRussia : copy.overviewTitle}
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-700">{copy.overviewSub}</p>
+          <p className="mt-1 text-xs sm:text-sm text-slate-700">
+            {isRussia ? copy.overviewSubRussia : copy.overviewSub}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left: Expanded Korea National Map */}
+          {/* Left: Expanded National Map (Korea SVG / Russia OpenStreetMap) */}
           <div className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-[24px] map-stage-surface lg-card">
+            <div className="relative overflow-hidden rounded-[16px] map-stage-surface lg-card">
               {/* Floating Clear Liquid Glass Region Hover/Focus Pill */}
-              <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2">
+              <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
                 <span className="korea-hover-pill lg-refraction inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-slate-900 transition-colors duration-150">
-                  <MapPin className="h-3.5 w-3.5 text-sky-600" />
+                  <MapPin className="h-3.5 w-3.5 text-blue-700" />
                   <span>{getProvinceLabel(highlightedProvince, lang)}</span>
                 </span>
               </div>
 
+              {isRussia ? (
+                <OsmMapView
+                  mode="overview"
+                  lang={lang}
+                  provinces={provinces}
+                  selectedId={highlightedId}
+                  onSelectRegion={onSelectProvince}
+                  testId="russia-overview-osm-map"
+                  className="w-full h-[360px] sm:h-[430px] lg:h-[490px]"
+                />
+              ) : (
               <svg
                 id="korea-overview-svg"
                 viewBox={`0 0 ${KOREA_OVERVIEW_VIEWBOX.width} ${KOREA_OVERVIEW_VIEWBOX.height}`}
@@ -328,37 +363,44 @@ export function ExploreOverview({
                   );
                 })}
               </svg>
+              )}
             </div>
 
-            {/* Mobile toggle for region list */}
-            <div className="mt-3 lg:hidden">
-              <button
-                id="toggle-city-list-btn"
-                type="button"
-                onClick={() => setMobileListOpen((prev) => !prev)}
-                aria-expanded={mobileListOpen}
-                aria-controls="city-quick-grid"
-                className="lg-card glass-interactive w-full min-h-[44px] flex items-center justify-between rounded-2xl px-4 py-3 text-[13px] font-semibold text-slate-800 hover:text-slate-950"
-              >
-                <span>{mobileListOpen ? copy.hideList : copy.listView}</span>
-                <ChevronDown
-                  className={`h-4 w-4 text-slate-600 transition-transform duration-150 ease-out ${
-                    mobileListOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-            </div>
+            {/* Mobile toggle for region list (Korea 17 regions) */}
+            {!isRussia && (
+              <div className="mt-3 lg:hidden">
+                <button
+                  id="toggle-city-list-btn"
+                  type="button"
+                  onClick={() => setMobileListOpen((prev) => !prev)}
+                  aria-expanded={mobileListOpen}
+                  aria-controls="city-quick-grid"
+                  className="lg-card glass-interactive glass-elastic w-full min-h-[44px] flex items-center justify-between rounded-[16px] px-4 py-3 text-[13px] font-semibold text-slate-800 hover:text-slate-950"
+                >
+                  <span>{mobileListOpen ? copy.hideList : copy.listView}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-slate-600 transition-transform duration-150 ease-out ${
+                      mobileListOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Right: Region Selector Cards (Full unclipped grid expansion) */}
           <div
             ref={gridSectionRef}
-            className={`lg:col-span-5 quick-grid-accordion ${mobileListOpen ? 'is-open' : ''}`}
+            className={`lg:col-span-5 quick-grid-accordion ${isRussia || mobileListOpen ? 'is-open' : ''}`}
           >
             <div className="quick-grid-accordion-inner">
               <div
                 id="city-quick-grid"
-                className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5 pt-1 lg:pt-0"
+                className={`grid gap-2.5 pt-1 lg:pt-0 ${
+                  isRussia
+                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-1'
+                    : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-2'
+                }`}
               >
                 {provinces.map((province) => {
                   const isActive = highlightedId === province.id;
@@ -375,20 +417,20 @@ export function ExploreOverview({
                           setHoveredCityId(province.id);
                         }
                       }}
-                      className={`city-card-btn lg-card glass-interactive group flex min-h-[48px] items-center justify-between gap-2 rounded-2xl px-3.5 py-3 text-left ${
-                        isActive ? '!border-white/95 !bg-white/60' : ''
+                      className={`city-card-btn lg-card glass-interactive glass-elastic group flex min-h-[48px] items-center justify-between gap-2 rounded-[16px] px-3.5 py-3 text-left ${
+                        isActive ? '!border-blue-600/35 !bg-blue-50/70' : ''
                       }`}
                     >
                       <span
                         className={`text-[12.5px] sm:text-[13px] font-bold leading-snug break-words ${
-                          isActive ? 'text-sky-800' : 'text-slate-900'
+                          isActive ? 'text-blue-700' : 'text-slate-900'
                         }`}
                       >
                         {label}
                       </span>
                       <ChevronRight
                         className={`h-4 w-4 shrink-0 transition-colors duration-150 ${
-                          isActive ? 'text-sky-600' : 'text-slate-500'
+                          isActive ? 'text-blue-700' : 'text-slate-500'
                         }`}
                       />
                     </button>

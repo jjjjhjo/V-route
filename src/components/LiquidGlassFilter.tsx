@@ -1,34 +1,34 @@
 import { useEffect, useState } from 'react';
-import { applyChromiumClass, createSquircleGlassAssets } from '../utils/liquidGlass';
+import { applyGlassFilterClass, createSquircleGlassAssets } from '../utils/liquidGlass';
 
 /**
- * Provides iOS 26 optical squircle lens refraction (`feDisplacementMap`) scoped
- * strictly to `x="0%" y="0%" width="100%" height="100%"` so Chromium backdrop-filter
- * refracts edges cleanly inside clipped rounded glass layers with zero outer box artifacts.
+ * Provides a lightweight SVG displacement accent for the moving specular sheen.
+ * Native backdrop-filter remains the cross-browser material fallback; this filter
+ * gently bends the highlight layer where SVG displacement filters are supported.
  */
 export function LiquidGlassFilter() {
   const [assets, setAssets] = useState<{
-    isChromium: boolean;
+    supported: boolean;
     displacementUrl: string;
     specularUrl: string;
   }>({
-    isChromium: false,
+    supported: false,
     displacementUrl: '',
     specularUrl: '',
   });
 
   useEffect(() => {
-    const isChromium = applyChromiumClass();
-    if (!isChromium) return;
+    const supported = applyGlassFilterClass();
+    if (!supported) return;
     const generated = createSquircleGlassAssets(140, 140);
     setAssets({
-      isChromium,
+      supported,
       displacementUrl: generated.displacementUrl,
       specularUrl: generated.specularUrl,
     });
   }, []);
 
-  if (!assets.isChromium || !assets.displacementUrl) {
+  if (!assets.supported || !assets.displacementUrl) {
     return null;
   }
 

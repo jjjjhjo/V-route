@@ -40,7 +40,7 @@ test('Country catalog contains only Korea, Japan, and Russia while International
   assert.ok(jpCountry.countries.some((c) => c.id === 'JP' && c.active === false));
 
   const ruCountry = searchGlobalMultilingual('러시아', PLACES, PROVINCES, 'ko');
-  assert.ok(ruCountry.countries.some((c) => c.id === 'RU' && c.active === false));
+  assert.ok(ruCountry.countries.some((c) => c.id === 'RU' && c.active === true));
 
   const krCountry = searchGlobalMultilingual('대한민국', PLACES, PROVINCES, 'en');
   assert.ok(krCountry.countries.some((c) => c.id === 'KR' && c.active === true));

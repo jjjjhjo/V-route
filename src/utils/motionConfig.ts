@@ -1,9 +1,11 @@
 export const IOS_SPRING = {
   type: 'spring' as const,
-  stiffness: 420,
-  damping: 32,
-  mass: 0.8,
+  stiffness: 320,
+  damping: 28,
+  mass: 0.9,
 };
+
+export const IOS_TAP_SCALE = 0.965;
 
 export const SEGMENTED_DRAG_THRESHOLD_PX = 6;
 

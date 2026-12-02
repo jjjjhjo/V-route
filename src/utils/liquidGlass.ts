@@ -13,11 +13,33 @@ export function detectChromiumBrowser(userAgent?: string): boolean {
   return /Chrome|Chromium|Edg|CriOS|OPR/i.test(ua) && !/Firefox|FxiOS/i.test(ua);
 }
 
-export function applyChromiumClass(): boolean {
+/**
+ * Feature-detects the SVG primitives used by the optional optical sheen layer.
+ * This deliberately avoids user-agent checks: iOS Chrome and Edge still use WebKit.
+ */
+export function supportsSvgDisplacementFilter(): boolean {
+  if (typeof document === 'undefined' || typeof CSS === 'undefined') return false;
+  try {
+    const probe = document.createElementNS(
+      'http://www.w3.org/2000/svg',
+      'feDisplacementMap'
+    ) as SVGElement & { scale?: SVGAnimatedNumber };
+    return 'scale' in probe && CSS.supports('filter', 'url(#vroute-liquid-glass-probe)');
+  } catch {
+    return false;
+  }
+}
+
+export function applyGlassFilterClass(): boolean {
   if (typeof document === 'undefined') return false;
-  const isChromium = detectChromiumBrowser();
-  document.documentElement.classList.toggle('is-chromium', isChromium);
-  return isChromium;
+  const supported = supportsSvgDisplacementFilter();
+  document.documentElement.classList.toggle('supports-liquid-glass-filter', supported);
+  return supported;
+}
+
+/** @deprecated Kept as a backwards-compatible alias for older app code. */
+export function applyChromiumClass(): boolean {
+  return applyGlassFilterClass();
 }
 
 /**
@@ -52,8 +74,9 @@ export function computeSquircleRimDisplacement(u: number, v: number): SquircleDi
 }
 
 /**
- * Generates PNG data URLs for an SVG displacement map and top/bottom specular rim sheen
- * to power `<filter id="ios-liquid-glass">` on Chromium browsers.
+ * Generates compact PNG maps for the optional SVG displacement accent used on
+ * the pointer-following specular sheen. The main glass material uses native
+ * backdrop-filter for consistent cross-browser rendering.
  */
 export function createSquircleGlassAssets(width = 160, height = 160): {
   displacementUrl: string;

@@ -2,9 +2,10 @@ export type LanguageCode = 'ko' | 'en' | 'ja' | 'es' | 'zh' | 'ru';
 
 export type LocalizedText = Record<LanguageCode, string>;
 
+export type CountryCode = 'KR' | 'RU' | 'JP';
 export type TabName = 'explore' | 'route' | 'share';
 export type ExploreStage = 'overview' | 'city';
-export type MapProvider = 'naver' | 'kakao' | 'google';
+export type MapProvider = 'naver' | 'kakao' | 'google' | 'osm';
 
 export interface CuratedRouteDaySpec {
   placeIds: string[];
@@ -12,6 +13,7 @@ export interface CuratedRouteDaySpec {
 
 export interface CuratedRoute {
   id: string;
+  countryCode?: CountryCode;
   regionKey: string;
   regionLabel: LocalizedText;
   durationLabel: LocalizedText;
@@ -29,18 +31,23 @@ export interface GeoBounds {
 
 export interface Place {
   id: string;
+  countryCode?: CountryCode;
   provinceCode: string;
   cityCode: string;
   cityKo: string;
   cityEn: string;
   nameKo: string;
   nameEn: string;
+  wikiTitle?: string;
   category: LocalizedText;
   highlight: LocalizedText;
   address: string;
   addressEn: string;
   hours: string;
   price: string;
+  admission?: string;
+  transit?: string;
+  localTip?: string;
   durationMinutes: number;
   photos: string[];
   lat: number;
@@ -73,6 +80,7 @@ export interface HubItem {
 
 export interface ProvinceItem {
   id: string;
+  countryCode?: CountryCode;
   name: LocalizedText;
   pinLat: number;
   pinLng: number;
@@ -91,6 +99,7 @@ export interface RouteDay {
 
 export interface PersistedPlannerState {
   lang: LanguageCode;
+  country?: CountryCode;
   days: RouteDay[];
   savedIds: string[];
   activeDayIdx: number;
@@ -104,6 +113,8 @@ export interface CopyDictionary {
   mainNav: string;
   overviewTitle: string;
   overviewSub: string;
+  overviewTitleRussia: string;
+  overviewSubRussia: string;
   listView: string;
   hideList: string;
   addDaysMore: string;
@@ -113,6 +124,7 @@ export interface CopyDictionary {
   routeSearchPlaceholder: string;
   searchNoResults: string;
   koreaMap: string;
+  russiaMap: string;
   step1: string;
   step1Help: string;
   province: string;
@@ -171,6 +183,9 @@ export interface CopyDictionary {
   naver: string;
   kakao: string;
   google: string;
+  osm: string;
+  routeMapTitle: string;
+  miniMapTitle: string;
   addToCalendar: string;
   calendarModalTitle: string;
   calendarModalSub: string;
@@ -240,6 +255,8 @@ export interface CopyDictionary {
   globalComingSoon: string;
   globalSearchNoMatch: string;
   countryKorea: string;
+  countryJapan: string;
+  countryRussia: string;
   countrySelectorTitle: string;
   countrySelectorSubtitle: string;
   countryModeGlobe: string;
@@ -247,7 +264,12 @@ export interface CopyDictionary {
   countryModeSearch: string;
   countryActiveBadge: string;
   countrySelectKoreaAction: string;
+  countrySelectJapanAction: string;
+  countrySelectRussiaAction: string;
   countryGlobeHint: string;
+  overviewTitleJapan: string;
+  overviewSubJapan: string;
+  japanMap: string;
   categoryAttractions: string;
   categoryCafes: string;
   socialReviewsTitle: string;
@@ -256,6 +278,7 @@ export interface CopyDictionary {
   tiktokYoutubeReview: string;
   aiPlannerTitle: string;
   aiPlannerPlaceholder: string;
+  aiPlannerPlaceholderRussia: string;
   aiPlannerGenerate: string;
   aiPlannerGenerating: string;
   aiPlannerDaysLabel: string;
@@ -270,4 +293,13 @@ export interface CopyDictionary {
   copyShareLink: string;
   shareLinkCopied: string;
   shareLinkLoadedToast: string;
+  purgeAllDataButton: string;
+  purgeAllDataDone: string;
+  aiPlannerEmptyError: string;
+  aiPlannerInvalidError: string;
+  aiPlannerSkeletonText: string;
+  aiPlannerFallbackNotice: string;
+  aiPlannerFallbackNoticeRussia: string;
+  photoLoadingLabel: string;
+  globalSearchEmptyHint: string;
 }

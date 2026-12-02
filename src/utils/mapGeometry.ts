@@ -299,7 +299,12 @@ export function computeBridgePaths(startX: number): BridgeGeometry {
 
 export function buildExternalMapUrl(
   provider: MapProvider,
-  place: Pick<PlaceItem, 'searchQuery' | 'searchQueryEn' | 'lat' | 'lng' | 'nameKo' | 'nameEn'>,
+  place: Pick<PlaceItem, 'searchQuery' | 'searchQueryEn' | 'lat' | 'lng' | 'nameKo' | 'nameEn'> & {
+    countryCode?: 'KR' | 'RU';
+    provinceCode?: string;
+    city?: string;
+    id?: string;
+  },
   lang: LanguageCode
 ): string {
   const koLabel = place.nameKo || place.searchQuery;
@@ -308,6 +313,18 @@ export function buildExternalMapUrl(
       ? place.nameKo || place.searchQuery
       : place.nameEn || place.searchQueryEn || place.searchQuery;
   const hasCoords = Number.isFinite(place.lat) && Number.isFinite(place.lng);
+  const isRussia =
+    place.countryCode === 'RU' ||
+    Boolean(place.provinceCode?.startsWith('RU_')) ||
+    Boolean(place.city?.startsWith('RU_')) ||
+    Boolean(place.id?.startsWith('ru-'));
+
+  if (provider === 'osm') {
+    if (hasCoords) {
+      return `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=16/${place.lat}/${place.lng}`;
+    }
+    return `https://www.openstreetmap.org/search?query=${encodeURIComponent(googleLabel)}`;
+  }
 
   if (provider === 'naver') {
     if (hasCoords) {
@@ -324,6 +341,9 @@ export function buildExternalMapUrl(
   }
 
   if (hasCoords) {
+    if (isRussia) {
+      return `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
+    }
     return `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&query=${encodeURIComponent(googleLabel)}`;
   }
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(googleLabel)}`;
@@ -333,11 +353,21 @@ export type SocialReviewProvider = 'naverPlace' | 'instagram' | 'tiktokYoutube';
 
 export function buildExternalSocialUrl(
   provider: SocialReviewProvider,
-  place: Pick<PlaceItem, 'nameKo' | 'nameEn' | 'searchQuery' | 'cityKo'>,
+  place: Pick<PlaceItem, 'nameKo' | 'nameEn' | 'searchQuery' | 'cityKo'> & {
+    countryCode?: 'KR' | 'RU';
+    provinceCode?: string;
+    city?: string;
+    id?: string;
+  },
   lang: LanguageCode
 ): string {
   const koName = (place.nameKo || place.searchQuery || '').trim();
   const enName = (place.nameEn || koName).trim();
+  const isRussia =
+    place.countryCode === 'RU' ||
+    Boolean(place.provinceCode?.startsWith('RU_')) ||
+    Boolean(place.city?.startsWith('RU_')) ||
+    Boolean(place.id?.startsWith('ru-'));
 
   if (provider === 'naverPlace') {
     const q = place.cityKo && !koName.includes(place.cityKo) ? `${place.cityKo} ${koName}` : koName;
@@ -345,8 +375,9 @@ export function buildExternalSocialUrl(
   }
 
   if (provider === 'instagram') {
-    const rawTag = koName.replace(/[^a-zA-Z0-9가-힣ぁ-んァ-ヶ一-龯]/g, '');
-    return `https://www.instagram.com/explore/tags/${encodeURIComponent(rawTag || koName)}/`;
+    const baseTagSource = isRussia && lang !== 'ko' ? enName : koName;
+    const rawTag = baseTagSource.replace(/[^a-zA-Z0-9가-힣ぁ-んァ-ヶ一-龯а-яА-ЯёЁ]/g, '');
+    return `https://www.instagram.com/explore/tags/${encodeURIComponent(rawTag || enName)}/`;
   }
 
   const query = lang === 'ko' ? `${koName} 후기` : `${enName} review`;

@@ -6,8 +6,8 @@ import type { LanguageCode } from '../types/kroute.ts';
 
 const ALL_LANGS: LanguageCode[] = ['ko', 'en', 'ja', 'es', 'zh', 'ru'];
 
-test('CURATED_ROUTES defines 16 complete multi-language courses with valid PLACES ids', () => {
-  assert.equal(CURATED_ROUTES.length, 16);
+test('CURATED_ROUTES defines 20 complete multi-language courses (16 KR + 4 RU) with valid place ids', () => {
+  assert.equal(CURATED_ROUTES.length, 20);
 
   const ids = new Set<string>();
   for (const route of CURATED_ROUTES) {

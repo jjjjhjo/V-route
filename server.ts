@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkIpRateLimit, extractClientIp } from './api/_security.ts';
+import { checkIpRateLimit } from './api/_security.ts';
 import { handleAiPlannerRequest } from './api/ai-planner.ts';
 import { handleTourRequest } from './api/tour.ts';
 
@@ -12,14 +12,27 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
-  app.set('trust proxy', 1);
+  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+  app.set(
+    'trust proxy',
+    Number.isInteger(trustProxyHops) && trustProxyHops >= 1 && trustProxyHops <= 5
+      ? trustProxyHops
+      : false
+  );
   app.disable('x-powered-by');
   const httpServer = http.createServer(app);
   const port = Number(process.env.PORT) || 3000;
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ko.wikipedia.org https://en.wikipedia.org https://ru.wikipedia.org https://commons.wikimedia.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://calendar.google.com; object-src 'none'; upgrade-insecure-requests"
+    );
+    if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
     res.setHeader(
       'Permissions-Policy',
       'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'
@@ -37,13 +50,33 @@ async function startServer() {
     return res.json({ ok: true });
   });
 
+  app.get('/robots.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    return res.send(`User-agent: *
+Allow: /
+Sitemap: https://vroute.ai.studio/sitemap.xml
+`);
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    return res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://vroute.ai.studio/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
+`);
+  });
+
   app.all('/api/ai-planner', async (req, res) => {
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
       return res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'Only POST requests are allowed.' });
     }
-    const clientIp = extractClientIp(req.headers, req.ip);
-    const limit = checkIpRateLimit(clientIp);
+    const limit = checkIpRateLimit(req.ip || 'unknown');
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSec));
       return res.status(429).json({
@@ -64,8 +97,7 @@ async function startServer() {
       res.setHeader('Allow', 'GET');
       return res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'Only GET requests are allowed.' });
     }
-    const clientIp = extractClientIp(req.headers, req.ip);
-    const limit = checkIpRateLimit(clientIp);
+    const limit = checkIpRateLimit(req.ip || 'unknown');
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSec));
       return res.status(429).json({
@@ -84,6 +116,9 @@ async function startServer() {
         arrange: req.query.arrange,
         numOfRows: req.query.numOfRows,
         pageNo: req.query.pageNo,
+        mapX: req.query.mapX,
+        mapY: req.query.mapY,
+        radius: req.query.radius,
       });
       return res.status(result.status).json(result.body);
     } catch {

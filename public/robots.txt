@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vroute.ai.studio/sitemap.xml

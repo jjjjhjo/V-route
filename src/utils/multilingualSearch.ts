@@ -108,7 +108,7 @@ export const COUNTRY_CATALOG: CountryCatalogEntry[] = [
   },
   {
     id: 'RU',
-    active: false,
+    active: true,
     labelByLang: {
       ko: '러시아',
       en: 'Russia',
@@ -122,20 +122,44 @@ export const COUNTRY_CATALOG: CountryCatalogEntry[] = [
       '모스크바',
       '블라디보스토크',
       '상트페테르부르크',
+      '이르쿠츠크',
+      '바이칼',
+      '알혼섬',
+      '무르만스크',
+      '카잔',
       'russia',
       'moscow',
       'vladivostok',
       'saint petersburg',
+      'st petersburg',
+      'irkutsk',
+      'baikal',
+      'olkhon',
+      'murmansk',
+      'kazan',
       'ロシア',
       'モスクワ',
       'ウラジオストク',
+      'サンクトペテルブルク',
+      'バイカル',
       'rusia',
       'moscú',
+      'san petersburgo',
       '俄罗斯',
       '莫斯科',
+      '圣彼得堡',
+      '海参崴',
+      '贝加尔湖',
       'россия',
       'москва',
       'владивосток',
+      'санкт-петербург',
+      'питер',
+      'иркутск',
+      'байкал',
+      'ольхон',
+      'мурманск',
+      'казань',
     ],
   },
 ];
@@ -213,11 +237,12 @@ export function searchGlobalMultilingual(
       return n.includes(queryNorm) || (queryNorm.length >= 2 && queryNorm.includes(n));
     });
     if (matchedAlias) {
+      const labelEn = entry.labelByLang.en || entry.id;
       countries.push({
         id: entry.id,
         active: entry.active,
         title: entry.labelByLang[activeLang] || entry.labelByLang.en,
-        subtitle: entry.active ? 'South Korea · V.ROUTE' : 'Global Coming Soon',
+        subtitle: entry.active ? `${labelEn} · V.ROUTE` : 'Global Coming Soon',
       });
     }
   }

@@ -128,3 +128,37 @@ test('searchPlaces finds landmarks across Korean, English, Japanese, and Chinese
   assert.ok(searchPlaces('城山日出峰', PLACES, getProvince, getHubLabel, 'ja').some((p) => p.id === 'jj-001'));
   assert.ok(searchPlaces('海云台', PLACES, getProvince, getHubLabel, 'zh').some((p) => p.id === 'bs-001'));
 });
+
+test('buildExternalMapUrl builds OpenStreetMap and Google Maps query URLs for Russia', () => {
+  const kremlin = {
+    id: 'ru-msk-01',
+    city: 'RU_MOSCOW',
+    cityKo: '모스크바',
+    cityEn: 'Moscow',
+    nameKo: '모스크바 크렘린',
+    nameEn: 'Moscow Kremlin',
+    categoryKo: '랜드마크',
+    categoryEn: 'Landmark',
+    district: '모스크바',
+    hours: '10:00-17:00',
+    price: 'RUB 1000',
+    durationMinutes: 120,
+    address: 'Moscow, 103132',
+    addressEn: 'Moscow, 103132',
+    searchQuery: '모스크바 크렘린',
+    searchQueryEn: 'Moscow Kremlin',
+    lat: 55.752,
+    lng: 37.6175,
+    highlightKo: '',
+    highlightEn: '',
+    photos: [],
+    tags: [],
+  };
+
+  const osmUrl = buildExternalMapUrl('osm', kremlin, 'ru');
+  assert.equal(osmUrl, 'https://www.openstreetmap.org/?mlat=55.752&mlon=37.6175#map=16/55.752/37.6175');
+
+  const googleRuUrl = buildExternalMapUrl('google', kremlin, 'ko');
+  assert.equal(googleRuUrl, 'https://www.google.com/maps/search/?api=1&query=55.752,37.6175');
+});
+

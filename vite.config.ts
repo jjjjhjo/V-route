@@ -11,6 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig(() => {
   return {
     root: process.cwd(),
+    publicDir: 'public',
     plugins: [
       react(),
       tailwindcss(),
@@ -58,6 +59,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,json}'],
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
@@ -80,7 +82,7 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /^https:\/\/(?:ko|en)\.wikipedia\.org\/w\/api\.php.*/i,
+              urlPattern: /^https:\/\/(?:ko|en|ru)\.wikipedia\.org\/w\/api\.php.*/i,
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'wikipedia-api-cache',

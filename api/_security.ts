@@ -7,6 +7,8 @@ interface RateLimitBucket {
 }
 
 const rateLimitStore = new Map<string, RateLimitBucket>();
+const MAX_RATE_LIMIT_BUCKETS = 5_000;
+let rateLimitRequestCounter = 0;
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -49,12 +51,13 @@ export function checkIpRateLimit(
   windowMs = API_RATE_LIMIT_WINDOW_MS,
   store: Map<string, RateLimitBucket> = rateLimitStore
 ): RateLimitResult {
-  // Periodic pruning prevents unbounded memory growth on long-lived servers
-  if (store.size > 1000) {
+  // Keep memory bounded even if many distinct client addresses are observed.
+  // Vercel overwrites X-Forwarded-For at its edge; self-hosted Express routes
+  // use req.ip (with a trusted proxy hop) instead of trusting raw request headers.
+  rateLimitRequestCounter += 1;
+  if (rateLimitRequestCounter % 128 === 0) {
     for (const [key, entry] of store.entries()) {
-      if (entry.resetAt <= now) {
-        store.delete(key);
-      }
+      if (entry.resetAt <= now) store.delete(key);
     }
   }
 
@@ -62,6 +65,10 @@ export function checkIpRateLimit(
   const existing = store.get(normalizedIp);
 
   if (!existing || existing.resetAt <= now) {
+    if (store.size >= MAX_RATE_LIMIT_BUCKETS) {
+      const oldestKey = store.keys().next().value;
+      if (oldestKey !== undefined) store.delete(oldestKey);
+    }
     store.set(normalizedIp, { count: 1, resetAt: now + windowMs });
     return {
       allowed: true,
@@ -79,6 +86,8 @@ export function checkIpRateLimit(
   }
 
   existing.count += 1;
+  store.delete(normalizedIp);
+  store.set(normalizedIp, existing);
   return {
     allowed: true,
     remaining: Math.max(0, maxRequests - existing.count),
@@ -88,7 +97,10 @@ export function checkIpRateLimit(
 
 export function resetRateLimitStore(): void {
   rateLimitStore.clear();
+  rateLimitRequestCounter = 0;
 }
+
+export const RATE_LIMIT_MAX_BUCKETS = MAX_RATE_LIMIT_BUCKETS;
 
 export function jsonErrorResponse(
   status: number,

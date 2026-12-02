@@ -426,7 +426,7 @@ export const PROVINCES_PART_2: RawProvinceBundle[] = [
           name: {
             ko: '울릉 · 독도',
             en: 'Ulleung · Dokdo',
-            ja: '鬱陵・独島',
+            ja: '鬱陵・独島（トクト）',
             es: 'Ulleung · Dokdo',
             zh: '郁陵 · 独岛',
             ru: 'Уллындо · Токто',
@@ -571,7 +571,7 @@ export const PROVINCES_PART_2: RawProvinceBundle[] = [
       makePlace({
         id: 'gb-007c', provinceCode: 'GYEONGBUK', cityCode: 'gb-ulleung-dokdo', cityKo: '독도', cityEn: 'Dokdo', hubIndex: 4, placeIndex: 1,
         lat: 37.2414, lng: 131.8648, searchQuery: '독도', searchQueryEn: 'Dokdo Island', catKey: 'Island & Ocean',
-        name: { ko: '독도', en: 'Dokdo', ja: '独島', es: 'Islotes de Dokdo', zh: '独岛', ru: 'Острова Токто' },
+        name: { ko: '독도', en: 'Dokdo', ja: '独島（トクト）', es: 'Dokdo', zh: '独岛', ru: 'Токто' },
         highlight: { ko: '동도와 서도로 이루어진 대한민국 최동단의 천연기념물 화산섬', en: 'Korea’s easternmost rocky volcanic islets rising from the deep East Sea', ja: '東島と西島からなる韓国最東端の天然記念物・火山島', es: 'Islotes volcánicos más orientales de Corea en el Mar del Este', zh: '由东岛与西岛组成的韩国最东端天然纪念物火山岛屿', ru: 'Самые восточные скалистые вулканические острова Кореи' },
         address: '경북 울릉군 울릉읍 독도이사부길 55', addressEn: '55 Dokdoisabu-gil, Ulleung-eup, Ulleung-gun, Gyeongsangbuk-do', hours: '여객선 입도 시간 기준', price: '여객선 별도', durationMinutes: 120,
       }),

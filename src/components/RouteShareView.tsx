@@ -122,12 +122,12 @@ export function RouteShareView({
     <section className="space-y-5">
       {/* Top Section: Friend Course Code Import */}
       <div
-        className={`planner-box lg-card glass-popover-host rounded-3xl p-4 sm:p-6 !overflow-visible ${
+        className={`planner-box lg-card glass-popover-host rounded-[24px] p-4 sm:p-6 !overflow-visible ${
           topCalendarOpen || previewCalendarOpen ? 'z-30' : 'z-10'
         }`}
       >
         <span aria-hidden="true" className="glass-host-surface glass-host-surface-card" />
-        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-white/65">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200/75">
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               {copy.shareTabTitle}
@@ -171,7 +171,7 @@ export function RouteShareView({
               if (decodeError) setDecodeError(false);
             }}
             placeholder={copy.friendCodePlaceholder}
-            className="glass-subsurface w-full rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-900 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-colors duration-150 resize-none"
+            className="glass-subsurface w-full rounded-[16px] px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-900 placeholder:text-slate-500 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition-colors duration-150 resize-none"
           />
 
           <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +179,7 @@ export function RouteShareView({
               type="button"
               data-action="paste-load-code"
               onClick={() => void handlePasteAndLoad()}
-              className="glass-subsurface glass-interactive min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold text-sky-700"
+              className="glass-subsurface glass-interactive glass-elastic min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold text-blue-700"
             >
               <ClipboardPaste className="h-4 w-4 shrink-0" />
               <span>{copy.friendCodePasteLoadButton}</span>
@@ -190,7 +190,7 @@ export function RouteShareView({
                 type="button"
                 data-action="load-share-code"
                 onClick={() => parseAndPreview(rawCodeInput)}
-                className="lg-cta-sky glass-interactive min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold"
+                className="lg-cta-sky glass-interactive glass-elastic min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold"
               >
                 <span>{copy.friendCodeLoadButton}</span>
               </button>
@@ -199,8 +199,9 @@ export function RouteShareView({
 
           {decodeError && (
             <p
+              role="alert"
               data-testid="share-code-error"
-              className="rounded-2xl border border-rose-300/80 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+              className="rounded-[12px] border border-rose-300/80 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-700"
             >
               {copy.friendCodeInvalid}
             </p>
@@ -209,9 +210,9 @@ export function RouteShareView({
           {decodedShare && (
             <div
               data-testid="share-code-preview"
-              className="glass-subsurface stage-enter rounded-2xl p-4 border border-white/80 space-y-3"
+              className="glass-subsurface stage-enter rounded-[16px] p-4 space-y-3"
             >
-              <div className="text-xs font-bold text-sky-800">
+              <div className="text-xs font-bold text-blue-700">
                 {copy.friendCodePreviewTitle}
               </div>
 
@@ -219,9 +220,9 @@ export function RouteShareView({
                 {decodedShare.days.map((daySpec, dIdx) => (
                   <div
                     key={`preview-day-${dIdx}`}
-                    className="glass-subsurface-subtle rounded-xl px-3 py-2 text-xs text-slate-800"
+                    className="glass-subsurface-subtle rounded-[12px] px-3 py-2 text-xs text-slate-800"
                   >
-                    <span className="font-bold text-sky-700 mr-2">
+                    <span className="font-bold text-blue-700 mr-2">
                       {formatDayLabel(lang, dIdx + 1)}
                     </span>
                     <span className="leading-relaxed">
@@ -241,7 +242,7 @@ export function RouteShareView({
                   type="button"
                   data-action="apply-share-replace"
                   onClick={() => handleApplyDecoded('replace')}
-                  className="lg-cta-sky glass-interactive min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
+                  className="lg-cta-sky glass-interactive glass-elastic min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
                 >
                   <Replace className="h-3.5 w-3.5 shrink-0" />
                   <span>{copy.friendCodeReplaceButton}</span>
@@ -250,7 +251,7 @@ export function RouteShareView({
                   type="button"
                   data-action="apply-share-append"
                   onClick={() => handleApplyDecoded('append')}
-                  className="glass-subsurface-subtle glass-interactive min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-sky-700"
+                  className="glass-subsurface-subtle glass-interactive glass-elastic min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-blue-700"
                 >
                   <FolderPlus className="h-3.5 w-3.5 shrink-0" />
                   <span>{copy.friendCodeAppendButton}</span>
@@ -273,8 +274,8 @@ export function RouteShareView({
       </div>
 
       {/* Bottom Section: Curated Travel Courses */}
-      <div className="planner-box lg-card rounded-3xl p-4 sm:p-6">
-        <div className="pb-4 border-b border-white/65">
+      <div className="planner-box lg-card rounded-[24px] p-4 sm:p-6">
+        <div className="pb-4 border-b border-slate-200/75">
           <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
             {copy.curatedRoutesTitle}
           </h2>
@@ -289,7 +290,7 @@ export function RouteShareView({
             type="button"
             data-curated-filter="ALL"
             onClick={() => setActiveRegionKey('ALL')}
-            className={`glass-interactive shrink-0 min-h-[44px] rounded-full px-3.5 py-2 text-xs font-semibold ${
+            className={`glass-interactive glass-elastic shrink-0 min-h-[44px] rounded-full px-3.5 py-2 text-xs font-semibold ${
               activeRegionKey === 'ALL'
                 ? 'lg-refraction lg-chip-active font-bold'
                 : 'lg-card text-slate-700 hover:text-slate-950'
@@ -305,7 +306,7 @@ export function RouteShareView({
                 type="button"
                 data-curated-filter={region.key}
                 onClick={() => setActiveRegionKey(region.key)}
-                className={`glass-interactive shrink-0 min-h-[44px] rounded-full px-3.5 py-2 text-xs font-semibold ${
+                className={`glass-interactive glass-elastic shrink-0 min-h-[44px] rounded-full px-3.5 py-2 text-xs font-semibold ${
                   isActive
                     ? 'lg-refraction lg-chip-active font-bold'
                     : 'lg-card text-slate-700 hover:text-slate-950'
@@ -323,15 +324,16 @@ export function RouteShareView({
             <article
               key={route.id}
               data-curated-route={route.id}
-              className="glass-subsurface rounded-2xl p-4 flex flex-col justify-between gap-3.5"
+              className="glass-subsurface rounded-[16px] p-4 flex flex-col justify-between gap-3.5"
             >
               <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="glass-subsurface-subtle inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-sky-700">
-                    <Compass className="h-3 w-3" />
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                  <span className="inline-flex items-center gap-1 text-blue-700">
+                    <Compass className="h-3 w-3 shrink-0" />
                     <span>{route.regionLabel[lang]}</span>
                   </span>
-                  <span className="glass-subsurface-subtle rounded-full px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                  <span aria-hidden="true" className="text-slate-400">·</span>
+                  <span className="text-slate-600 tabular-nums">
                     {route.durationLabel[lang]}
                   </span>
                 </div>
@@ -349,9 +351,9 @@ export function RouteShareView({
                   {route.days.map((daySpec, dIdx) => (
                     <div
                       key={`${route.id}-day-${dIdx}`}
-                      className="glass-subsurface-subtle rounded-xl px-3 py-2 text-[11.5px] leading-relaxed text-slate-800"
+                      className="glass-subsurface-subtle rounded-[12px] px-3 py-2 text-[11.5px] leading-relaxed text-slate-800"
                     >
-                      <span className="font-bold text-sky-700 mr-1.5">
+                      <span className="font-bold text-blue-700 mr-1.5">
                         {formatDayLabel(lang, dIdx + 1)}
                       </span>
                       <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
@@ -366,7 +368,7 @@ export function RouteShareView({
                               <button
                                 type="button"
                                 onClick={() => onOpenDetail(id)}
-                                className="font-medium text-slate-800 hover:text-sky-700 underline-offset-2 hover:underline text-left"
+                                className="font-medium text-slate-800 hover:text-blue-700 underline-offset-2 hover:underline text-left"
                               >
                                 {getPlaceName(place, lang)}
                               </button>
@@ -385,7 +387,7 @@ export function RouteShareView({
                 onClick={() =>
                   onApplyDays(route.days, 'replace', copy.curatedRouteAppliedToast)
                 }
-                className="lg-cta-sky glass-interactive min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold"
+                className="lg-cta-sky glass-interactive glass-elastic min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold"
               >
                 <span>{copy.applyCuratedRoute}</span>
               </button>

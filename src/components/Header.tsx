@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, ChevronDown, Compass, Globe, Globe2, Info } from 'lucide-react';
+import { Check, ChevronDown, Globe, Globe2, Info } from 'lucide-react';
 import { COPY, LANGUAGES } from '../data/copy';
-import type { LanguageCode } from '../types/kroute';
-import { IOS_SPRING } from '../utils/motionConfig';
+import type { CountryCode, LanguageCode } from '../types/kroute';
+import { IOS_SPRING, IOS_TAP_SCALE } from '../utils/motionConfig';
 import { COUNTRY_CATALOG } from '../utils/multilingualSearch';
 
 interface HeaderProps {
   lang: LanguageCode;
+  activeCountry: CountryCode;
+  condensed?: boolean;
   onChangeLang: (lang: LanguageCode) => void;
+  onSelectCountry: (country: CountryCode) => void;
   onGoLanding: () => void;
   onOpenAppInfo: () => void;
   onNotify?: (message: string, tone?: 'success' | 'info') => void;
@@ -16,7 +19,10 @@ interface HeaderProps {
 
 export function Header({
   lang,
+  activeCountry,
+  condensed = false,
   onChangeLang,
+  onSelectCountry,
   onGoLanding,
   onOpenAppInfo,
   onNotify,
@@ -57,38 +63,55 @@ export function Header({
   }, [langOpen, countryOpen]);
 
   return (
-    <header className="relative z-50 shrink-0 overflow-visible px-2 pt-[max(10px,env(safe-area-inset-top))] pb-2 sm:px-5">
-      <div className="top-header-inner ios-glass-dock mx-auto flex h-14 w-full max-w-[1440px] shrink-0 items-center justify-between gap-1.5 sm:gap-2 overflow-visible rounded-full px-2 sm:px-4">
+    <header className="relative z-50 shrink-0 overflow-x-clip px-2 pt-[max(10px,env(safe-area-inset-top))] pb-2 sm:px-5">
+      <div
+        data-testid="top-header-dock"
+        data-condensed={condensed ? 'true' : 'false'}
+        className={`top-header-inner ios-glass-dock mx-auto flex w-full box-border items-center justify-between gap-1 sm:gap-2 rounded-full px-1.5 sm:px-3.5 ${
+          condensed
+            ? 'is-condensed h-12 max-w-[min(94vw,680px)]'
+            : 'h-14 max-w-full'
+        }`}
+      >
         <span aria-hidden="true" className="glass-host-surface glass-host-surface-pill" />
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2.5 overflow-visible">
-          <motion.button
-            type="button"
-            data-motion="true"
-            whileTap={{ scale: 0.97 }}
-            transition={IOS_SPRING}
-            onClick={onGoLanding}
-            className="glass-interactive glass-elastic flex h-10 shrink-0 items-center gap-1.5 sm:gap-2 rounded-full px-1 sm:px-1.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            aria-label={copy.appTitle}
-          >
-            <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-sm shadow-sky-500/20">
-              <Compass className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={2.1} />
+        {/* 1. Left Fixed Brand Logo */}
+        <motion.button
+          type="button"
+          data-motion="true"
+          whileTap={{ scale: IOS_TAP_SCALE }}
+          transition={IOS_SPRING}
+          onClick={onGoLanding}
+          className="glass-interactive glass-elastic flex h-11 shrink-0 items-center gap-1.5 sm:gap-2 rounded-full px-1 sm:px-1.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          aria-label={copy.appTitle}
+        >
+          <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-[10px] overflow-hidden shadow-sm shadow-sky-500/20">
+            <img src="/icon.svg" alt="V.ROUTE" className="h-full w-full object-cover" />
+          </span>
+          <span className="flex flex-col justify-center leading-tight shrink-0">
+            <span className="shrink-0 whitespace-nowrap text-xs sm:text-sm font-bold tracking-tight text-slate-900 leading-none">
+              V.ROUTE
             </span>
-            <span className="flex flex-col justify-center leading-tight">
-              <span className="shrink-0 whitespace-nowrap text-xs sm:text-sm font-bold tracking-tight text-slate-900 leading-none">
-                V.ROUTE
-              </span>
+            {!condensed && (
               <span className="mt-0.5 hidden whitespace-nowrap text-[10.5px] font-medium text-slate-600 md:inline leading-none">
-                {copy.overviewTitle}
+                {activeCountry === 'RU'
+                  ? copy.overviewTitleRussia
+                  : activeCountry === 'JP'
+                    ? copy.overviewTitleJapan
+                    : copy.overviewTitle}
               </span>
-            </span>
-          </motion.button>
+            )}
+          </span>
+        </motion.button>
 
-          <div className="relative shrink-0" ref={countryMenuRef}>
+        {/* 2. Middle Adaptive Controls: Country & Language Selectors */}
+        <div className="flex flex-1 min-w-0 items-center justify-end sm:justify-center gap-1 sm:gap-2">
+          {/* Country Selector */}
+          <div className="relative min-w-0 flex-1 max-w-[130px] sm:max-w-[170px]" ref={countryMenuRef}>
             <motion.button
               type="button"
               data-motion="true"
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: IOS_TAP_SCALE }}
               transition={IOS_SPRING}
               data-testid="country-selector-trigger"
               aria-label={copy.countrySelectorTitle}
@@ -98,10 +121,16 @@ export function Header({
                 setCountryOpen((prev) => !prev);
                 setLangOpen(false);
               }}
-              className="glass-subsurface glass-interactive glass-elastic inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 sm:px-3.5 text-xs sm:text-sm font-bold text-[#1D4ED8] hover:text-blue-900 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="glass-subsurface glass-interactive glass-elastic min-w-0 flex-1 w-full overflow-hidden flex items-center justify-between gap-1 h-11 rounded-full px-2 sm:px-2.5 text-xs sm:text-sm font-bold text-[#1D4ED8] hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
               <Globe2 className="h-3.5 w-3.5 shrink-0" />
-              <span className="whitespace-nowrap shrink-0">{copy.countryKorea}</span>
+              <span className="block min-w-0 truncate">
+                {activeCountry === 'RU'
+                  ? copy.countryRussia
+                  : activeCountry === 'JP'
+                    ? copy.countryJapan
+                    : copy.countryKorea}
+              </span>
               <ChevronDown
                 className={`h-3 w-3 shrink-0 opacity-75 transition-transform duration-300 ease-out ${
                   countryOpen ? 'rotate-180' : ''
@@ -123,28 +152,32 @@ export function Header({
               }
               transition={IOS_SPRING}
               style={{ pointerEvents: countryOpen ? 'auto' : 'none', transformOrigin: 'top left' }}
-              className="language-menu ios-glass-sheet is-floating-panel absolute left-0 top-full mt-2 w-60 sm:w-64 max-h-[65dvh] overflow-y-auto rounded-2xl p-1.5 z-50"
+              className="language-menu ios-glass-sheet is-floating-panel absolute left-0 top-full mt-2 w-60 sm:w-64 max-h-[65dvh] overflow-y-auto rounded-[20px] p-1.5 z-50"
             >
               {COUNTRY_CATALOG.map((country) => {
                 const label = country.labelByLang[lang] || country.labelByLang.en;
+                const isSelected = country.id === activeCountry;
                 return (
                   <button
                     key={country.id}
                     type="button"
                     role="option"
-                    aria-selected={country.active}
+                    aria-selected={isSelected}
                     data-country-option={country.id}
                     onClick={() => {
                       if (country.active) {
+                        onSelectCountry(country.id as CountryCode);
                         setCountryOpen(false);
                       } else {
                         onNotify?.(`${label} · ${copy.globalComingSoon}`, 'info');
                       }
                     }}
-                    className={`glass-interactive flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[13px] ${
-                      country.active
-                        ? 'bg-[rgba(37,99,235,0.12)] text-[#1D4ED8] font-bold'
-                        : 'text-slate-700 font-semibold hover:bg-slate-900/5'
+                    className={`glass-interactive flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[14px] px-3 py-2 text-left text-[13px] ${
+                      isSelected
+                        ? 'bg-[rgba(29,78,216,0.1)] text-[#1D4ED8] font-bold'
+                        : country.active
+                          ? 'text-slate-900 font-bold hover:bg-slate-900/5'
+                          : 'text-slate-700 font-semibold hover:bg-slate-900/5'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
@@ -153,7 +186,7 @@ export function Header({
                     {country.active ? (
                       <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#1D4ED8]">
                         <span>{copy.countryActiveBadge}</span>
-                        <Check className="h-3.5 w-3.5" />
+                        {isSelected && <Check className="h-3.5 w-3.5" />}
                       </span>
                     ) : (
                       <span className="shrink-0 text-[11px] font-medium text-slate-500">
@@ -165,14 +198,13 @@ export function Header({
               })}
             </motion.div>
           </div>
-        </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <div className="relative shrink-0" ref={langMenuRef}>
+          {/* Language Selector */}
+          <div className="relative min-w-0 flex-1 max-w-[115px] sm:max-w-[155px]" ref={langMenuRef}>
             <motion.button
               type="button"
               data-motion="true"
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: IOS_TAP_SCALE }}
               transition={IOS_SPRING}
               id="lang-trigger"
               aria-label={copy.language}
@@ -182,10 +214,10 @@ export function Header({
                 setLangOpen((prev) => !prev);
                 setCountryOpen(false);
               }}
-              className="ios-glass-dock glass-interactive glass-elastic inline-flex h-9 sm:h-10 shrink-0 items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-3.5 text-xs sm:text-sm font-semibold text-slate-900 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="ios-glass-dock glass-interactive glass-elastic min-w-0 flex-1 w-full overflow-hidden flex items-center justify-between gap-1 h-11 rounded-full px-2 sm:px-2.5 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
-              <Globe className="h-3.5 w-3.5 shrink-0 text-sky-600" />
-              <span className="whitespace-nowrap shrink-0">{currentLang.label}</span>
+              <Globe className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+              <span className="block min-w-0 truncate">{currentLang.label}</span>
               <ChevronDown
                 className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform duration-300 ease-out ${
                   langOpen ? 'rotate-180' : ''
@@ -206,7 +238,7 @@ export function Header({
               }
               transition={IOS_SPRING}
               style={{ pointerEvents: langOpen ? 'auto' : 'none', transformOrigin: 'top right' }}
-              className="language-menu ios-glass-sheet is-floating-panel absolute right-0 top-full mt-2 w-44 rounded-2xl p-1.5 z-50"
+              className="language-menu ios-glass-sheet is-floating-panel absolute right-0 top-full mt-2 w-44 rounded-[20px] p-1.5 z-50"
             >
               {LANGUAGES.map((item) => {
                 const isSelected = item.id === lang;
@@ -221,9 +253,9 @@ export function Header({
                       onChangeLang(item.id);
                       setLangOpen(false);
                     }}
-                    className={`glass-interactive flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] ${
+                    className={`glass-interactive flex min-h-[44px] w-full items-center justify-between rounded-[14px] px-3 py-2 text-left text-[13px] ${
                       isSelected
-                        ? 'bg-[rgba(37,99,235,0.12)] text-[#1D4ED8] font-bold'
+                        ? 'bg-[rgba(29,78,216,0.1)] text-[#1D4ED8] font-bold'
                         : 'text-[#0F172A] font-semibold hover:bg-slate-900/5'
                     }`}
                   >
@@ -243,21 +275,22 @@ export function Header({
               })}
             </motion.div>
           </div>
-
-          <motion.button
-            type="button"
-            data-motion="true"
-            whileTap={{ scale: 0.97 }}
-            transition={IOS_SPRING}
-            id="app-info-trigger"
-            data-action="open-app-info"
-            aria-label={copy.appInfoButton}
-            onClick={onOpenAppInfo}
-            className="ios-glass-dock glass-interactive glass-elastic flex h-8 w-8 sm:h-9 sm:w-9 aspect-square shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-sky-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-          >
-            <Info className="h-4 w-4" />
-          </motion.button>
         </div>
+
+        {/* 3. Right Fixed Info Button */}
+        <motion.button
+          type="button"
+          data-motion="true"
+          whileTap={{ scale: IOS_TAP_SCALE }}
+          transition={IOS_SPRING}
+          id="app-info-trigger"
+          data-action="open-app-info"
+          aria-label={copy.appInfoButton}
+          onClick={onOpenAppInfo}
+          className="ios-glass-dock glass-interactive glass-elastic flex h-11 w-11 aspect-square shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-sky-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+        >
+          <Info className="h-4 w-4" />
+        </motion.button>
       </div>
     </header>
   );
