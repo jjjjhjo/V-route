@@ -18,6 +18,8 @@ interface LandingPortalProps {
   onExploreRussia: () => void;
   onExploreJapan?: () => void;
   onExploreSingapore?: () => void;
+  onExploreHongKong?: () => void;
+  onExploreMacau?: () => void;
   onSelectPlace: (provinceId: string, placeId: string) => void;
   onSelectProvince: (provinceId: string) => void;
 }
@@ -30,6 +32,10 @@ const RUSSIA_LON_DEG = 82.0;
 const RUSSIA_LAT_DEG = 60.0;
 const SINGAPORE_LON_DEG = 103.8198;
 const SINGAPORE_LAT_DEG = 1.3521;
+const HONG_KONG_LON_DEG = 114.1694;
+const HONG_KONG_LAT_DEG = 22.3193;
+const MACAU_LON_DEG = 113.5439;
+const MACAU_LAT_DEG = 22.1987;
 
 // Simplified continent coastline polygons [lon, lat] for lightweight interactive globe rendering
 const CONTINENT_POLYS: [number, number][][] = [
@@ -158,7 +164,8 @@ function drawGlobePin(
   pt: { x: number; y: number; z: number },
   label: string,
   isSelected: boolean,
-  pulsePhase: number
+  pulsePhase: number,
+  labelSide: 'top' | 'bottom' | 'left' | 'right' = 'top'
 ) {
   if (pt.z <= 0.05) return;
 
@@ -178,13 +185,9 @@ function drawGlobePin(
     ctx.stroke();
 
     ctx.font = '700 11.5px Pretendard, Inter, system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-    ctx.strokeText(label, pt.x, pt.y - 11);
     ctx.fillStyle = '#1D4ED8';
-    ctx.fillText(label, pt.x, pt.y - 11);
   } else {
     ctx.beginPath();
     ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
@@ -200,14 +203,34 @@ function drawGlobePin(
     ctx.fill();
 
     ctx.font = '600 10.5px Pretendard, Inter, system-ui, sans-serif';
+    ctx.lineWidth = 3.0;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+  }
+
+  let lx = pt.x;
+  let ly = pt.y - (isSelected ? 11 : 9);
+  if (labelSide === 'bottom') {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ly = pt.y + (isSelected ? 11 : 9);
+  } else if (labelSide === 'left') {
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    lx = pt.x - (isSelected ? 10 : 8);
+    ly = pt.y;
+  } else if (labelSide === 'right') {
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    lx = pt.x + (isSelected ? 10 : 8);
+    ly = pt.y;
+  } else {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.lineWidth = 3.0;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
-    ctx.strokeText(label, pt.x, pt.y - 9);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-    ctx.fillText(label, pt.x, pt.y - 9);
   }
+
+  ctx.strokeText(label, lx, ly);
+  ctx.fillText(label, lx, ly);
 }
 
 export function LandingPortal({
@@ -219,6 +242,8 @@ export function LandingPortal({
   onExploreRussia,
   onExploreJapan,
   onExploreSingapore,
+  onExploreHongKong,
+  onExploreMacau,
   onSelectPlace,
   onSelectProvince,
 }: LandingPortalProps) {
@@ -245,7 +270,7 @@ export function LandingPortal({
   const wireframeRef = useRef<SVGSVGElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasSizeRef = useRef({ width: 320, height: 260 });
-  const rotationRef = useRef({ lon: KOREA_LON_DEG - 8, lat: 24 });
+  const rotationRef = useRef({ lon: 118, lat: 24 });
   const dragRef = useRef({
     active: false,
     moved: false,
@@ -274,6 +299,16 @@ export function LandingPortal({
     visible: true,
   });
   const singaporeScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
+    x: 0,
+    y: 0,
+    visible: true,
+  });
+  const hongKongScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
+    x: 0,
+    y: 0,
+    visible: true,
+  });
+  const macauScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
     x: 0,
     y: 0,
     visible: true,
@@ -438,7 +473,7 @@ export function LandingPortal({
 
       const cx = cssW / 2;
       const cy = cssH / 2;
-      const radius = Math.min(cssW, cssH) * 0.43;
+      const radius = Math.min(cssW, cssH) * 0.40;
       const rotLon = rotationRef.current.lon;
       const rotLat = rotationRef.current.lat;
 
@@ -533,61 +568,41 @@ export function LandingPortal({
         ctx.stroke();
       }
 
+      // Restore sphere clip BEFORE drawing pins so labels along perimeter aren't clipped
+      ctx.restore();
+
       const activeC = selectedCountryRef.current;
 
+      // Russia Pin (82.0, 60.0)
+      const ruPt = projectGlobePoint(RUSSIA_LON_DEG, RUSSIA_LAT_DEG, rotLon, rotLat, cx, cy, radius);
+      russiaScreenRef.current = { x: ruPt.x, y: ruPt.y, visible: ruPt.z > 0.05 };
+      drawGlobePin(ctx, ruPt, copy.countryRussia, activeC === 'RU', pulsePhase + 1.1, 'top');
+
       // Korea Pin (127.77, 35.91)
-      const krPt = projectGlobePoint(
-        KOREA_LON_DEG,
-        KOREA_LAT_DEG,
-        rotLon,
-        rotLat,
-        cx,
-        cy,
-        radius
-      );
+      const krPt = projectGlobePoint(KOREA_LON_DEG, KOREA_LAT_DEG, rotLon, rotLat, cx, cy, radius);
       koreaScreenRef.current = { x: krPt.x, y: krPt.y, visible: krPt.z > 0.05 };
-      drawGlobePin(ctx, krPt, copy.countryKorea, activeC === 'KR', pulsePhase);
+      drawGlobePin(ctx, krPt, copy.countryKorea, activeC === 'KR', pulsePhase, 'top');
 
       // Japan Pin (138.25, 36.20)
-      const jpPt = projectGlobePoint(
-        JAPAN_LON_DEG,
-        JAPAN_LAT_DEG,
-        rotLon,
-        rotLat,
-        cx,
-        cy,
-        radius
-      );
+      const jpPt = projectGlobePoint(JAPAN_LON_DEG, JAPAN_LAT_DEG, rotLon, rotLat, cx, cy, radius);
       japanScreenRef.current = { x: jpPt.x, y: jpPt.y, visible: jpPt.z > 0.05 };
-      drawGlobePin(ctx, jpPt, copy.countryJapan, activeC === 'JP', pulsePhase + 0.5);
+      drawGlobePin(ctx, jpPt, copy.countryJapan, activeC === 'JP', pulsePhase + 0.5, 'right');
 
-      // Russia Pin (82.0, 60.0)
-      const ruPt = projectGlobePoint(
-        RUSSIA_LON_DEG,
-        RUSSIA_LAT_DEG,
-        rotLon,
-        rotLat,
-        cx,
-        cy,
-        radius
-      );
-      russiaScreenRef.current = { x: ruPt.x, y: ruPt.y, visible: ruPt.z > 0.05 };
-      drawGlobePin(ctx, ruPt, copy.countryRussia, activeC === 'RU', pulsePhase + 1.1);
+      // Hong Kong Pin (114.1694, 22.3193)
+      const hkPt = projectGlobePoint(HONG_KONG_LON_DEG, HONG_KONG_LAT_DEG, rotLon, rotLat, cx, cy, radius);
+      hongKongScreenRef.current = { x: hkPt.x, y: hkPt.y, visible: hkPt.z > 0.05 };
+      drawGlobePin(ctx, hkPt, copy.countryHongKong, activeC === 'HK', pulsePhase + 2.0, 'right');
 
-      // Singapore Pin (1.3521, 103.8198)
-      const sgPt = projectGlobePoint(
-        SINGAPORE_LON_DEG,
-        SINGAPORE_LAT_DEG,
-        rotLon,
-        rotLat,
-        cx,
-        cy,
-        radius
-      );
+      // Macau Pin (113.5439, 22.1987)
+      const moPt = projectGlobePoint(MACAU_LON_DEG, MACAU_LAT_DEG, rotLon, rotLat, cx, cy, radius);
+      macauScreenRef.current = { x: moPt.x, y: moPt.y, visible: moPt.z > 0.05 };
+      drawGlobePin(ctx, moPt, copy.countryMacau, activeC === 'MO', pulsePhase + 2.5, 'left');
+
+      // Singapore Pin (103.8198, 1.3521)
+      const sgPt = projectGlobePoint(SINGAPORE_LON_DEG, SINGAPORE_LAT_DEG, rotLon, rotLat, cx, cy, radius);
       singaporeScreenRef.current = { x: sgPt.x, y: sgPt.y, visible: sgPt.z > 0.05 };
-      drawGlobePin(ctx, sgPt, copy.countrySingapore, activeC === 'SG', pulsePhase + 1.6);
+      drawGlobePin(ctx, sgPt, copy.countrySingapore, activeC === 'SG', pulsePhase + 1.6, 'bottom');
 
-      ctx.restore();
       ctx.restore();
 
       if (scheduleNext && !globePaused && !document.hidden) {
@@ -625,7 +640,7 @@ export function LandingPortal({
       stopLoop();
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [mode, isExiting, globePaused, copy.countryKorea, copy.countryJapan, copy.countryRussia, copy.countrySingapore, selectedCountry]);
+  }, [mode, isExiting, globePaused, copy.countryKorea, copy.countryJapan, copy.countryRussia, copy.countrySingapore, copy.countryHongKong, copy.countryMacau, selectedCountry]);
 
   const modes: { id: PortalMapMode; label: string; icon: typeof Globe2 }[] = [
     { id: 'globe', label: copy.countryModeGlobe, icon: Globe2 },
@@ -636,13 +651,16 @@ export function LandingPortal({
     if (selectedCountry === 'RU') {
       handleEnterWith(onExploreRussia);
     } else if (selectedCountry === 'JP') {
-      if (onExploreJapan) {
-        handleEnterWith(onExploreJapan);
-      } else {
-        triggerComingSoon();
-      }
+      if (onExploreJapan) handleEnterWith(onExploreJapan);
+      else triggerComingSoon();
     } else if (selectedCountry === 'SG') {
       if (onExploreSingapore) handleEnterWith(onExploreSingapore);
+      else triggerComingSoon();
+    } else if (selectedCountry === 'HK') {
+      if (onExploreHongKong) handleEnterWith(onExploreHongKong);
+      else triggerComingSoon();
+    } else if (selectedCountry === 'MO') {
+      if (onExploreMacau) handleEnterWith(onExploreMacau);
       else triggerComingSoon();
     } else {
       handleEnterWith(onExploreKorea);
@@ -656,7 +674,11 @@ export function LandingPortal({
         ? copy.countrySelectJapanAction
         : selectedCountry === 'SG'
           ? copy.countrySelectSingaporeAction
-          : copy.countrySelectKoreaAction;
+          : selectedCountry === 'HK'
+            ? copy.countrySelectHongKongAction
+            : selectedCountry === 'MO'
+              ? copy.countrySelectMacauAction
+              : copy.countrySelectKoreaAction;
 
   return (
     <main
@@ -809,14 +831,19 @@ export function LandingPortal({
                 handleEnterWith(onExploreRussia);
               } else if (countryId === 'JP') {
                 setSelectedCountry('JP');
-                if (onExploreJapan) {
-                  handleEnterWith(onExploreJapan);
-                } else {
-                  triggerComingSoon();
-                }
+                if (onExploreJapan) handleEnterWith(onExploreJapan);
+                else triggerComingSoon();
               } else if (countryId === 'SG') {
                 setSelectedCountry('SG');
                 if (onExploreSingapore) handleEnterWith(onExploreSingapore);
+                else triggerComingSoon();
+              } else if (countryId === 'HK') {
+                setSelectedCountry('HK');
+                if (onExploreHongKong) handleEnterWith(onExploreHongKong);
+                else triggerComingSoon();
+              } else if (countryId === 'MO') {
+                setSelectedCountry('MO');
+                if (onExploreMacau) handleEnterWith(onExploreMacau);
                 else triggerComingSoon();
               } else {
                 setSelectedCountry('KR');
@@ -938,36 +965,36 @@ export function LandingPortal({
                     const rect = event.currentTarget.getBoundingClientRect();
                     const clickX = event.clientX - rect.left;
                     const clickY = event.clientY - rect.top;
-                    const kr = koreaScreenRef.current;
-                    const jp = japanScreenRef.current;
-                    const ru = russiaScreenRef.current;
-                    const sg = singaporeScreenRef.current;
-                    if (kr.visible && Math.hypot(clickX - kr.x, clickY - (kr.y - 6)) <= 36) {
-                      if (selectedCountryRef.current === 'KR') {
-                        handleEnterWith(onExploreKorea);
-                      } else {
-                        setSelectedCountry('KR');
+                    const candidates: { code: CountryCode; ref: { x: number; y: number; visible: boolean } }[] = [
+                      { code: 'KR', ref: koreaScreenRef.current },
+                      { code: 'JP', ref: japanScreenRef.current },
+                      { code: 'RU', ref: russiaScreenRef.current },
+                      { code: 'SG', ref: singaporeScreenRef.current },
+                      { code: 'HK', ref: hongKongScreenRef.current },
+                      { code: 'MO', ref: macauScreenRef.current },
+                    ];
+                    let best: { code: CountryCode; dist: number } | null = null;
+                    for (const c of candidates) {
+                      if (!c.ref.visible) continue;
+                      const d = Math.hypot(clickX - c.ref.x, clickY - c.ref.y);
+                      if (d <= 32 && (!best || d < best.dist)) {
+                        best = { code: c.code, dist: d };
                       }
-                    } else if (jp.visible && Math.hypot(clickX - jp.x, clickY - (jp.y - 6)) <= 36) {
-                      if (selectedCountryRef.current === 'JP') {
-                        handleExploreSelected();
-                      } else {
-                        setSelectedCountry('JP');
-                      }
-                    } else if (ru.visible && Math.hypot(clickX - ru.x, clickY - (ru.y - 6)) <= 36) {
-                      if (selectedCountryRef.current === 'RU') {
-                        handleEnterWith(onExploreRussia);
-                      } else {
-                        setSelectedCountry('RU');
-                      }
-                    } else if (sg.visible && Math.hypot(clickX - sg.x, clickY - (sg.y - 6)) <= 36) {
-                      if (selectedCountryRef.current === 'SG') {
-                        if (onExploreSingapore) handleEnterWith(onExploreSingapore);
-                      } else {
-                        setSelectedCountry('SG');
-                      }
-                    } else {
+                    }
+                    if (!best) {
                       triggerComingSoon();
+                      return;
+                    }
+                    if (selectedCountryRef.current === best.code) {
+                      if (best.code === 'KR') handleEnterWith(onExploreKorea);
+                      else if (best.code === 'JP' && onExploreJapan) handleEnterWith(onExploreJapan);
+                      else if (best.code === 'RU') handleEnterWith(onExploreRussia);
+                      else if (best.code === 'SG' && onExploreSingapore) handleEnterWith(onExploreSingapore);
+                      else if (best.code === 'HK' && onExploreHongKong) handleEnterWith(onExploreHongKong);
+                      else if (best.code === 'MO' && onExploreMacau) handleEnterWith(onExploreMacau);
+                      else triggerComingSoon();
+                    } else {
+                      setSelectedCountry(best.code);
                     }
                   }}
                   onPointerCancel={() => {
@@ -1087,7 +1114,7 @@ export function LandingPortal({
                     }}
                     className="cursor-pointer"
                   >
-                    <circle r="22" fill="transparent" />
+                    <circle r="18" fill="transparent" />
                     {selectedCountry === 'JP' ? (
                       <>
                         <circle
@@ -1097,9 +1124,9 @@ export function LandingPortal({
                         />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
                         <text
-                          x="0"
-                          y="-13"
-                          textAnchor="middle"
+                          x="10"
+                          y="4"
+                          textAnchor="start"
                           fontSize="11.5"
                           fontWeight="700"
                           fill="#1D4ED8"
@@ -1115,9 +1142,9 @@ export function LandingPortal({
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
                         <text
-                          x="0"
-                          y="-11"
-                          textAnchor="middle"
+                          x="9"
+                          y="3.5"
+                          textAnchor="start"
                           fontSize="10.5"
                           fontWeight="600"
                           fill="rgba(15, 23, 42, 0.82)"
@@ -1189,6 +1216,66 @@ export function LandingPortal({
                     )}
                   </g>
 
+                  {/* Hong Kong Pin */}
+                  <g
+                    data-testid="hongkong-flat-pin"
+                    transform="translate(512, 134)"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (selectedCountry === 'HK') {
+                        if (onExploreHongKong) handleEnterWith(onExploreHongKong);
+                      } else {
+                        setSelectedCountry('HK');
+                      }
+                    }}
+                    className="cursor-pointer"
+                  >
+                    <circle r="14" fill="transparent" />
+                    {selectedCountry === 'HK' ? (
+                      <>
+                        <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
+                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
+                        <text x="10" y="4" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryHongKong}</text>
+                      </>
+                    ) : (
+                      <>
+                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
+                        <circle r="2.2" fill="#1D4ED8" />
+                        <text x="9" y="3.5" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryHongKong}</text>
+                      </>
+                    )}
+                  </g>
+
+                  {/* Macau Pin */}
+                  <g
+                    data-testid="macau-flat-pin"
+                    transform="translate(501, 136)"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (selectedCountry === 'MO') {
+                        if (onExploreMacau) handleEnterWith(onExploreMacau);
+                      } else {
+                        setSelectedCountry('MO');
+                      }
+                    }}
+                    className="cursor-pointer"
+                  >
+                    <circle r="14" fill="transparent" />
+                    {selectedCountry === 'MO' ? (
+                      <>
+                        <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
+                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
+                        <text x="-10" y="4" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryMacau}</text>
+                      </>
+                    ) : (
+                      <>
+                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
+                        <circle r="2.2" fill="#1D4ED8" />
+                        <text x="-9" y="3.5" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryMacau}</text>
+                      </>
+                    )}
+                  </g>
+
                   {/* Singapore Pin */}
                   <g
                     data-testid="singapore-flat-pin"
@@ -1203,18 +1290,18 @@ export function LandingPortal({
                     }}
                     className="cursor-pointer"
                   >
-                    <circle r="22" fill="transparent" />
+                    <circle r="18" fill="transparent" />
                     {selectedCountry === 'SG' ? (
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="0" y="-13" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countrySingapore}</text>
+                        <text x="0" y="18" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countrySingapore}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="0" y="-11" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countrySingapore}</text>
+                        <text x="0" y="16" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countrySingapore}</text>
                       </>
                     )}
                   </g>

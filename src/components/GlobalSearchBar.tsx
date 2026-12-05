@@ -35,7 +35,17 @@ export function GlobalSearchBar({
     places: SearchIndexPlace[];
     provinces: SearchIndexProvince[];
   } | null>(null);
+  const [hongKongIndex, setHongKongIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
+  const [macauIndex, setMacauIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
   const shouldLoadSingaporeIndex = activeCountry === 'SG' || query.trim().length >= 2;
+  const shouldLoadHongKongIndex = activeCountry === 'HK' || query.trim().length >= 2;
+  const shouldLoadMacauIndex = activeCountry === 'MO' || query.trim().length >= 2;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -84,20 +94,68 @@ export function GlobalSearchBar({
         });
       })
       .catch(() => {
-        // The global search remains usable for the other active countries if the SG chunk fails.
+        // Keep search functional if chunk loading fails.
       });
     return () => {
       active = false;
     };
   }, [shouldLoadSingaporeIndex, singaporeIndex]);
 
+  useEffect(() => {
+    if (!shouldLoadHongKongIndex || hongKongIndex) return;
+    let active = true;
+    void import('../data/countries/hkSearchIndex')
+      .then(({ HK_SEARCH_INDEX_PLACES, HK_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setHongKongIndex({
+          places: HK_SEARCH_INDEX_PLACES,
+          provinces: HK_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // Keep search functional if chunk loading fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadHongKongIndex, hongKongIndex]);
+
+  useEffect(() => {
+    if (!shouldLoadMacauIndex || macauIndex) return;
+    let active = true;
+    void import('../data/countries/moSearchIndex')
+      .then(({ MO_SEARCH_INDEX_PLACES, MO_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setMacauIndex({
+          places: MO_SEARCH_INDEX_PLACES,
+          provinces: MO_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // Keep search functional if chunk loading fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadMacauIndex, macauIndex]);
+
   const searchablePlaces = useMemo(
-    () => singaporeIndex ? [...SEARCH_INDEX_PLACES, ...singaporeIndex.places] : SEARCH_INDEX_PLACES,
-    [singaporeIndex]
+    () => [
+      ...SEARCH_INDEX_PLACES,
+      ...(singaporeIndex?.places ?? []),
+      ...(hongKongIndex?.places ?? []),
+      ...(macauIndex?.places ?? []),
+    ],
+    [singaporeIndex, hongKongIndex, macauIndex]
   );
   const searchableProvinces = useMemo(
-    () => singaporeIndex ? [...PROVINCE_SEARCH_SUMMARIES, ...singaporeIndex.provinces] : PROVINCE_SEARCH_SUMMARIES,
-    [singaporeIndex]
+    () => [
+      ...PROVINCE_SEARCH_SUMMARIES,
+      ...(singaporeIndex?.provinces ?? []),
+      ...(hongKongIndex?.provinces ?? []),
+      ...(macauIndex?.provinces ?? []),
+    ],
+    [singaporeIndex, hongKongIndex, macauIndex]
   );
   const results = useMemo(
     () => searchGlobalIndex(query, searchablePlaces, searchableProvinces, lang, 10),

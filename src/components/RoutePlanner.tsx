@@ -20,7 +20,6 @@ import {
   X,
 } from 'lucide-react';
 import { CalendarExportPopover } from './CalendarExportPopover';
-import { OsmMapView } from './OsmMapView';
 import { COPY, formatCopy, formatDayLabel } from '../data/copy';
 import {
   ALL_PLACES,
@@ -33,7 +32,13 @@ import {
   getProvince,
   getProvinceLabel,
 } from '../data/masterData';
-import { JAPAN_GUIDE_BY_LANG, RUSSIA_GUIDE_BY_LANG, SINGAPORE_GUIDE_BY_LANG } from '../data/countryGuides';
+import {
+  HONG_KONG_GUIDE_BY_LANG,
+  JAPAN_GUIDE_BY_LANG,
+  MACAU_GUIDE_BY_LANG,
+  RUSSIA_GUIDE_BY_LANG,
+  SINGAPORE_GUIDE_BY_LANG,
+} from '../data/countryGuides';
 import { ensureAllCountriesLoaded, useCountryCacheVersion } from '../data/countryRegistry';
 import {
   generateSmartOfflineItinerary,
@@ -46,7 +51,7 @@ import {
   calculateTotalTravel,
   formatTravelDuration,
 } from '../utils/travelTime';
-import type { CountryCode, LanguageCode, PlaceItem, RouteDay } from '../types/kroute';
+import type { CountryCode, LanguageCode, RouteDay } from '../types/kroute';
 
 interface RoutePlannerProps {
   lang: LanguageCode;
@@ -98,6 +103,33 @@ const AI_PRESETS_JP: Record<LanguageCode, string[]> = {
   es: ['Tokio Shibuya y Asakusa 2d', 'Osaka y Kioto 2d', 'Sapporo y Otaru 2d'],
   zh: ['东京涉谷与浅草 2天', '大阪与京都精华 2天', '札幌与小樽 2天'],
   ru: ['Токио Сибуя и Асакуса 2д', 'Осака и Киото 2д', 'Саппоро и Отару 2д'],
+};
+
+const AI_PRESETS_SG: Record<LanguageCode, string[]> = {
+  ko: ['마리나 베이 + 가든스 2일', '차이나타운·티옹바루 카페 2일', '센토사 힐링 1일'],
+  en: ['Marina Bay & Gardens 2d', 'Chinatown & Tiong Bahru cafes 2d', 'Sentosa highlights 1d'],
+  ja: ['マリーナベイ＆ガーデンズ 2日', 'チャイナタウン＆カフェ 2日', 'セントーサ満喫 1日'],
+  es: ['Marina Bay y Jardines 2d', 'Chinatown y cafés 2d', 'Sentosa 1d'],
+  zh: ['滨海湾与花园 2天', '牛车水与中峇鲁咖啡 2天', '圣淘沙 1天'],
+  ru: ['Марина-Бей и Сады 2д', 'Чайнатаун и кафе 2д', 'Сентоза 1д'],
+};
+
+const AI_PRESETS_HK: Record<LanguageCode, string[]> = {
+  ko: ['센트럴·소호 + 빅토리아 피크 2일', '침사추이 야경 + K11 카페 2일', '몽콕·란타우섬 2일'],
+  en: ['Central Soho & Victoria Peak 2d', 'Tsim Sha Tsui skyline & cafes 2d', 'Mong Kok & Lantau 2d'],
+  ja: ['中環SOHO＆ピーク 2日', '尖沙咀夜景＆カフェ 2日', '旺角＆ランタウ島 2日'],
+  es: ['Central Soho y Peak 2d', 'Tsim Sha Tsui y cafés 2d', 'Mong Kok y Lantau 2d'],
+  zh: ['中环苏豪与太平山 2天', '尖沙咀夜景与咖啡 2天', '旺角与大屿山 2天'],
+  ru: ['Централ Сохо и Пик 2д', 'Чимсачёй и кафе 2д', 'Монгкок и Лантау 2д'],
+};
+
+const AI_PRESETS_MO: Record<LanguageCode, string[]> = {
+  ko: ['성 바울·세나도 구시가지 1일', '타이파 빌리지 에그타르트 + 코타이 2일', '아마사원·콜로안 산책 1일'],
+  en: ['Ruins of St. Paul & Senado 1d', 'Taipa Village & Cotai 2d', 'A-Ma Temple & Coloane 1d'],
+  ja: ['聖ポール天主堂跡＆セナド 1日', 'タイパ＆コタイ 2日', '媽閣廟＆コロアン 1日'],
+  es: ['Ruinas de San Pablo y Senado 1d', 'Taipa Village y Cotai 2d', 'Templo A-Ma y Coloane 1d'],
+  zh: ['大三巴与议事亭前地 1天', '氹仔与路氹 2天', '妈阁庙与路环 1天'],
+  ru: ['Руины Св. Павла и Сенадо 1д', 'Тайпа и Котай 2д', 'А-Ма и Колоан 1д'],
 };
 
 interface StopMemoInputProps {
@@ -192,7 +224,13 @@ export function RoutePlanner({
       ? AI_PRESETS_RU[lang]
       : activeCountry === 'JP'
         ? AI_PRESETS_JP[lang]
-        : AI_PRESETS[lang];
+        : activeCountry === 'SG'
+          ? AI_PRESETS_SG[lang]
+          : activeCountry === 'HK'
+            ? AI_PRESETS_HK[lang]
+            : activeCountry === 'MO'
+              ? AI_PRESETS_MO[lang]
+              : AI_PRESETS[lang];
   const [searchQuery, setSearchQuery] = useState('');
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkDaysCount, setBulkDaysCount] = useState(2);
@@ -217,14 +255,6 @@ export function RoutePlanner({
   const addedPlaceIds = useMemo(
     () => new Set(activeDay?.stops.map((stop) => stop.placeId) || []),
     [activeDay]
-  );
-
-  const activeDayPlaces = useMemo(
-    () =>
-      (activeDay?.stops || [])
-        .map((stop) => getPlace(stop.placeId))
-        .filter((p): p is PlaceItem => Boolean(p)),
-    [activeDay?.stops, countryCacheVersion]
   );
 
   const hasRussiaStopInTrip = useMemo(
@@ -257,9 +287,31 @@ export function RoutePlanner({
       ),
     [days, countryCacheVersion]
   );
+  const hasHongKongStopInTrip = useMemo(
+    () =>
+      days.some((d) =>
+        d.stops.some((s) => {
+          const p = getPlace(s.placeId);
+          return p ? getCountryCodeForPlace(p) === 'HK' : false;
+        })
+      ),
+    [days, countryCacheVersion]
+  );
+  const hasMacauStopInTrip = useMemo(
+    () =>
+      days.some((d) =>
+        d.stops.some((s) => {
+          const p = getPlace(s.placeId);
+          return p ? getCountryCodeForPlace(p) === 'MO' : false;
+        })
+      ),
+    [days, countryCacheVersion]
+  );
   const showRussiaGuide = activeCountry === 'RU' || hasRussiaStopInTrip;
   const showJapanGuide = activeCountry === 'JP' || hasJapanStopInTrip;
   const showSingaporeGuide = activeCountry === 'SG' || hasSingaporeStopInTrip;
+  const showHongKongGuide = activeCountry === 'HK' || hasHongKongStopInTrip;
+  const showMacauGuide = activeCountry === 'MO' || hasMacauStopInTrip;
 
   const searchResults = useMemo(
     () => searchPlaces(searchQuery, ALL_PLACES, getProvince, getHubLabel, lang),
@@ -470,7 +522,13 @@ export function RoutePlanner({
                 ? copy.aiPlannerPlaceholderRussia
                 : activeCountry === 'JP'
                   ? copy.aiPlannerPlaceholderJapan
-                  : copy.aiPlannerPlaceholder
+                  : activeCountry === 'SG'
+                    ? copy.aiPlannerPlaceholderSingapore
+                    : activeCountry === 'HK'
+                      ? copy.aiPlannerPlaceholderHongKong
+                      : activeCountry === 'MO'
+                        ? copy.aiPlannerPlaceholderMacau
+                        : copy.aiPlannerPlaceholder
             }
             className={`glass-subsurface flex-1 min-w-0 min-h-[44px] rounded-[12px] px-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-colors duration-150 ${
               aiError
@@ -559,7 +617,13 @@ export function RoutePlanner({
                   ? copy.aiPlannerFallbackNoticeRussia
                   : activeCountry === 'JP'
                     ? copy.aiPlannerFallbackNoticeJapan
-                    : copy.aiPlannerFallbackNotice}
+                    : activeCountry === 'SG'
+                      ? copy.aiPlannerFallbackNoticeSingapore
+                      : activeCountry === 'HK'
+                        ? copy.aiPlannerFallbackNoticeHongKong
+                        : activeCountry === 'MO'
+                          ? copy.aiPlannerFallbackNoticeMacau
+                          : copy.aiPlannerFallbackNotice}
               </p>
             )}
           </div>
@@ -849,33 +913,8 @@ export function RoutePlanner({
             </div>
           )}
 
-        {/* Interactive OpenStreetMap Day Route Map */}
-        {activeDayPlaces.length > 0 && (
-          <div className="mt-4 space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
-              <span className="inline-flex items-center gap-1.5">
-                <MapPinned className="h-3.5 w-3.5 text-blue-700" />
-                <span>{copy.routeMapTitle}</span>
-              </span>
-              <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
-                {activeDayLabel} · {activeDayPlaces.length}
-              </span>
-            </div>
-            <div className="overflow-hidden rounded-[16px] border border-slate-200/75 shadow-sm">
-              <OsmMapView
-                mode="route"
-                lang={lang}
-                stops={activeDayPlaces}
-                onSelectPlace={onOpenDetail}
-                testId="route-osm-map"
-                className="w-full h-[215px] sm:h-[245px]"
-              />
-            </div>
-          </div>
-        )}
-
         {/* Active Day Timeline */}
-        <div className="mt-4">
+        <div className="mt-3">
           {!activeDay || activeDay.stops.length === 0 ? (
             <div className="planner-box lg-card rounded-[16px] border-dashed border-slate-300/80 p-8 text-center">
               <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[12px] bg-blue-600/10 text-blue-700">
@@ -1015,7 +1054,7 @@ export function RoutePlanner({
                                 <ExternalLink className="h-3 w-3" />
                               </a>
                             </>
-                          ) : getCountryCodeForPlace(place) === 'JP' ? (
+                          ) : ['JP', 'SG', 'HK', 'MO'].includes(getCountryCodeForPlace(place)) ? (
                             <>
                               <a
                                 href={buildExternalMapUrl('google', place, lang)}
@@ -1195,6 +1234,72 @@ export function RoutePlanner({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {SINGAPORE_GUIDE_BY_LANG[lang].items.map((item) => (
+              <div
+                key={item.id}
+                className="glass-subsurface rounded-[14px] p-3.5 space-y-1"
+              >
+                <div className="text-xs font-bold text-slate-900">{item.label}</div>
+                <p className="text-[11.5px] leading-relaxed text-slate-700">{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {/* Hong Kong Travel Guide Card */}
+      {showHongKongGuide && (
+        <div
+          data-testid="hongkong-travel-guide"
+          className="planner-box ios-glass-card rounded-[24px] p-4 sm:p-6 space-y-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] bg-blue-600/12 text-[#007AFF]">
+              <ShieldAlert className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                {HONG_KONG_GUIDE_BY_LANG[lang].title}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-600">
+                {HONG_KONG_GUIDE_BY_LANG[lang].subtitle}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {HONG_KONG_GUIDE_BY_LANG[lang].items.map((item) => (
+              <div
+                key={item.id}
+                className="glass-subsurface rounded-[14px] p-3.5 space-y-1"
+              >
+                <div className="text-xs font-bold text-slate-900">{item.label}</div>
+                <p className="text-[11.5px] leading-relaxed text-slate-700">{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {/* Macau Travel Guide Card */}
+      {showMacauGuide && (
+        <div
+          data-testid="macau-travel-guide"
+          className="planner-box ios-glass-card rounded-[24px] p-4 sm:p-6 space-y-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] bg-blue-600/12 text-[#007AFF]">
+              <ShieldAlert className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                {MACAU_GUIDE_BY_LANG[lang].title}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-600">
+                {MACAU_GUIDE_BY_LANG[lang].subtitle}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {MACAU_GUIDE_BY_LANG[lang].items.map((item) => (
               <div
                 key={item.id}
                 className="glass-subsurface rounded-[14px] p-3.5 space-y-1"

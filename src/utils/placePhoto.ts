@@ -561,8 +561,8 @@ async function queryWorldWikipediaPipeline(
     wikiTitle?: string;
     name?: Partial<Record<LanguageCode, string>>;
   },
-  fallbackWikiHost: 'ru.wikipedia.org' | 'ja.wikipedia.org',
-  fallbackLangKey: 'ru' | 'ja',
+  fallbackWikiHost: 'ru.wikipedia.org' | 'ja.wikipedia.org' | null,
+  fallbackLangKey: 'ru' | 'ja' | null,
   fetchImpl: typeof fetch
 ): Promise<{ photo: PlacePhotoInfo | null; hadTransientError: boolean }> {
   const enTitle = (place.wikiTitle || '').trim();
@@ -607,7 +607,7 @@ async function queryWorldWikipediaPipeline(
 
   try {
     let result = await resolveHost('en.wikipedia.org', enTitle);
-    if (!result) {
+    if (!result && fallbackWikiHost && fallbackLangKey) {
       const localCandidate = (place.name?.[fallbackLangKey] || enTitle).trim();
       if (localCandidate) {
         result = await resolveHost(fallbackWikiHost, localCandidate);
@@ -652,7 +652,27 @@ export async function fetchPlacePhoto(
     Boolean(place.city?.startsWith('JP_')) ||
     place.id.startsWith('jp-');
 
-  if ((isRussia || isJapan) && (!place.wikiTitle || !place.wikiTitle.trim())) {
+  const isSingapore =
+    place.countryCode === 'SG' ||
+    Boolean(place.provinceCode?.startsWith('SG_')) ||
+    Boolean(place.city?.startsWith('SG_')) ||
+    place.id.startsWith('sg-');
+
+  const isHongKong =
+    place.countryCode === 'HK' ||
+    Boolean(place.provinceCode?.startsWith('HK_')) ||
+    Boolean(place.city?.startsWith('HK_')) ||
+    place.id.startsWith('hk-');
+
+  const isMacau =
+    place.countryCode === 'MO' ||
+    Boolean(place.provinceCode?.startsWith('MO_')) ||
+    Boolean(place.city?.startsWith('MO_')) ||
+    place.id.startsWith('mo-');
+
+  const isInternationalWorld = isRussia || isJapan || isSingapore || isHongKong || isMacau;
+
+  if (isInternationalWorld && (!place.wikiTitle || !place.wikiTitle.trim())) {
     return null;
   }
 
@@ -678,12 +698,12 @@ export async function fetchPlacePhoto(
   const task = (async (): Promise<PlacePhotoInfo | null> => {
     let hadTransientError = false;
 
-    if (isRussia || isJapan) {
+    if (isInternationalWorld) {
       if (!online) return null;
       const worldResult = await queryWorldWikipediaPipeline(
         place,
-        isJapan ? 'ja.wikipedia.org' : 'ru.wikipedia.org',
-        isJapan ? 'ja' : 'ru',
+        isJapan ? 'ja.wikipedia.org' : isRussia ? 'ru.wikipedia.org' : null,
+        isJapan ? 'ja' : isRussia ? 'ru' : null,
         fetchImpl
       );
       if (worldResult.photo) {

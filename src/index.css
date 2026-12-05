@@ -715,11 +715,100 @@
   display: none;
 }
 
-@media (min-width: 1024px) {
-  .tab-slide-viewport {
-    display: none;
-  }
+.app-shell.is-desktop-workspace .tab-slide-viewport {
+  display: none;
+}
 
+.desktop-workspace-shell {
+  display: grid;
+  grid-template-columns: 64px minmax(270px, 0.9fr) minmax(350px, 1.32fr) minmax(310px, 1.02fr);
+  gap: 0.875rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 1640px;
+  margin: 0 auto;
+  padding: 0.25rem 1rem 1rem;
+  overflow: hidden;
+}
+
+@media (min-width: 1280px) {
+  .desktop-workspace-shell {
+    grid-template-columns: 68px minmax(300px, 0.92fr) minmax(380px, 1.38fr) minmax(330px, 1.05fr);
+    gap: 1rem;
+    padding: 0.35rem 1.25rem 1.15rem;
+  }
+}
+
+.desktop-workspace-col {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.glass-frosted-panel {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(248, 251, 255, 0.56) 52%,
+    rgba(241, 246, 252, 0.66) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.16),
+    0 14px 34px -10px rgba(15, 23, 42, 0.12);
+}
+
+.glass-smoke-card {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    145deg,
+    rgba(15, 23, 42, 0.88) 0%,
+    rgba(30, 41, 59, 0.84) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 14px 30px -8px rgba(15, 23, 42, 0.36);
+}
+
+.glass-smoke-cta {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    135deg,
+    rgba(15, 23, 42, 0.94) 0%,
+    rgba(30, 41, 59, 0.9) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 10px 24px -6px rgba(15, 23, 42, 0.42);
+  transition: transform 200ms var(--ios-ease), background 200ms var(--ios-ease);
+}
+
+.glass-smoke-cta:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(2, 6, 23, 0.98) 0%,
+    rgba(15, 23, 42, 0.95) 100%
+  );
+}
+
+@media (min-width: 1024px) {
   .desktop-split-shell {
     display: grid;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
@@ -1303,177 +1392,6 @@
     display: none;
   }
 }
-
-/* OpenStreetMap (Leaflet) Clean Watermark-Free Integration */
-.osm-map-container .leaflet-container {
-  width: 100%;
-  height: 100%;
-  font-family: inherit;
-  background: #eaf4ff;
-  z-index: 1;
-}
-
-.osm-map-container .leaflet-pane,
-.osm-map-container .leaflet-top,
-.osm-map-container .leaflet-bottom {
-  z-index: 5 !important;
-}
-
-.osm-map-container .leaflet-control-attribution {
-  background: rgba(255, 255, 255, 0.78) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-top-left-radius: 10px;
-  padding: 2px 7px !important;
-  font-size: 9.5px !important;
-  color: #475569 !important;
-}
-
-.osm-map-container .leaflet-control-zoom a {
-  background: rgba(255, 255, 255, 0.88) !important;
-  color: #0f172a !important;
-  border-color: rgba(148, 163, 184, 0.35) !important;
-}
-
-.osm-div-icon {
-  background: transparent !important;
-  border: none !important;
-}
-
-.osm-pin-marker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 2.5px solid #0284c7;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
-  transition: transform 150ms ease;
-}
-
-.osm-pin-marker.is-culinary {
-  border-color: #ea580c;
-}
-
-.osm-pin-marker.is-selected {
-  width: 24px;
-  height: 24px;
-  background: #2563eb;
-  border: 2.5px solid #ffffff;
-  box-shadow:
-    0 0 0 5px rgba(37, 99, 235, 0.22),
-    0 4px 12px rgba(37, 99, 235, 0.36);
-}
-
-.osm-pin-marker.is-culinary.is-selected {
-  background: #ea580c;
-  box-shadow:
-    0 0 0 5px rgba(249, 115, 22, 0.24),
-    0 4px 12px rgba(234, 88, 12, 0.36);
-}
-
-.osm-pin-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: #007aff;
-}
-
-.osm-pin-marker.is-culinary .osm-pin-dot {
-  background: #f97316;
-}
-
-.osm-pin-marker.is-selected .osm-pin-dot {
-  width: 7px;
-  height: 7px;
-  background: #ffffff;
-}
-
-.osm-route-pin {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 9999px;
-  background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
-  border: 2px solid #ffffff;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.32);
-}
-
-.osm-region-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transform: translate(-50%, -50%);
-  padding: 3px 8px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1.5px solid rgba(2, 132, 199, 0.55);
-  color: #0f172a;
-  font-size: 10.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
-}
-
-.osm-region-chip.is-pos-nw {
-  transform: translate(-86%, -122%);
-}
-
-.osm-region-chip.is-pos-sw {
-  transform: translate(-52%, 18%);
-}
-
-.osm-region-chip.is-pos-se {
-  transform: translate(-38%, -110%);
-}
-
-.osm-region-chip.is-pos-ne {
-  transform: translate(-82%, 18%);
-}
-
-.osm-region-chip.is-selected {
-  background: #1d4ed8;
-  border-color: #ffffff;
-  color: #ffffff;
-  box-shadow:
-    0 0 0 4px rgba(29, 78, 216, 0.22),
-    0 6px 16px rgba(29, 78, 216, 0.34);
-}
-
-.osm-region-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background: #0284c7;
-  flex-shrink: 0;
-}
-
-.osm-region-chip.is-selected .osm-region-dot {
-  background: #ffffff;
-}
-
-.osm-pin-tooltip {
-  background: rgba(15, 23, 42, 0.9) !important;
-  color: #ffffff !important;
-  border: none !important;
-  border-radius: 8px !important;
-  padding: 4px 8px !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.24) !important;
-}
-
-.osm-pin-tooltip::before {
-  border-top-color: rgba(15, 23, 42, 0.9) !important;
-}
-
 
 
 @media (prefers-reduced-transparency: reduce) {

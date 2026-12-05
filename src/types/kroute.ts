@@ -2,7 +2,7 @@ export type LanguageCode = 'ko' | 'en' | 'ja' | 'es' | 'zh' | 'ru';
 
 export type LocalizedText = Record<LanguageCode, string>;
 
-export type CountryCode = 'KR' | 'RU' | 'JP' | 'SG';
+export type CountryCode = 'KR' | 'RU' | 'JP' | 'SG' | 'HK' | 'MO';
 export type TabName = 'explore' | 'route' | 'share';
 export type ExploreStage = 'overview' | 'city';
 export type MapProvider = 'naver' | 'kakao' | 'google' | 'osm' | 'yandex' | 'apple';
@@ -112,6 +112,7 @@ export interface PersistedPlannerState {
 
 export interface CopyDictionary {
   appTitle: string;
+  brandSubtitle: string;
   language: string;
   mainNav: string;
   overviewTitle: string;
@@ -263,6 +264,8 @@ export interface CopyDictionary {
   countryJapan: string;
   countryRussia: string;
   countrySingapore: string;
+  countryHongKong: string;
+  countryMacau: string;
   countrySelectorTitle: string;
   countrySelectorSubtitle: string;
   countryModeGlobe: string;
@@ -273,10 +276,21 @@ export interface CopyDictionary {
   countrySelectJapanAction: string;
   countrySelectRussiaAction: string;
   countrySelectSingaporeAction: string;
+  countrySelectHongKongAction: string;
+  countrySelectMacauAction: string;
   countryGlobeHint: string;
   overviewTitleJapan: string;
   overviewSubJapan: string;
   japanMap: string;
+  overviewTitleSingapore: string;
+  overviewSubSingapore: string;
+  singaporeMap: string;
+  overviewTitleHongKong: string;
+  overviewSubHongKong: string;
+  hongKongMap: string;
+  overviewTitleMacau: string;
+  overviewSubMacau: string;
+  macauMap: string;
   categoryAttractions: string;
   categoryCafes: string;
   socialReviewsTitle: string;
@@ -313,10 +327,43 @@ export interface CopyDictionary {
   aiPlannerFallbackNotice: string;
   aiPlannerFallbackNoticeRussia: string;
   aiPlannerFallbackNoticeJapan: string;
+  aiPlannerPlaceholderSingapore: string;
+  aiPlannerFallbackNoticeSingapore: string;
+  aiPlannerPlaceholderHongKong: string;
+  aiPlannerFallbackNoticeHongKong: string;
+  aiPlannerPlaceholderMacau: string;
+  aiPlannerFallbackNoticeMacau: string;
   photoLoadingLabel: string;
   loadingRegionLabel: string;
   globalSearchEmptyHint: string;
   highlightsMenuLabel: string;
   accessRouteLabel: string;
   localTipLabel: string;
+  desktopNavExplore: string;
+  desktopNavGlobe: string;
+  desktopNavCourses: string;
+  desktopNavRoute: string;
+  desktopNavTips: string;
+  desktopNavSettings: string;
+  filterAll: string;
+  filterAttractions: string;
+  filterDining: string;
+  filterCafes: string;
+  kpiTotalStops: string;
+  kpiDistance: string;
+  kpiDuration: string;
+  kpiDays: string;
+  kpiUnitStops: string;
+  kpiUnitDays: string;
+  confirmRouteAction: string;
+  previewCourseBadge: string;
+  compareCurrentRouteLabel: string;
+  comparePreviewRouteLabel: string;
+  cancelPreviewAction: string;
+  backToRoutePanel: string;
+  inspectorEmptyHint: string;
+  releaseNotesTitle: string;
+  releaseNotesSummary: string;
+  desktopProvinceLabel: string;
+  openPlaceInspector: string;
 }

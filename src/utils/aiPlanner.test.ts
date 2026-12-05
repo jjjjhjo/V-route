@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ensureCountryLoaded } from '../data/countryRegistry.ts';
-import { PLACES, PROVINCES, getPlace } from '../data/masterData.ts';
+import { ALL_PLACES, ALL_PROVINCES, PLACES, PROVINCES, getPlace } from '../data/masterData.ts';
 import {
   buildRouteShareUrl,
   extractRouteCodeFromHash,
@@ -47,4 +47,27 @@ test('buildRouteShareUrl and extractRouteCodeFromHash round-trip cleanly', () =>
   const hash = url.slice(url.indexOf('#'));
   const code = extractRouteCodeFromHash(hash);
   assert.ok(code.startsWith('KROUTE-'));
+});
+
+test('generateSmartOfflineItinerary routes Hong Kong and Macau prompts exclusively within HK and MO catalogs', async () => {
+  await ensureCountryLoaded('HK');
+  await ensureCountryLoaded('MO');
+
+  const hkResult = generateSmartOfflineItinerary('센트럴 소호 딤섬과 빅토리아 피크 2일', 2, ALL_PLACES, ALL_PROVINCES, getPlace, 'ko', 'HK');
+  assert.equal(hkResult.days.length, 2);
+  for (const day of hkResult.days) {
+    assert.ok(day.stops.length >= 2);
+    for (const stop of day.stops) {
+      assert.equal(getPlace(stop.placeId)?.countryCode, 'HK');
+    }
+  }
+
+  const moResult = generateSmartOfflineItinerary('Ruins of St. Paul and Taipa Village 2d', 2, ALL_PLACES, ALL_PROVINCES, getPlace, 'en', 'MO');
+  assert.equal(moResult.days.length, 2);
+  for (const day of moResult.days) {
+    assert.ok(day.stops.length >= 2);
+    for (const stop of day.stops) {
+      assert.equal(getPlace(stop.placeId)?.countryCode, 'MO');
+    }
+  }
 });

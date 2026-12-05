@@ -12,6 +12,9 @@ export type DirectEntry =
       kind: 'place';
       placeId: string;
       provinceId: string;
+    }
+  | {
+      kind: 'privacy';
     };
 
 function normalizeLookup(value: string): string {
@@ -58,7 +61,7 @@ function findCuratedCourse(value: string, routes: CuratedRoute[]): CuratedRoute 
 
 /**
  * Resolves supported direct-entry URLs before the first React render.
- * Priority: route hash > course query > place query.
+ * Priority: route hash > course query > place query > privacy page query.
  */
 export function resolveDirectEntry(
   search: string,
@@ -107,6 +110,11 @@ export function resolveDirectEntry(
     if (place) {
       return { kind: 'place', placeId: place.id, provinceId: place.city };
     }
+  }
+
+  const pageValue = safeDecodeURIComponent(params.get('page') ?? '').trim().toLowerCase();
+  if (pageValue === 'privacy') {
+    return { kind: 'privacy' };
   }
 
   return null;

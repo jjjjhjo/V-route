@@ -50,7 +50,8 @@ test('Russia catalog contains exactly 4 regions and 80 places with valid coordin
       assert.ok(place.description?.[l]?.trim(), `${place.id} missing description.${l}`);
       assert.ok(place.highlights?.[l]?.trim(), `${place.id} missing highlights.${l}`);
       assert.ok(place.access?.[l]?.trim(), `${place.id} missing access.${l}`);
-      assert.ok(place.localTip?.[l]?.trim(), `${place.id} missing localTip.${l}`);
+      const localTipText = typeof place.localTip === 'string' ? place.localTip : place.localTip?.[l];
+      assert.ok(localTipText?.trim(), `${place.id} missing localTip.${l}`);
     }
 
     assert.ok(getPlace(place.id), `getPlace(${place.id}) failed`);

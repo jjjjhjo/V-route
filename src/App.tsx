@@ -1,10 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MotionConfig, motion } from 'motion/react';
-import { CalendarRange, Share2 } from 'lucide-react';
+import { MotionConfig } from 'motion/react';
 import { BottomNav } from './components/BottomNav';
 import { GlobalSearchBar } from './components/GlobalSearchBar';
 import { Header } from './components/Header';
-import { LiquidSegmentedControl } from './components/LiquidSegmentedControl';
 import { ToastBanner, type ToastMessage } from './components/ToastBanner';
 import { COPY, formatCopy, formatDayLabel } from './data/copy';
 import {
@@ -35,8 +33,8 @@ import type {
 } from './types/kroute';
 import { buildRouteShareUrl } from './utils/aiPlanner';
 import { resolveDirectEntry } from './utils/deepLink';
+import { resolveSafeCountryCode, shouldUseDesktopWorkspace } from './utils/desktopWorkspace';
 import { initGlassPointerPhysics } from './utils/glassPhysics';
-import { IOS_SPRING } from './utils/motionConfig';
 import { getSlideTrackTransform, resolveSwipeTargetTab } from './utils/navigation';
 import { optimizeDayStops } from './utils/routeOptimizer';
 import {
@@ -46,6 +44,7 @@ import {
 import { MAX_ROUTE_DAYS, getDefaultPlannerState, loadPlannerState, purgeAllLocalData, savePlannerState } from './utils/storage';
 
 const AppInfoModal = lazy(() => import('./components/AppInfoModal').then((module) => ({ default: module.AppInfoModal })));
+const DesktopWorkspace = lazy(() => import('./components/DesktopWorkspace').then((module) => ({ default: module.DesktopWorkspace })));
 const ExploreCityStage = lazy(() => import('./components/ExploreCityStage').then((module) => ({ default: module.ExploreCityStage })));
 const ExploreOverview = lazy(() => import('./components/ExploreOverview').then((module) => ({ default: module.ExploreOverview })));
 const LandingPortal = lazy(() => import('./components/LandingPortal').then((module) => ({ default: module.LandingPortal })));
@@ -58,22 +57,27 @@ function LazyPanelFallback() {
 }
 
 
-function useIsDesktop(): boolean {
-  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return false;
-    return window.matchMedia('(min-width: 1024px)').matches;
+function useIsDesktopWorkspace(): boolean {
+  const [isDesktopWs, setIsDesktopWs] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return shouldUseDesktopWorkspace(window);
   });
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onChange = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
-    setIsDesktop(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    const mqDesktop = window.matchMedia('(min-width: 1024px)');
+    const mqStandalone = window.matchMedia('(display-mode: standalone)');
+    const sync = () => setIsDesktopWs(shouldUseDesktopWorkspace(window));
+    sync();
+    mqDesktop.addEventListener('change', sync);
+    mqStandalone.addEventListener('change', sync);
+    return () => {
+      mqDesktop.removeEventListener('change', sync);
+      mqStandalone.removeEventListener('change', sync);
+    };
   }, []);
 
-  return isDesktop;
+  return isDesktopWs;
 }
 
 function hasDirectEntryIntent(): boolean {
@@ -84,6 +88,7 @@ function hasDirectEntryIntent(): boolean {
   return (
     params.has('place') ||
     params.has('course') ||
+    params.get('page')?.trim().toLowerCase() === 'privacy' ||
     hash.includes('KROUTE-') ||
     hash.includes('route=')
   );
@@ -94,7 +99,6 @@ export default function App() {
   const [planner, setPlanner] = useState<PersistedPlannerState>(() => loadPlannerState());
   const [showLanding, setShowLanding] = useState(() => !hasDirectEntryIntent());
   const [activeTab, setActiveTab] = useState<TabName>('explore');
-  const [desktopRightTab, setDesktopRightTab] = useState<'route' | 'share'>('route');
   const [exploreStage, setExploreStage] = useState<ExploreStage>('overview');
   const [selectedCityId, setSelectedCityId] = useState<string>(() =>
     planner.country === 'RU'
@@ -103,7 +107,11 @@ export default function App() {
         ? 'JP_TOKYO'
         : planner.country === 'SG'
           ? 'SG_MARINA'
-          : 'SEOUL'
+          : planner.country === 'HK'
+            ? 'HK_CENTRAL'
+            : planner.country === 'MO'
+              ? 'MO_OLDTOWN'
+              : 'SEOUL'
   );
   const [citySelectionLocked, setCitySelectionLocked] = useState<boolean>(() =>
     hasDirectEntryIntent()
@@ -116,18 +124,23 @@ export default function App() {
         ? 'jp-tyo-01'
         : planner.country === 'SG'
           ? 'sg-mar-01'
-          : 'sl-001'
+          : planner.country === 'HK'
+            ? 'hk-cnt-01'
+            : planner.country === 'MO'
+              ? 'mo-old-01'
+              : 'sl-001'
   );
   const [placeSelectionLocked, setPlaceSelectionLocked] = useState<boolean>(() =>
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('place')
   );
   const [detailPlaceId, setDetailPlaceId] = useState<string | null>(null);
   const [appInfoOpen, setAppInfoOpen] = useState(false);
+  const [appInfoFocus, setAppInfoFocus] = useState<'privacy' | null>(null);
   const [headerCondensed, setHeaderCondensed] = useState(false);
   const [undoOrders, setUndoOrders] = useState<Record<string, RouteStop[]>>({});
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  const isDesktop = useIsDesktop();
+  const isDesktopWorkspace = useIsDesktopWorkspace();
 
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
   const [isDraggingTrack, setIsDraggingTrack] = useState(false);
@@ -143,8 +156,7 @@ export default function App() {
   } | null>(null);
 
   const { lang, days, activeDayIdx, tripStartDate } = planner;
-  const activeCountry: CountryCode =
-    planner.country === 'RU' ? 'RU' : planner.country === 'JP' ? 'JP' : planner.country === 'SG' ? 'SG' : 'KR';
+  const activeCountry: CountryCode = resolveSafeCountryCode(planner.country);
 
   const skipNextPersistRef = useRef(false);
 
@@ -206,7 +218,7 @@ export default function App() {
 
   useEffect(() => {
     setHeaderCondensed(false);
-  }, [activeTab, desktopRightTab, exploreStage]);
+  }, [activeTab, exploreStage]);
 
   useEffect(() => {
     return () => {
@@ -248,6 +260,9 @@ export default function App() {
         ...getPlacesByCountry('KR'),
         ...getPlacesByCountry('JP'),
         ...getPlacesByCountry('RU'),
+        ...getPlacesByCountry('SG'),
+        ...getPlacesByCountry('HK'),
+        ...getPlacesByCountry('MO'),
       ];
       const entry = resolveDirectEntry(
         window.location.search,
@@ -261,6 +276,12 @@ export default function App() {
       }
 
       setShowLanding(false);
+      if (entry.kind === 'privacy') {
+        setAppInfoFocus('privacy');
+        setAppInfoOpen(true);
+        return;
+      }
+
       if (entry.kind === 'place') {
         const place = getPlace(entry.placeId);
         if (!place) return;
@@ -310,7 +331,6 @@ export default function App() {
         setExploreStage('city');
       }
       setActiveTab('route');
-      setDesktopRightTab('route');
       if (entry.kind === 'route') {
         showToast(COPY[planner.lang].shareLinkLoadedToast, 'success');
       }
@@ -379,6 +399,7 @@ export default function App() {
   const handleGoLanding = useCallback(() => {
     setDetailPlaceId(null);
     setAppInfoOpen(false);
+    setAppInfoFocus(null);
     setShowLanding(true);
 
     // A deliberate return to the portal clears one-time deep-link parameters.
@@ -386,6 +407,7 @@ export default function App() {
     const url = new URL(window.location.href);
     url.searchParams.delete('place');
     url.searchParams.delete('course');
+    url.searchParams.delete('page');
     if (url.hash.includes('route=') || url.hash.includes('KROUTE-')) {
       url.hash = '';
     }
@@ -397,19 +419,40 @@ export default function App() {
   }, []);
 
   const handleSelectCountry = useCallback((country: CountryCode) => {
+    const safeCountry = resolveSafeCountryCode(country);
     const fallbackCityId =
-      country === 'RU' ? 'RU_MOSCOW' : country === 'JP' ? 'JP_TOKYO' : country === 'SG' ? 'SG_MARINA' : 'SEOUL';
+      safeCountry === 'RU'
+        ? 'RU_MOSCOW'
+        : safeCountry === 'JP'
+          ? 'JP_TOKYO'
+          : safeCountry === 'SG'
+            ? 'SG_MARINA'
+            : safeCountry === 'HK'
+              ? 'HK_CENTRAL'
+              : safeCountry === 'MO'
+                ? 'MO_OLDTOWN'
+                : 'SEOUL';
     const fallbackPlaceId =
-      country === 'RU' ? 'ru-msk-01' : country === 'JP' ? 'jp-tyo-01' : country === 'SG' ? 'sg-mar-01' : 'sl-001';
-    const defaultProvs = getProvincesByCountry(country);
-    const defaultPlaces = getPlacesByCountry(country);
+      safeCountry === 'RU'
+        ? 'ru-msk-01'
+        : safeCountry === 'JP'
+          ? 'jp-tyo-01'
+          : safeCountry === 'SG'
+            ? 'sg-mar-01'
+            : safeCountry === 'HK'
+              ? 'hk-cnt-01'
+              : safeCountry === 'MO'
+                ? 'mo-old-01'
+                : 'sl-001';
+    const defaultProvs = getProvincesByCountry(safeCountry);
+    const defaultPlaces = getPlacesByCountry(safeCountry);
     const defaultCityId = defaultProvs[0]?.id ?? fallbackCityId;
     const defaultPlaceId =
       defaultPlaces.find((p) => p.city === defaultCityId)?.id ??
       defaultPlaces[0]?.id ??
       fallbackPlaceId;
 
-    setPlanner((prev) => ({ ...prev, country }));
+    setPlanner((prev) => ({ ...prev, country: safeCountry }));
     setSelectedCityId(defaultCityId);
     setSelectedPlaceId(defaultPlaceId);
     setActiveDistrict('ALL');
@@ -419,7 +462,7 @@ export default function App() {
     setActiveTab('explore');
     setShowLanding(false);
 
-    void ensureCountryLoaded(country).then((entry) => {
+    void ensureCountryLoaded(safeCountry).then((entry) => {
       const loadedCityId = entry.provinces[0]?.id ?? defaultCityId;
       const loadedPlaceId =
         entry.places.find((p) => p.city === loadedCityId)?.id ??
@@ -844,7 +887,6 @@ export default function App() {
 
       setUndoOrders({});
       setActiveTab('route');
-      setDesktopRightTab('route');
       showToast(toastMessage, 'success');
     },
     [showToast]
@@ -885,7 +927,7 @@ export default function App() {
           selectedPlaceId={selectedPlaceId}
           activeDay={activeDay}
           activeDayIdx={activeDayIdx}
-          isActiveTab={isDesktop || activeTab === 'explore'}
+          isActiveTab={isDesktopWorkspace || activeTab === 'explore'}
           isStageActive={exploreStage === 'city'}
           placeSelectionLocked={placeSelectionLocked}
           onBackOverview={() => setExploreStage('overview')}
@@ -968,6 +1010,8 @@ export default function App() {
           onExploreRussia={() => handleSelectCountry('RU')}
           onExploreJapan={() => handleSelectCountry('JP')}
           onExploreSingapore={() => handleSelectCountry('SG')}
+          onExploreHongKong={() => handleSelectCountry('HK')}
+          onExploreMacau={() => handleSelectCountry('MO')}
           onSelectPlace={(provinceId, placeId) => {
             setShowLanding(false);
             handleSelectPlaceFromSearch(provinceId, placeId);
@@ -984,7 +1028,11 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="app-shell app-reveal h-dvh flex flex-col overflow-clip">
+    <div
+      className={`app-shell app-reveal h-dvh flex flex-col overflow-clip ${
+        isDesktopWorkspace ? 'is-desktop-workspace' : 'is-mobile-layout'
+      }`}
+    >
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <div className="ambient-orb ambient-orb-1" />
         <div className="ambient-orb ambient-orb-2" />
@@ -998,7 +1046,10 @@ export default function App() {
         onChangeLang={handleChangeLang}
         onSelectCountry={handleSelectCountry}
         onGoLanding={handleGoLanding}
-        onOpenAppInfo={() => setAppInfoOpen(true)}
+        onOpenAppInfo={() => {
+          setAppInfoFocus(null);
+          setAppInfoOpen(true);
+        }}
         onNotify={showToast}
       />
 
@@ -1012,70 +1063,53 @@ export default function App() {
         onSelectCountry={handleSelectCountry}
       />
 
-      {isDesktop ? (
-        <main className="desktop-split-shell z-[1]" data-testid="desktop-split-layout">
-          {/* Desktop Left Pane: Interactive Korea & Province Exploration */}
-          <div className="desktop-split-pane pt-2" data-desktop-pane="explore">
-            {exploreStageStack}
-          </div>
-
-          {/* Desktop Right Pane: Route + AI Planner & Share Courses Switcher */}
-          <div className="desktop-split-pane-planner pt-2 gap-4" data-desktop-pane="planner">
-            <LiquidSegmentedControl
-              layoutId="desktop-right-droplet"
-              activeId={desktopRightTab}
-              items={[
-                {
-                  id: 'route',
-                  label: copy.route,
-                  icon: CalendarRange,
-                  badge: totalStops,
-                  dataAttributes: { 'data-desktop-tab': 'route' },
-                },
-                {
-                  id: 'share',
-                  label: copy.share,
-                  icon: Share2,
-                  dataAttributes: { 'data-desktop-tab': 'share' },
-                },
-              ]}
-              onSelect={setDesktopRightTab}
-              className="shrink-0"
-              buttonClassName="min-h-[40px] gap-1.5 px-4 py-1.5 text-xs font-bold"
-              activeButtonClassName="text-sky-900"
-              inactiveButtonClassName="text-slate-700 hover:text-slate-950"
-              iconClassName="h-3.5 w-3.5 shrink-0"
-            />
-
-            <div className="desktop-right-viewport">
-              <motion.div
-                className="desktop-right-track"
-                initial={false}
-                animate={{ x: desktopRightTab === 'route' ? '0%' : '-50%' }}
-                transition={IOS_SPRING}
-              >
-                <div
-                  className={`desktop-right-panel ${
-                    desktopRightTab === 'route' ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                  }`}
-                  aria-hidden={desktopRightTab !== 'route'}
-                  inert={desktopRightTab !== 'route'}
-                >
-                  {routePlannerNode}
-                </div>
-                <div
-                  className={`desktop-right-panel ${
-                    desktopRightTab === 'share' ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                  }`}
-                  aria-hidden={desktopRightTab !== 'share'}
-                  inert={desktopRightTab !== 'share'}
-                >
-                  {routeShareNode}
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </main>
+      {isDesktopWorkspace ? (
+        <Suspense fallback={<LazyPanelFallback />}>
+          <DesktopWorkspace
+            lang={lang}
+            activeCountry={activeCountry}
+            activeProvinces={activeProvinces}
+            currentProvince={currentProvince}
+            provincePlaces={provincePlaces}
+            activeDistrict={activeDistrict}
+            selectedPlaceId={selectedPlaceId}
+            days={days}
+            activeDayIdx={activeDayIdx}
+            canUndoOptimize={Boolean(activeDay && undoOrders[activeDay.id])}
+            tripStartDate={tripStartDate}
+            onSelectProvince={handleSelectProvince}
+            onSelectDistrict={handleSelectDistrict}
+            onSelectPlace={(placeId) => {
+              setSelectedPlaceId(placeId);
+              setPlaceSelectionLocked(true);
+            }}
+            onSelectDay={handleSelectDay}
+            onAddDay={handleAddDay}
+            onDeleteDay={handleDeleteDay}
+            onAddPlaceToDay={handleAddPlaceToDay}
+            onRemoveStop={handleRemoveStop}
+            onMoveStop={handleMoveStop}
+            onOptimizeDay={handleOptimizeDay}
+            onUndoOptimize={handleUndoOptimize}
+            onUpdateStopNote={handleUpdateStopNote}
+            onChangeTripStartDate={handleChangeTripStartDate}
+            onCalendarExportSuccess={handleCalendarExportSuccess}
+            onCopyShareCode={() => void handleCopyShareCode()}
+            onCopyShareLink={() => void handleCopyShareLink()}
+            onApplyAiItinerary={handleApplyAiItinerary}
+            onApplyRouteDays={handleApplyRouteDays}
+            onOpenGlobe={handleGoLanding}
+            onOpenSettings={() => {
+              setAppInfoFocus(null);
+              setAppInfoOpen(true);
+            }}
+            onCopyAddressToast={() => showToast(COPY[lang].addressCopied, 'success')}
+            deepLinkedPlaceId={detailPlaceId}
+            onConsumeDeepLinkedPlace={() => setDetailPlaceId(null)}
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+          />
+        </Suspense>
       ) : (
         <main
           className="tab-slide-viewport z-[1]"
@@ -1192,14 +1226,16 @@ export default function App() {
 
       <ToastBanner toast={toast} />
 
-      <BottomNav
-        lang={lang}
-        activeTab={activeTab}
-        totalStops={totalStops}
-        onSelectTab={setActiveTab}
-      />
+      {!isDesktopWorkspace && (
+        <BottomNav
+          lang={lang}
+          activeTab={activeTab}
+          totalStops={totalStops}
+          onSelectTab={setActiveTab}
+        />
+      )}
 
-      {detailPlace && (
+      {!isDesktopWorkspace && detailPlace && (
         <Suspense fallback={null}>
           <PlaceDetailModal
             lang={lang}
@@ -1218,7 +1254,11 @@ export default function App() {
             isOpen={appInfoOpen}
             lang={lang}
             plannerState={planner}
-            onClose={() => setAppInfoOpen(false)}
+            focusSection={appInfoFocus}
+            onClose={() => {
+              setAppInfoOpen(false);
+              setAppInfoFocus(null);
+            }}
             onRestoreState={handleRestorePlannerState}
             onNotify={showToast}
             onPurgeAllData={handlePurgeAllData}

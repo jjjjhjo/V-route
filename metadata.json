@@ -2,5 +2,7 @@
   "name": "V.ROUTE",
   "description": "여행지를 탐색하고 일정을 구성해 캘린더에 저장하는 여행 플래너 V.ROUTE",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

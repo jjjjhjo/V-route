@@ -24,6 +24,10 @@ export const JAPAN_PROVINCES: ProvinceItem[] = [];
 export const JAPAN_PLACES: PlaceItem[] = [];
 export const SINGAPORE_PROVINCES: ProvinceItem[] = [];
 export const SINGAPORE_PLACES: PlaceItem[] = [];
+export const HONG_KONG_PROVINCES: ProvinceItem[] = [];
+export const HONG_KONG_PLACES: PlaceItem[] = [];
+export const MACAU_PROVINCES: ProvinceItem[] = [];
+export const MACAU_PLACES: PlaceItem[] = [];
 export const ALL_PROVINCES: ProvinceItem[] = [];
 export const ALL_PLACES: PlaceItem[] = [];
 
@@ -36,13 +40,19 @@ function syncExportedArrays() {
   JAPAN_PLACES.splice(0, JAPAN_PLACES.length, ...COUNTRY_REGISTRY.JP.places);
   SINGAPORE_PROVINCES.splice(0, SINGAPORE_PROVINCES.length, ...COUNTRY_REGISTRY.SG.provinces);
   SINGAPORE_PLACES.splice(0, SINGAPORE_PLACES.length, ...COUNTRY_REGISTRY.SG.places);
+  HONG_KONG_PROVINCES.splice(0, HONG_KONG_PROVINCES.length, ...COUNTRY_REGISTRY.HK.provinces);
+  HONG_KONG_PLACES.splice(0, HONG_KONG_PLACES.length, ...COUNTRY_REGISTRY.HK.places);
+  MACAU_PROVINCES.splice(0, MACAU_PROVINCES.length, ...COUNTRY_REGISTRY.MO.provinces);
+  MACAU_PLACES.splice(0, MACAU_PLACES.length, ...COUNTRY_REGISTRY.MO.places);
   ALL_PROVINCES.splice(
     0,
     ALL_PROVINCES.length,
     ...COUNTRY_REGISTRY.KR.provinces,
     ...COUNTRY_REGISTRY.RU.provinces,
     ...COUNTRY_REGISTRY.JP.provinces,
-    ...COUNTRY_REGISTRY.SG.provinces
+    ...COUNTRY_REGISTRY.SG.provinces,
+    ...COUNTRY_REGISTRY.HK.provinces,
+    ...COUNTRY_REGISTRY.MO.provinces
   );
   ALL_PLACES.splice(
     0,
@@ -50,7 +60,9 @@ function syncExportedArrays() {
     ...COUNTRY_REGISTRY.KR.places,
     ...COUNTRY_REGISTRY.RU.places,
     ...COUNTRY_REGISTRY.JP.places,
-    ...COUNTRY_REGISTRY.SG.places
+    ...COUNTRY_REGISTRY.SG.places,
+    ...COUNTRY_REGISTRY.HK.places,
+    ...COUNTRY_REGISTRY.MO.places
   );
 }
 
@@ -62,6 +74,8 @@ export function inferCountryCodeFromId(id: string): CountryCode {
   if (id.startsWith('RU_') || id.startsWith('ru-')) return 'RU';
   if (id.startsWith('JP_') || id.startsWith('jp-')) return 'JP';
   if (id.startsWith('SG_') || id.startsWith('sg-')) return 'SG';
+  if (id.startsWith('HK_') || id.startsWith('hk-')) return 'HK';
+  if (id.startsWith('MO_') || id.startsWith('mo-')) return 'MO';
   return 'KR';
 }
 

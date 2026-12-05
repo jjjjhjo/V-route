@@ -116,8 +116,11 @@ export function sanitizePlannerState(raw: unknown): PersistedPlannerState {
     ? raw.tripStartDate
     : fallback.tripStartDate;
 
+  const VALID_COUNTRIES: readonly CountryCode[] = ['KR', 'RU', 'JP', 'SG', 'HK', 'MO'];
   const countryField: { country?: CountryCode } =
-    raw.country === 'RU' || raw.country === 'KR' ? { country: raw.country } : {};
+    typeof raw.country === 'string' && (VALID_COUNTRIES as readonly string[]).includes(raw.country)
+      ? { country: raw.country as CountryCode }
+      : {};
 
   return {
     lang,

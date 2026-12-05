@@ -166,6 +166,43 @@ export const COUNTRY_CATALOG: CountryCatalogEntry[] = [
     ],
   },
   {
+    id: 'HK',
+    active: true,
+    labelByLang: {
+      ko: '홍콩',
+      en: 'Hong Kong',
+      ja: '香港',
+      es: 'Hong Kong',
+      zh: '香港',
+      ru: 'Гонконг',
+    },
+    aliases: [
+      '홍콩', '센트럴', '소호', '셩완', '애드미럴티', '완차이', '코즈웨이베이', '침사추이', '서구룡', '몽콕', '야우마테이', '삼수이포', '스탠리', '리펄스베이', '라마섬', '란타우', '옹핑', '디즈니랜드', '사이쿵',
+      'hong kong', 'hongkong', 'central', 'soho', 'sheung wan', 'wan chai', 'causeway bay', 'tsim sha tsui', 'west kowloon', 'mong kok', 'stanley', 'lantau', 'disneyland', 'victoria peak',
+      '香港', 'セントラル', '中環', '尖沙咀', '旺角', '銅鑼灣', '大嶼山', '太平山', '迪士尼',
+      'гонконг', 'сентрал', 'цим ша цуй', 'монк кок', 'лантау',
+    ],
+  },
+  {
+    id: 'MO',
+    active: true,
+    labelByLang: {
+      ko: '마카오',
+      en: 'Macau',
+      ja: 'マカオ',
+      es: 'Macao',
+      zh: '澳门',
+      ru: 'Макао',
+    },
+    aliases: [
+      '마카오', '세나도', '성바울', '아마사원', '마카오타워', '피셔맨즈워프', '타이파', '쿤하거리', '코타이', '베네시안', '파리지앵', '런더너', '윈팰리스', '콜로안',
+      'macau', 'macao', 'senado', 'st paul', 'a-ma', 'macau tower', 'taipa', 'rua do cunha', 'cotai', 'venetian', 'coloane',
+      'マカオ', 'セナド', '聖ポール', 'タイパ', 'コタイ', 'コロアン',
+      '澳門', '澳门', '议事亭', '大三巴', '妈阁庙', '氹仔', '官也街', '路氹', '路环',
+      'макао', 'сенаду', 'тайпа', 'котай', 'колоан',
+    ],
+  },
+  {
     id: 'RU',
     active: true,
     labelByLang: {

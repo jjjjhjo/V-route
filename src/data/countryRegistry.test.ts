@@ -14,7 +14,7 @@ import {
   getProvincesByCountry,
 } from './masterData.ts';
 
-test('country registry exposes active KR, JP, RU, and SG dynamic catalogs', async () => {
+test('country registry exposes active KR, JP, RU, SG, HK, and MO dynamic catalogs', async () => {
   await ensureAllCountriesLoaded();
 
   assert.equal(COUNTRY_REGISTRY.KR.availability, 'active');
@@ -35,22 +35,42 @@ test('country registry exposes active KR, JP, RU, and SG dynamic catalogs', asyn
   assert.equal(COUNTRY_REGISTRY.SG.provinces.length, 6);
   assert.equal(COUNTRY_REGISTRY.SG.places.length, 100);
 
-  assert.deepEqual(ACTIVE_COUNTRY_CODES, ['KR', 'JP', 'RU', 'SG']);
+  assert.equal(COUNTRY_REGISTRY.HK.availability, 'active');
+  assert.equal(COUNTRY_REGISTRY.HK.defaultProvinceId, 'HK_CENTRAL');
+  assert.equal(COUNTRY_REGISTRY.HK.provinces.length, 6);
+  assert.equal(COUNTRY_REGISTRY.HK.places.length, 120);
+
+  assert.equal(COUNTRY_REGISTRY.MO.availability, 'active');
+  assert.equal(COUNTRY_REGISTRY.MO.defaultProvinceId, 'MO_OLDTOWN');
+  assert.equal(COUNTRY_REGISTRY.MO.provinces.length, 4);
+  assert.equal(COUNTRY_REGISTRY.MO.places.length, 80);
+
+  assert.deepEqual(ACTIVE_COUNTRY_CODES, ['KR', 'JP', 'RU', 'SG', 'HK', 'MO']);
   assert.equal(getCountryRegistryEntry('JP').code, 'JP');
+  assert.equal(getCountryRegistryEntry('HK').code, 'HK');
+  assert.equal(getCountryRegistryEntry('MO').code, 'MO');
 
   const reloadedJp = await ensureCountryLoaded('JP');
   assert.equal(reloadedJp.places.length, 112);
   const reloadedSg = await ensureCountryLoaded('SG');
   assert.equal(reloadedSg.places.length, 100);
+  const reloadedHk = await ensureCountryLoaded('HK');
+  assert.equal(reloadedHk.places.length, 120);
+  const reloadedMo = await ensureCountryLoaded('MO');
+  assert.equal(reloadedMo.places.length, 80);
 });
 
-test('country lookups map KR, JP, RU, and SG IDs to exact country codes', () => {
+test('country lookups map KR, JP, RU, SG, HK, and MO IDs to exact country codes', () => {
   assert.equal(getCountryCodeForProvince('SEOUL'), 'KR');
   assert.equal(getCountryCodeForProvince('RU_MOSCOW'), 'RU');
   assert.equal(getCountryCodeForProvince('JP_TOKYO'), 'JP');
   assert.equal(getCountryCodeForProvince('SG_MARINA'), 'SG');
+  assert.equal(getCountryCodeForProvince('HK_CENTRAL'), 'HK');
+  assert.equal(getCountryCodeForProvince('MO_OLDTOWN'), 'MO');
   assert.equal(getCountryCodeForPlace({ countryCode: 'RU', provinceCode: 'RU_MOSCOW' }), 'RU');
   assert.equal(getCountryCodeForPlace({ countryCode: 'JP', provinceCode: 'JP_TOKYO' }), 'JP');
   assert.equal(getCountryCodeForPlace({ countryCode: 'SG', provinceCode: 'SG_MARINA' }), 'SG');
+  assert.equal(getCountryCodeForPlace({ countryCode: 'HK', provinceCode: 'HK_CENTRAL' }), 'HK');
+  assert.equal(getCountryCodeForPlace({ countryCode: 'MO', provinceCode: 'MO_OLDTOWN' }), 'MO');
 });
 

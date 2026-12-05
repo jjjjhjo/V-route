@@ -95,7 +95,10 @@ export function formatTravelDuration(
   minutes: number,
   copy: Pick<CopyDictionary, 'hourUnit' | 'minUnit'>
 ): string {
-  const safeMin = Math.max(1, Math.round(minutes));
+  const safeMin = Math.max(0, Math.round(minutes));
+  if (safeMin === 0) {
+    return `0${copy.minUnit}`;
+  }
   const hours = Math.floor(safeMin / 60);
   const rem = safeMin % 60;
   if (hours === 0) {

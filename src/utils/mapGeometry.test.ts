@@ -173,6 +173,45 @@ test('buildExternalMapUrl and buildExternalSocialUrl support Russia Yandex and J
     buildExternalSocialUrl('googleReview', shibuya, 'en'),
     `https://www.google.com/search?q=${encodeURIComponent(`${shibuya.nameEn} ${shibuya.cityEn} review`)}`
   );
+
+  const arabicaHk = getPlace('hk-tst-20')!;
+  assert.ok(arabicaHk);
+  assert.ok(buildExternalMapUrl('google', arabicaHk, 'en').startsWith('https://www.google.com/maps/'));
+  assert.ok(buildExternalSocialUrl('naverBlog', arabicaHk, 'ko').includes('where=blog'));
+  assert.ok(buildExternalSocialUrl('googleReview', arabicaHk, 'en').includes('review'));
+
+  const stPaul = getPlace('mo-old-01')!;
+  assert.ok(stPaul);
+  assert.ok(buildExternalMapUrl('apple', stPaul, 'en').startsWith(`https://maps.apple.com/?ll=${stPaul.lat},${stPaul.lng}`));
+  assert.ok(buildExternalSocialUrl('googleReview', stPaul, 'en').includes('review'));
+});
+
+test('Hong Kong and Macau vector region shapes project all regional place pins inside bounds', async () => {
+  await ensureAllCountriesLoaded();
+  const [{ buildHongKongRegionShape }, { buildMacauRegionShape }] = await Promise.all([
+    import('../data/hongKongGeo.ts'),
+    import('../data/macauGeo.ts'),
+  ]);
+
+  const hkProvinces = getProvincesByCountry('HK');
+  const hkPlaces = getPlacesByCountry('HK');
+  for (const province of hkProvinces) {
+    const regional = hkPlaces.filter((p) => p.city === province.id);
+    const shape = buildHongKongRegionShape(regional);
+    assert.ok(shape, `Missing HK shape for ${province.id}`);
+    const projected = getProvincePlacePositions(province.id, regional, { [province.id]: shape });
+    assert.equal(projected.length, regional.length);
+  }
+
+  const moProvinces = getProvincesByCountry('MO');
+  const moPlaces = getPlacesByCountry('MO');
+  for (const province of moProvinces) {
+    const regional = moPlaces.filter((p) => p.city === province.id);
+    const shape = buildMacauRegionShape(regional);
+    assert.ok(shape, `Missing MO shape for ${province.id}`);
+    const projected = getProvincePlacePositions(province.id, regional, { [province.id]: shape });
+    assert.equal(projected.length, regional.length);
+  }
 });
 
 

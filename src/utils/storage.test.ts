@@ -100,4 +100,9 @@ test('exportPlannerBackupJson and parsePlannerBackupJson round-trip valid backup
 
   assert.equal(parsePlannerBackupJson('not json'), null);
   assert.equal(parsePlannerBackupJson('{"foo":"bar"}'), null);
+
+  for (const country of ['HK', 'MO'] as const) {
+    const cleaned = sanitizePlannerState({ country, lang: 'en', days: [{ id: 'day-1', stops: [] }], savedIds: [] });
+    assert.equal(cleaned.country, country);
+  }
 });

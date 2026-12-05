@@ -32,10 +32,10 @@ test('6-language search finds places across Japanese, Chinese, Russian, and Kore
   assert.ok(ruHit.places.some((p) => p.place.id === 'sl-007'));
 });
 
-test('Country catalog exposes all four active destinations and the lightweight index searches them', () => {
+test('Country catalog exposes all six active destinations and the lightweight index searches them', () => {
   assert.deepEqual(
     COUNTRY_CATALOG.map((c) => c.id),
-    ['KR', 'JP', 'SG', 'RU']
+    ['KR', 'JP', 'SG', 'HK', 'MO', 'RU']
   );
 
   const jpCountry = searchGlobalIndex('Japan', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
@@ -50,6 +50,12 @@ test('Country catalog exposes all four active destinations and the lightweight i
 
   const sgCountry = searchGlobalIndex('Singapore', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'en');
   assert.ok(sgCountry.countries.some((c) => c.id === 'SG' && c.active === true));
+
+  const hkCountry = searchGlobalIndex('홍콩', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
+  assert.ok(hkCountry.countries.some((c) => c.id === 'HK' && c.active === true));
+
+  const moCountry = searchGlobalIndex('Macau', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'en');
+  assert.ok(moCountry.countries.some((c) => c.id === 'MO' && c.active === true));
 
   const krCountry = searchGlobalIndex('대한민국', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'en');
   assert.ok(krCountry.countries.some((c) => c.id === 'KR' && c.active === true));
@@ -75,6 +81,34 @@ test('Singapore lazy search projection finds its regions and places in 6-languag
     'en'
   );
   assert.ok(placeHit.places.some((hit) => hit.place.id === 'sg-mar-02'));
+});
+
+test('Hong Kong and Macau lazy search projections find regions and places in 6-language search', async () => {
+  const [{ HK_SEARCH_INDEX_PLACES, HK_PROVINCE_SEARCH_SUMMARIES }, { MO_SEARCH_INDEX_PLACES, MO_PROVINCE_SEARCH_SUMMARIES }] =
+    await Promise.all([
+      import('../data/countries/hkSearchIndex.ts'),
+      import('../data/countries/moSearchIndex.ts'),
+    ]);
+  assert.equal(HK_PROVINCE_SEARCH_SUMMARIES.length, 6);
+  assert.equal(HK_SEARCH_INDEX_PLACES.length, 120);
+  assert.equal(MO_PROVINCE_SEARCH_SUMMARIES.length, 4);
+  assert.equal(MO_SEARCH_INDEX_PLACES.length, 80);
+
+  const hkHit = searchGlobalIndex(
+    'Victoria Peak',
+    [...SEARCH_INDEX_PLACES, ...HK_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...HK_PROVINCE_SEARCH_SUMMARIES],
+    'en'
+  );
+  assert.ok(hkHit.places.some((hit) => hit.place.id === 'hk-cnt-01'));
+
+  const moHit = searchGlobalIndex(
+    '세나도',
+    [...SEARCH_INDEX_PLACES, ...MO_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...MO_PROVINCE_SEARCH_SUMMARIES],
+    'ko'
+  );
+  assert.ok(moHit.places.some((hit) => hit.place.id === 'mo-old-02'));
 });
 
 test('all 6 search placeholders show Seoul, ヌデイク, Кёнбоккун', () => {

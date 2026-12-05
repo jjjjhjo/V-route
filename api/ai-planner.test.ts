@@ -57,3 +57,24 @@ test('AI planner uses the server-provided Gemini key and accepts only catalog pl
   const days = result.body.days as Array<{ stops: Array<{ placeId: string }> }>;
   assert.deepEqual(days[0].stops.map((stop) => stop.placeId), [selectedPlaceId]);
 });
+
+test('AI planner fallback generates Hong Kong and Macau itineraries cleanly without API key', async () => {
+  await ensureCountryLoaded('HK');
+  await ensureCountryLoaded('MO');
+
+  const hkRes = await handleAiPlannerRequest(
+    { prompt: '침사추이 야경과 센트럴 카페 2일', daysCount: 2, lang: 'ko', country: 'HK' },
+    { apiKey: '' }
+  );
+  assert.equal(hkRes.status, 200);
+  assert.equal(hkRes.body.source, 'fallback');
+  assert.equal((hkRes.body.days as unknown[]).length, 2);
+
+  const moRes = await handleAiPlannerRequest(
+    { prompt: 'Macau historic centre and Cotai 2d', daysCount: 2, lang: 'en', country: 'MO' },
+    { apiKey: '' }
+  );
+  assert.equal(moRes.status, 200);
+  assert.equal(moRes.body.source, 'fallback');
+  assert.equal((moRes.body.days as unknown[]).length, 2);
+});

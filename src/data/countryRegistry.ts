@@ -19,6 +19,8 @@ export const COUNTRY_META: Record<
   JP: { code: 'JP', availability: 'active', defaultProvinceId: 'JP_TOKYO' },
   RU: { code: 'RU', availability: 'active', defaultProvinceId: 'RU_MOSCOW' },
   SG: { code: 'SG', availability: 'active', defaultProvinceId: 'SG_MARINA' },
+  HK: { code: 'HK', availability: 'active', defaultProvinceId: 'HK_CENTRAL' },
+  MO: { code: 'MO', availability: 'active', defaultProvinceId: 'MO_OLDTOWN' },
 };
 
 export const COUNTRY_REGISTRY: Record<CountryCode, CountryRegistryEntry> = {
@@ -50,6 +52,20 @@ export const COUNTRY_REGISTRY: Record<CountryCode, CountryRegistryEntry> = {
     provinces: [],
     places: [],
   },
+  HK: {
+    code: 'HK',
+    availability: 'active',
+    defaultProvinceId: 'HK_CENTRAL',
+    provinces: [],
+    places: [],
+  },
+  MO: {
+    code: 'MO',
+    availability: 'active',
+    defaultProvinceId: 'MO_OLDTOWN',
+    provinces: [],
+    places: [],
+  },
 };
 
 export const ACTIVE_COUNTRY_CODES = (Object.values(COUNTRY_REGISTRY)
@@ -62,6 +78,8 @@ const loadedFlags: Record<CountryCode, boolean> = {
   JP: false,
   RU: false,
   SG: false,
+  HK: false,
+  MO: false,
 };
 
 let cacheVersion = 0;
@@ -124,6 +142,14 @@ export async function ensureCountryLoaded(country: CountryCode): Promise<Country
       const mod = await import('./countries/sg.ts');
       COUNTRY_REGISTRY.SG.provinces = mod.SG_CATALOG.provinces;
       COUNTRY_REGISTRY.SG.places = mod.SG_CATALOG.places;
+    } else if (country === 'HK') {
+      const mod = await import('./countries/hk.ts');
+      COUNTRY_REGISTRY.HK.provinces = mod.HK_CATALOG.provinces;
+      COUNTRY_REGISTRY.HK.places = mod.HK_CATALOG.places;
+    } else if (country === 'MO') {
+      const mod = await import('./countries/mo.ts');
+      COUNTRY_REGISTRY.MO.provinces = mod.MO_CATALOG.provinces;
+      COUNTRY_REGISTRY.MO.places = mod.MO_CATALOG.places;
     }
     loadedFlags[country] = true;
     delete inFlightLoads[country];
@@ -144,6 +170,10 @@ export async function ensureCountriesForIds(ids: string[]): Promise<void> {
       needed.add('JP');
     } else if (id.startsWith('sg-') || id.startsWith('SG_')) {
       needed.add('SG');
+    } else if (id.startsWith('hk-') || id.startsWith('HK_')) {
+      needed.add('HK');
+    } else if (id.startsWith('mo-') || id.startsWith('MO_')) {
+      needed.add('MO');
     } else if (id) {
       needed.add('KR');
     }
@@ -158,6 +188,8 @@ export async function ensureAllCountriesLoaded(): Promise<void> {
     ensureCountryLoaded('JP'),
     ensureCountryLoaded('RU'),
     ensureCountryLoaded('SG'),
+    ensureCountryLoaded('HK'),
+    ensureCountryLoaded('MO'),
   ]);
 }
 

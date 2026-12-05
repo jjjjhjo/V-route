@@ -46,3 +46,9 @@ test('unknown direct-entry values do not suppress the landing portal', async () 
   assert.equal(resolveDirectEntry('?course=not-a-course', '', PLACES, CURATED_ROUTES), null);
 });
 
+test('privacy page query resolves to privacy direct entry', async () => {
+  await ensureAllCountriesLoaded();
+  const result = resolveDirectEntry('?page=privacy', '', PLACES, CURATED_ROUTES);
+  assert.deepEqual(result, { kind: 'privacy' });
+});
+

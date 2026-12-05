@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import {
   BookOpen,
   Download,
+  History,
   Info,
   ShieldCheck,
   Smartphone,
@@ -24,6 +25,7 @@ interface AppInfoModalProps {
   isOpen: boolean;
   lang: LanguageCode;
   plannerState: PersistedPlannerState;
+  focusSection?: 'privacy' | null;
   onClose: () => void;
   onRestoreState: (nextState: PersistedPlannerState) => void;
   onNotify: (message: string, tone?: 'success' | 'info') => void;
@@ -51,6 +53,7 @@ function useIsMobileViewport(): boolean {
 function AppInfoSheet({
   lang,
   plannerState,
+  focusSection = null,
   onClose,
   onRestoreState,
   onNotify,
@@ -63,10 +66,19 @@ function AppInfoSheet({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const privacySectionRef = useRef<HTMLElement | null>(null);
   const closedRef = useRef(false);
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const dragControls = useDragControls();
   const isMobile = useIsMobileViewport();
+
+  useEffect(() => {
+    if (focusSection !== 'privacy') return;
+    const timer = window.setTimeout(() => {
+      privacySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focusSection]);
 
   const finishClose = useCallback(() => {
     if (closedRef.current) return;
@@ -229,9 +241,11 @@ function AppInfoSheet({
         <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-2 pb-[max(24px,env(safe-area-inset-bottom))] sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-700 mb-1">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-700 mb-1 tabular-nums">
                 <Info className="h-3.5 w-3.5" />
                 <span>V.ROUTE</span>
+                <span aria-hidden="true" className="text-slate-400">·</span>
+                <span className="font-bold text-slate-900">{copy.appVersionLabel}</span>
               </div>
               <h2 id="app-info-modal-title" className="text-lg sm:text-xl font-bold text-slate-900">
                 {copy.appInfoTitle}
@@ -255,13 +269,34 @@ function AppInfoSheet({
           </div>
 
               <div className="mt-5 space-y-3.5">
-                <section className="glass-subsurface squircle-inner-16 rounded-[16px] p-4" data-testid="privacy-section">
+                <section
+                  ref={privacySectionRef}
+                  data-testid="privacy-section"
+                  className={`glass-subsurface squircle-inner-16 rounded-[16px] p-4 ${
+                    focusSection === 'privacy' ? 'ring-2 ring-[#007AFF]/45' : ''
+                  }`}
+                >
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                     <ShieldCheck className="h-4 w-4 text-[#1D4ED8] shrink-0" />
                     <h3>{copy.privacyTitle}</h3>
                   </div>
                   <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-700">
                     {copy.privacyBody}
+                  </p>
+                </section>
+
+                <section className="glass-subsurface squircle-inner-16 rounded-[16px] p-4" data-testid="release-notes-section">
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900">
+                    <span className="inline-flex items-center gap-2">
+                      <History className="h-4 w-4 text-[#1D4ED8] shrink-0" />
+                      <h3>{copy.releaseNotesTitle}</h3>
+                    </span>
+                    <span className="text-[11px] font-bold text-[#1D4ED8] tabular-nums">
+                      {copy.appVersionLabel}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-700">
+                    {copy.releaseNotesSummary}
                   </p>
                 </section>
 
@@ -386,6 +421,7 @@ export function AppInfoModal({
   isOpen,
   lang,
   plannerState,
+  focusSection = null,
   onClose,
   onRestoreState,
   onNotify,
@@ -398,6 +434,7 @@ export function AppInfoModal({
           key="app-info-sheet"
           lang={lang}
           plannerState={plannerState}
+          focusSection={focusSection}
           onClose={onClose}
           onRestoreState={onRestoreState}
           onNotify={onNotify}

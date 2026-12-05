@@ -65,7 +65,8 @@ test('Japan catalog contains 5 regions and 112 validated places across 6 languag
       assert.ok(place.description?.[lang]?.trim(), `${place.id} missing description.${lang}`);
       assert.ok(place.highlights?.[lang]?.trim(), `${place.id} missing highlights.${lang}`);
       assert.ok(place.access?.[lang]?.trim(), `${place.id} missing access.${lang}`);
-      assert.ok(place.localTip?.[lang]?.trim(), `${place.id} missing localTip.${lang}`);
+      const localTipText = typeof place.localTip === 'string' ? place.localTip : place.localTip?.[lang];
+      assert.ok(localTipText?.trim(), `${place.id} missing localTip.${lang}`);
     }
 
     assert.ok(getPlace(place.id), `getPlace(${place.id}) failed`);

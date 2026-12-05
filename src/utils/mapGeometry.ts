@@ -67,6 +67,16 @@ const OVERVIEW_LABEL_SIDES: Record<string, LabelSide> = {
   SG_KAMPONG: 'right',
   SG_SENTOSA: 'bottom',
   SG_EASTCOAST: 'right',
+  HK_CENTRAL: 'left',
+  HK_WANCHAI: 'bottom',
+  HK_TST: 'top',
+  HK_MONGKOK: 'top',
+  HK_SOUTH: 'bottom',
+  HK_LANTAU: 'left',
+  MO_OLDTOWN: 'top',
+  MO_HARBOUR: 'right',
+  MO_TAIPA: 'right',
+  MO_COTAI: 'bottom',
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -343,6 +353,21 @@ export function buildExternalMapUrl(
     Boolean(place.provinceCode?.startsWith('JP_')) ||
     Boolean(place.city?.startsWith('JP_')) ||
     Boolean(place.id?.startsWith('jp-'));
+  const isSingapore =
+    place.countryCode === 'SG' ||
+    Boolean(place.provinceCode?.startsWith('SG_')) ||
+    Boolean(place.city?.startsWith('SG_')) ||
+    Boolean(place.id?.startsWith('sg-'));
+  const isHongKong =
+    place.countryCode === 'HK' ||
+    Boolean(place.provinceCode?.startsWith('HK_')) ||
+    Boolean(place.city?.startsWith('HK_')) ||
+    Boolean(place.id?.startsWith('hk-'));
+  const isMacau =
+    place.countryCode === 'MO' ||
+    Boolean(place.provinceCode?.startsWith('MO_')) ||
+    Boolean(place.city?.startsWith('MO_')) ||
+    Boolean(place.id?.startsWith('mo-'));
 
   if (provider === 'yandex') {
     if (hasCoords) {
@@ -383,7 +408,7 @@ export function buildExternalMapUrl(
     if (isRussia) {
       return `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
     }
-    if (isJapan) {
+    if (isJapan || isSingapore || isHongKong || isMacau) {
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(googleLabel)}&query_place_id=&center=${place.lat},${place.lng}`;
     }
     return `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&query=${encodeURIComponent(googleLabel)}`;
@@ -429,6 +454,16 @@ export function buildExternalSocialUrl(
     Boolean(place.provinceCode?.startsWith('SG_')) ||
     Boolean(place.city?.startsWith('SG_')) ||
     Boolean(place.id?.startsWith('sg-'));
+  const isHongKong =
+    place.countryCode === 'HK' ||
+    Boolean(place.provinceCode?.startsWith('HK_')) ||
+    Boolean(place.city?.startsWith('HK_')) ||
+    Boolean(place.id?.startsWith('hk-'));
+  const isMacau =
+    place.countryCode === 'MO' ||
+    Boolean(place.provinceCode?.startsWith('MO_')) ||
+    Boolean(place.city?.startsWith('MO_')) ||
+    Boolean(place.id?.startsWith('mo-'));
 
   if (provider === 'naverPlace') {
     const q = cityKo && !koName.includes(cityKo) ? `${cityKo} ${koName}` : koName;
@@ -451,7 +486,7 @@ export function buildExternalSocialUrl(
   }
 
   if (provider === 'instagram') {
-    const baseTagSource = (isRussia || isJapan || isSingapore) && lang !== 'ko' ? enName : koName;
+    const baseTagSource = (isRussia || isJapan || isSingapore || isHongKong || isMacau) && lang !== 'ko' ? enName : koName;
     const rawTag = baseTagSource.replace(/[^a-zA-Z0-9가-힣ぁ-んァ-ヶ一-龯а-яА-ЯёЁ]/g, '');
     return `https://www.instagram.com/explore/tags/${encodeURIComponent(rawTag || enName)}/`;
   }

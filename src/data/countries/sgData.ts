@@ -2687,7 +2687,7 @@ const orchardCurated = [
   ...selectInputs(ORCHARD_INPUTS, ['sg-orc-01','sg-orc-03']),
   ...selectInputs(KAMPONG_INPUTS, ['sg-kam-04','sg-kam-06','sg-kam-11']).map((input) => ({
     ...input,
-    provinceCode: 'SG_ORCHARD',
+    provinceCode: 'SG_ORCHARD' as const,
   })),
 ];
 const fortCanningForChinatown = withCategory(

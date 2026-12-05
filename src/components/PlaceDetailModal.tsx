@@ -177,6 +177,8 @@ function PlaceDetailSheet({
   const isRussia = countryCode === 'RU';
   const isJapan = countryCode === 'JP';
   const isSingapore = countryCode === 'SG';
+  const isHongKong = countryCode === 'HK';
+  const isMacau = countryCode === 'MO';
   const isCafe = isCafePlace(place);
   const singleCityName = lang === 'ko' ? place.cityKo : place.cityEn;
   const resolvedImageUrl = wikiPhoto?.imageUrl || place.photos?.[0] || '';
@@ -649,7 +651,7 @@ function PlaceDetailSheet({
                   <ExternalLink className="h-3 w-3 shrink-0" />
                 </a>
               </div>
-            ) : isJapan || isSingapore ? (
+            ) : isJapan || isSingapore || isHongKong || isMacau ? (
               <div className="grid grid-cols-3 gap-2">
                 <a
                   href={buildExternalMapUrl('google', place, lang)}
@@ -743,7 +745,7 @@ function PlaceDetailSheet({
                   </span>
                   <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
                 </a>
-              ) : isJapan || isSingapore ? (
+              ) : isJapan || isSingapore || isHongKong || isMacau ? (
                 <a
                   href={buildExternalSocialUrl(
                     lang === 'ko' ? 'naverBlog' : 'googleReview',

@@ -363,3 +363,322 @@ export const SINGAPORE_GUIDE_BY_LANG: Record<LanguageCode, CountryTravelGuide> =
     { id: 'etiquette', label: 'Хоукер-центры и правила', body: 'В хоукер-центрах место иногда занимают пачкой салфеток («chope»), но подносы и посуду после еды возвращайте в специальные пункты. Соблюдайте запрет на еду и напитки в общественном транспорте и курите только в разрешённых местах.' },
   ] },
 };
+
+export const HONG_KONG_GUIDE_BY_LANG: Record<LanguageCode, CountryTravelGuide> = {
+  ko: {
+    title: '여행 팁',
+    subtitle: '옥토퍼스 카드 · 결제 · 차찬탱 예절 · 날씨·어댑터',
+    items: [
+      {
+        id: 'octopus',
+        label: '옥토퍼스 · 공항철도(AEL)',
+        body: '모바일 옥토퍼스(Apple Pay·Octopus for Tourists 앱) 또는 실물 카드를 준비하면 MTR, 트램(딩딩), 스타페리, 편의점과 대부분 로컬 식당에서 편리하게 결제할 수 있습니다. 첵랍콕 공항에서 시내까지는 공항철도(AEL)로 24분이며 2~4인 단체권 할인도 유용합니다.',
+      },
+      {
+        id: 'payment',
+        label: '결제 · 소액 현금',
+        body: '백화점과 호텔은 해외 Visa·Mastercard를 받지만, 재래시장·노점·일부 노포 완탕면집과 택시는 여전히 홍콩달러(HKD) 현금이나 옥토퍼스만 받는 곳이 많으므로 HK$200~500가량의 소액권을 지참하세요.',
+      },
+      {
+        id: 'dining',
+        label: '차찬탱 · 10% 봉사료',
+        body: '전통 차찬탱·딤섬집은 피크 시간에 합석(搭檯)이 흔하며 테이블 위 차(茶)는 젓가락·그릇을 헹구는 용도로도 쓰입니다. 일반 레스토랑은 계산서에 10% 봉사료(加一)가 자동 합산되므로 별도 팁은 필요 없습니다.',
+      },
+      {
+        id: 'climate',
+        label: '실내 냉방 · 태풍 · 플러그',
+        body: '홍콩은 사계절 실내·MTR 냉방이 매우 강하므로 얇은 가디건을 꼭 챙기세요. 5~10월은 스콜과 태풍(시그널 T8 발령 시 페리·케이블카 운행 중단)에 대비해야 하며, 콘센트는 영국식 3구(G타입, 220V)를 사용합니다.',
+      },
+    ],
+  },
+  en: {
+    title: 'Travel Tips',
+    subtitle: 'Octopus Card · Payments · Dining Etiquette · Climate & Plugs',
+    items: [
+      {
+        id: 'octopus',
+        label: 'Octopus & Airport Express',
+        body: 'Set up Mobile Octopus (Apple Pay / Octopus for Tourists app) or pick up a physical card for MTR, trams (Ding Ding), Star Ferry, convenience stores, and casual diners. The Airport Express reaches Central in 24 minutes with group ticket discounts.',
+      },
+      {
+        id: 'payment',
+        label: 'Cards & Small Cash',
+        body: 'Major malls accept Visa and Mastercard, yet street markets, traditional wonton noodle shops, and many taxis still prefer HKD cash or Octopus. Carry HK$200–500 in smaller HK$20–100 notes.',
+      },
+      {
+        id: 'dining',
+        label: 'Cha Chaan Teng & 10% Service',
+        body: 'Table sharing (dap toi) is normal during busy hours at classic diners and dim sum halls. Most sit-down restaurants automatically add a 10% service charge to the bill, so extra tipping is unnecessary.',
+      },
+      {
+        id: 'climate',
+        label: 'Strong AC, Typhoons & Plugs',
+        body: 'Bring a light jacket year-round because malls and trains run strong air-conditioning. From May to October, watch Hong Kong Observatory typhoon signals (T8 suspends ferries and cable cars). Outlets use UK Type G (220V).',
+      },
+    ],
+  },
+  ja: {
+    title: '旅行のヒント',
+    subtitle: 'オクトパスカード・決済・茶餐廳マナー・気候と電源',
+    items: [
+      {
+        id: 'octopus',
+        label: 'オクトパス・AEL空港線',
+        body: 'Apple Payや観光客向けアプリでモバイル版オクトパス、または実物カードを用意するとMTR・トラム・スターフェリー・コンビニがスムーズです。空港快線（AEL）は香港駅まで約24分でグループ割引もあります。',
+      },
+      {
+        id: 'payment',
+        label: '決済・少額香港ドル',
+        body: '商業施設ではクレジットカードが使えますが、夜市や老舗ワンタン麺店、一部タクシーは香港ドル現金またはオクトパスのみの店が多いため、HK$200〜500ほど少額紙幣を持っておくと安心です。',
+      },
+      {
+        id: 'dining',
+        label: '茶餐廳・10%サービス料',
+        body: '混雑時の茶餐廳や飲茶店では相席（搭檯）が一般的です。一般レストランは伝票に10%のサービス料（加一）が自動加算されるため、別途チップは不要です。',
+      },
+      {
+        id: 'climate',
+        label: '冷房対策・台風・コンセント',
+        body: '屋内や電車は冷房が強いため薄手の上着が必須です。5〜10月は急な雨や台風警報（シグナルT8でフェリーやロープウェイ運休）に注意し、電源はBF（G）タイプ220V変換プラグをご用意ください。',
+      },
+    ],
+  },
+  es: {
+    title: 'Consejos de viaje',
+    subtitle: 'Tarjeta Octopus · Pagos · Cha Chaan Teng · Clima y Enchufes',
+    items: [
+      {
+        id: 'octopus',
+        label: 'Octopus y Airport Express',
+        body: 'Activa Octopus móvil (Apple Pay / app para turistas) o compra la tarjeta física para usar MTR, tranvía, Star Ferry y comercios locales. El Airport Express conecta el aeropuerto con Central en 24 minutos.',
+      },
+      {
+        id: 'payment',
+        label: 'Efectivo HKD y Tarjetas',
+        body: 'Aunque los centros comerciales aceptan Visa y Mastercard, muchos puestos callejeros, locales de wonton y taxis solo admiten efectivo HKD o Octopus. Conviene llevar billetes pequeños (HK$200–500).',
+      },
+      {
+        id: 'dining',
+        label: 'Cha Chaan Teng y 10% Servicio',
+        body: 'Compartir mesa en horas punta es habitual en los cha chaan teng tradicionales. La mayoría de restaurantes añaden un 10% por servicio en la factura, por lo que no hace falta dejar propina adicional.',
+      },
+      {
+        id: 'climate',
+        label: 'Aire acondicionado, Tifones y Tipo G',
+        body: 'Lleva siempre una prenda ligera por el aire acondicionado intenso en interiores. De mayo a octubre consulta las alertas de tifón del Observatorio (con señal T8 paran ferris y teleféricos); los enchufes son tipo G (220V).',
+      },
+    ],
+  },
+  zh: {
+    title: '旅行贴士',
+    subtitle: '八达通 · 支付现金 · 茶餐厅礼仪 · 天气与插头',
+    items: [
+      {
+        id: 'octopus',
+        label: '八达通 · 机场快线',
+        body: '建议通过旅客版八达通 App（或 Apple 钱包）开通手机八达通，乘地铁、叮叮车、天星小轮及便利店消费一卡搞定。机场快线约24分钟直达中环，多人同行可购团体优惠票。',
+      },
+      {
+        id: 'payment',
+        label: '支付与小额港币',
+        body: '大型商场支持国际信用卡及移动支付，但街市、老字号云吞面店和部分出租车仍只收港币现金或八达通，建议随身备好约 HK$200–500 的中小面额现钞。',
+      },
+      {
+        id: 'dining',
+        label: '茶餐厅拼桌 · 加一服务费',
+        body: '繁忙时段在传统茶餐厅和茶楼“搭台”（拼桌）十分常见。大部分餐厅账单已自动包含 10% 服务费（加一），一般无需额外付小费。',
+      },
+      {
+        id: 'climate',
+        label: '冷气保暖 · 台风 · 英标插头',
+        body: '香港室内与地铁冷气极足，四季出行都建议随身带薄外套。5–10月需留意天文台台风信号（8号风球期间渡轮及缆车停航）；电源为英标三脚 G 型插头（220V）。',
+      },
+    ],
+  },
+  ru: {
+    title: 'Советы путешественникам',
+    subtitle: 'Карта Octopus · Оплата · Этикет кафе · Климат и розетки',
+    items: [
+      {
+        id: 'octopus',
+        label: 'Octopus и Airport Express',
+        body: 'Установите мобильную карту Octopus (Apple Pay / приложение для туристов) или возьмите пластиковую карту для метро MTR, трамваев, парома Star Ferry и магазинов. Поезд Airport Express доезжает до Централа за 24 минуты.',
+      },
+      {
+        id: 'payment',
+        label: 'Наличные HKD и карты',
+        body: 'Крупные ТЦ принимают Visa и Mastercard, но уличные рынки, традиционные лапшичные и многие такси часто берут только наличные HKD или Octopus — носите мелкие купюры на HK$200–500.',
+      },
+      {
+        id: 'dining',
+        label: 'Чачаньтэны и 10% за сервис',
+        body: 'В традиционных кафе чачаньтэн в часы пик принято подсаживаться за свободные места к другим гостям. Большинство ресторанов включают 10% за обслуживание в счёт автоматически.',
+      },
+      {
+        id: 'climate',
+        label: 'Кондиционеры, тайфуны и розетки',
+        body: 'Берите лёгкую кофту круглый год: в метро и торговых центрах очень сильные кондиционеры. С мая по октябрь следите за штормовыми сигналами (при T8 отменяют паромы и фуникулёр); розетки британские Type G (220 В).',
+      },
+    ],
+  },
+};
+
+export const MACAU_GUIDE_BY_LANG: Record<LanguageCode, CountryTravelGuide> = {
+  ko: {
+    title: '여행 팁',
+    subtitle: '화폐 1:1 사용 · 무료 셔틀·LRT · 미식 예약 · 출입국·플러그',
+    items: [
+      {
+        id: 'currency',
+        label: 'MOP·HKD 1:1 호환 · 마카오 패스',
+        body: '마카오 공식 화폐는 파타카(MOP)이지만 대부분 상점·식당·택시에서 홍콩달러(HKD)와 중국 위안화(CNY)가 1:1로 통용됩니다(단 잔돈은 MOP로 돌려주는 경우가 많으며, MOP는 마카오 밖에서 환전이 어렵습니다). 시내버스·경전철(LRT)·편의점은 Macau Pass가 편리합니다.',
+      },
+      {
+        id: 'transit',
+        label: '호텔 무료 셔틀 · 타이파 페리',
+        body: '마카오 반도·코타이 주요 복합리조트들은 페리 터미널·국경·공항과 도심을 잇는 무료 셔틀버스를 10~15분 간격으로 운행해 이동 경비를 아낄 수 있습니다. 구시가지 골목은 좁아 도보와 LRT, 셔틀 조합이 가장 효율적입니다.',
+      },
+      {
+        id: 'dining',
+        label: '매캐니즈·포르투갈 예약 · 에그타르트',
+        body: '구시가지 노포와 미쉐린 레스토랑은 주말 점심·저녁 만석이 잦아 1~2주 전 예약을 권장합니다. 마가렛·로드스토우 등 유명 에그타르트와 쿤하 거리 어묵·육포 골목은 오픈 직후나 오후 3~4시 이전 방문 시 대기 줄이 짧습니다.',
+      },
+      {
+        id: 'entry',
+        label: '홍콩-마카오 이동 · 전력 어댑터',
+        body: '홍콩에서 강주아오 대교(HZMB) 24시간 셔틀버스 또는 셩완·침사추이 고속 페리(약 1시간)로 당일·1박 연계 여행이 가능하며 여권 원본이 필수입니다. 콘센트는 홍콩과 같은 영국식 G타입(220V)을 사용합니다.',
+      },
+    ],
+  },
+  en: {
+    title: 'Travel Tips',
+    subtitle: 'MOP & HKD 1:1 Parity · Free Shuttles · Dining · Crossings & Plugs',
+    items: [
+      {
+        id: 'currency',
+        label: 'MOP / HKD 1:1 & Macau Pass',
+        body: 'Macau’s currency is the Pataca (MOP), though Hong Kong Dollars (HKD) are widely accepted 1:1 at shops, restaurants, and taxis (change is often given in MOP, which is hard to exchange abroad). Pick up a Macau Pass for public buses and the LRT.',
+      },
+      {
+        id: 'transit',
+        label: 'Complimentary Resort Shuttles',
+        body: 'Major integrated resorts operate free shuttle buses between ferry terminals, the HZMB port, and Cotai/Peninsula hubs every 10–15 minutes. Combine resort shuttles, the LRT, and walking to navigate narrow historic alleys smoothly.',
+      },
+      {
+        id: 'dining',
+        label: 'Macanese Dining & Bakery Hours',
+        body: 'Reserve heritage Macanese, Portuguese, and Michelin dining rooms 1–2 weeks ahead for weekends. For iconic pastel de nata at Margaret’s or Lord Stow’s and Rua do Cunha snacks, go early or before late afternoon queues build.',
+      },
+      {
+        id: 'entry',
+        label: 'HK–Macau Crossings & Plugs',
+        body: 'Travel between Hong Kong and Macau takes about 45–60 minutes via the 24/7 HZMB shuttle bus or TurboJET/Cotai Water Jet ferries—always carry your physical passport. Outlets use UK Type G (220V).',
+      },
+    ],
+  },
+  ja: {
+    title: '旅行のヒント',
+    subtitle: 'MOPとHKDの等価利用・無料シャトル・グルメ予約・出入国',
+    items: [
+      {
+        id: 'currency',
+        label: 'MOP/HKD 1:1利用・マカオパス',
+        body: '通貨はパタカ（MOP）ですが多くの店で香港ドル（HKD）も1:1で支払えます（お釣りはMOPの場合が多く国外では両替しにくいため使い切りがおすすめ）。路線バスやLRTはMacau Passが便利です。',
+      },
+      {
+        id: 'transit',
+        label: 'ホテル無料シャトル・LRT',
+        body: 'フェリーターミナルや港珠澳大橋口岸、半島・コタイ間は主要リゾートの無料シャトルバスが頻繁に運行しています。世界遺産エリアは徒歩を中心にLRTとシャトルを組み合わせると快適です。',
+      },
+      {
+        id: 'dining',
+        label: 'ポルトガル料理予約・名物スイーツ',
+        body: '週末のマカオ・ポルトガル料理やミシュラン店は事前予約が安心です。エッグタルトの名店や官也街の食べ歩きは開店直後または午後早めの時間帯が比較的空いています。',
+      },
+      {
+        id: 'entry',
+        label: '香港からの移動・電源プラグ',
+        body: '香港とは港珠澳大橋シャトルバスや高速船で約1時間で往復でき、パスポート原本が必須です。コンセントは香港と同じ英国Gタイプ（220V）です。',
+      },
+    ],
+  },
+  es: {
+    title: 'Consejos de viaje',
+    subtitle: 'MOP y HKD 1:1 · Buses Gratis · Reservas · Cruce desde HK',
+    items: [
+      {
+        id: 'currency',
+        label: 'MOP / HKD 1:1 y Macau Pass',
+        body: 'La moneda local es la pataca (MOP), aunque casi todos los comercios aceptan dólares de Hong Kong (HKD) a cambio 1:1 (el cambio suele darse en MOP). Usa la tarjeta Macau Pass para autobuses urbanos y tren ligero LRT.',
+      },
+      {
+        id: 'transit',
+        label: 'Shuttles gratuitos de hoteles',
+        body: 'Los grandes complejos turísticos ofrecen lanzaderas gratuitas frecuentes desde terminales de ferri, puente HZMB y entre la península y Cotai. En el centro histórico conviene desplazarse a pie.',
+      },
+      {
+        id: 'dining',
+        label: 'Reservas y pastelería local',
+        body: 'Reserva con antelación los restaurantes macaenses, portugueses y de alta cocina los fines de semana. Visita las pastelerías de pastel de nata y la calle Rua do Cunha temprano para evitar largas filas.',
+      },
+      {
+        id: 'entry',
+        label: 'Conexión con HK y enchufes',
+        body: 'El enlace con Hong Kong por el puente HZMB (24 h) o ferri rápido dura unos 50–60 minutos; lleva siempre tu pasaporte físico. Los enchufes son de tipo británico G (220V).',
+      },
+    ],
+  },
+  zh: {
+    title: '旅行贴士',
+    subtitle: '葡币与港币1:1 · 免费发财车 · 餐饮预约 · 口岸与插头',
+    items: [
+      {
+        id: 'currency',
+        label: '澳门元/港币等值 · 澳门通',
+        body: '澳门流通货币为澳门元（MOP），多数商户及出租车可 1:1 收取港币（HKD），找零常为澳门元，建议离境前花完。乘坐巴士、轻轨（LRT）及便利店消费可办理澳门通（Macau Pass）。',
+      },
+      {
+        id: 'transit',
+        label: '免费酒店接驳车 · 轻轨',
+        body: '各大综合度假村均提供往返口岸、码头与半岛/路氹的免费接驳巴士（发财车），班次密集。老城区街巷狭窄，建议步行游览并结合轻轨换乘。',
+      },
+      {
+        id: 'dining',
+        label: '葡国菜预约 · 蛋挞与官也街',
+        body: '周末人气土生葡菜馆及米其林餐厅一位难求，请提前预约。玛嘉烈、安德鲁蛋挞及官也街小吃建议早间或午后错峰购买以减少排队。',
+      },
+      {
+        id: 'entry',
+        label: '港澳通行衔接 · 英标插头',
+        body: '往返香港可搭乘港珠澳大桥24小时穿梭巴士或高速客轮（约1小时），务必随身携带护照及有效签注证件。电源插座与香港相同，为英标 G 型（220V）。',
+      },
+    ],
+  },
+  ru: {
+    title: 'Советы путешественникам',
+    subtitle: 'Патака и HKD 1:1 · Бесплатные шаттлы · Рестораны · Переправа',
+    items: [
+      {
+        id: 'currency',
+        label: 'MOP / HKD 1:1 и Macau Pass',
+        body: 'Местная валюта — патака (MOP), но почти везде 1:1 принимают гонконгские доллары (HKD), сдачу часто дают в MOP. Для городских автобусов и лёгкого метро LRT удобна карта Macau Pass.',
+      },
+      {
+        id: 'transit',
+        label: 'Бесплатные шаттлы курортов',
+        body: 'Крупные отели-курорты каждые 10–15 минут запускают бесплатные автобусы от паромных терминалов, моста HZMB и между Котаем и полуостровом. По Старому городу лучше гулять пешком.',
+      },
+      {
+        id: 'dining',
+        label: 'Бронь ресторанов и паштел-де-ната',
+        body: 'Столики в маканских, португальских и мишленовских ресторанах на выходные бронируйте заранее. За знаменитыми тарталетками в Margaret’s и Lord Stow’s и перекусом на Руа-ду-Кунья приходите пораньше.',
+      },
+      {
+        id: 'entry',
+        label: 'Путь из Гонконга и розетки',
+        body: 'Автобусы по мосту HZMB (круглосуточно) и скоростные паромы связывают Макао с Гонконгом за 50–60 минут; обязательно берите оригинал загранпаспорта. Розетки — британские Type G (220 В).',
+      },
+    ],
+  },
+};
+

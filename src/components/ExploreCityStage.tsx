@@ -11,6 +11,8 @@ import {
 } from '../data/masterData';
 import { polygonToPath, type ProvinceGeoShape } from '../utils/geoProjector';
 import { buildSingaporeRegionShape } from '../data/singaporeGeo';
+import { buildHongKongRegionShape } from '../data/hongKongGeo';
+import { buildMacauRegionShape } from '../data/macauGeo';
 import { isCafePlace } from '../utils/aiPlanner';
 import {
   computeBridgePaths,
@@ -103,6 +105,8 @@ export function ExploreCityStage({
   const isRussia = province.countryCode === 'RU' || province.id.startsWith('RU_');
   const isJapan = province.countryCode === 'JP' || province.id.startsWith('JP_');
   const isSingapore = province.countryCode === 'SG' || province.id.startsWith('SG_');
+  const isHongKong = province.countryCode === 'HK' || province.id.startsWith('HK_');
+  const isMacau = province.countryCode === 'MO' || province.id.startsWith('MO_');
   const dayLabel = formatDayLabel(lang, activeDayIdx + 1);
   const addedInDaySet = useMemo(() => new Set(activeDay.stops.map((s) => s.placeId)), [activeDay]);
 
@@ -115,7 +119,7 @@ export function ExploreCityStage({
   // Dynamically load administrative boundary polygons only when inspecting that country's stage
   useEffect(() => {
     let active = true;
-    if (!isRussia && !isJapan && !isSingapore && !krShapes) {
+    if (!isRussia && !isJapan && !isSingapore && !isHongKong && !isMacau && !krShapes) {
       void import('../data/provinceGeo').then((mod) => {
         if (active) setKrShapes(mod.PROVINCE_GEO_SHAPES);
       });
@@ -127,7 +131,7 @@ export function ExploreCityStage({
     return () => {
       active = false;
     };
-  }, [isRussia, isJapan, isSingapore, krShapes, jpShapes]);
+  }, [isRussia, isJapan, isSingapore, isHongKong, isMacau, krShapes, jpShapes]);
 
   useEffect(() => {
     setCategoryFilter('ALL');
@@ -205,7 +209,25 @@ export function ExploreCityStage({
     const shape = isSingapore ? buildSingaporeRegionShape(provincePlaces) : undefined;
     return shape ? { [province.id]: shape } : null;
   }, [isSingapore, province.id, provincePlaces]);
-  const activeShapesMap = isRussia ? undefined : isJapan ? jpShapes : isSingapore ? singaporeShapes : krShapes;
+  const hongKongShapes = useMemo(() => {
+    const shape = isHongKong ? buildHongKongRegionShape(provincePlaces) : undefined;
+    return shape ? { [province.id]: shape } : null;
+  }, [isHongKong, province.id, provincePlaces]);
+  const macauShapes = useMemo(() => {
+    const shape = isMacau ? buildMacauRegionShape(provincePlaces) : undefined;
+    return shape ? { [province.id]: shape } : null;
+  }, [isMacau, province.id, provincePlaces]);
+  const activeShapesMap = isRussia
+    ? undefined
+    : isJapan
+      ? jpShapes
+      : isSingapore
+        ? singaporeShapes
+        : isHongKong
+          ? hongKongShapes
+          : isMacau
+            ? macauShapes
+            : krShapes;
   const projectedPins = useMemo(
     () =>
       isRussia || !activeShapesMap
@@ -531,7 +553,13 @@ export function ExploreCityStage({
     ? copy.russiaMap
     : isJapan
       ? copy.japanMap
-      : copy.koreaMap;
+      : isSingapore
+        ? copy.singaporeMap
+        : isHongKong
+          ? copy.hongKongMap
+          : isMacau
+            ? copy.macauMap
+            : copy.koreaMap;
 
   return (
     <section className="spatial-dashboard space-y-5">

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "V.ROUTE",
+  "name": "V.ROUTE - 여행루트",
   "short_name": "V.ROUTE",
-  "description": "Interactive South Korea travel map and multi-day route planner with 6-language support.",
+  "description": "한국·일본·러시아·싱가포르·홍콩·마카오의 명소·맛집·카페를 탐색하고 나만의 동선을 완성하는 6개 국어 여행 플래너",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -7,12 +7,14 @@ import type { LanguageCode } from '../types/kroute.ts';
 
 const ALL_LANGS: LanguageCode[] = ['ko', 'en', 'ja', 'es', 'zh', 'ru'];
 
-test('CURATED_ROUTES defines 40 complete multi-language courses (16 KR + 8 JP + 8 RU + 8 SG) with valid place ids', async () => {
+test('CURATED_ROUTES defines 54 complete multi-language courses (16 KR + 8 JP + 8 RU + 8 SG + 8 HK + 6 MO) with valid place ids', async () => {
   await ensureAllCountriesLoaded();
-  assert.equal(CURATED_ROUTES.length, 40);
+  assert.equal(CURATED_ROUTES.length, 54);
   assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'JP').length, 8);
   assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'RU').length, 8);
   assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'SG').length, 8);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'HK').length, 8);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'MO').length, 6);
 
   const ids = new Set<string>();
   for (const route of CURATED_ROUTES) {

@@ -94,13 +94,7 @@ export function Header({
             </span>
             {!condensed && (
               <span className="mt-0.5 hidden whitespace-nowrap text-[10.5px] font-medium text-slate-600 md:inline leading-none">
-                {activeCountry === 'RU'
-                  ? copy.overviewTitleRussia
-                  : activeCountry === 'JP'
-                    ? copy.overviewTitleJapan
-                    : activeCountry === 'SG'
-                      ? copy.countrySingapore
-                      : copy.overviewTitle}
+                {copy.brandSubtitle}
               </span>
             )}
           </span>
@@ -133,7 +127,11 @@ export function Header({
                     ? copy.countryJapan
                     : activeCountry === 'SG'
                       ? copy.countrySingapore
-                      : copy.countryKorea}
+                      : activeCountry === 'HK'
+                        ? copy.countryHongKong
+                        : activeCountry === 'MO'
+                          ? copy.countryMacau
+                          : copy.countryKorea}
               </span>
               <ChevronDown
                 className={`h-3 w-3 shrink-0 opacity-75 transition-transform duration-300 ease-out ${

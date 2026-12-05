@@ -26,7 +26,7 @@ export function BottomNav({
   return (
     <nav
       aria-label={copy.mainNav}
-      className="lg:hidden fixed bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 z-40 w-[min(95vw,412px)] -translate-x-1/2"
+      className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 z-40 w-[min(95vw,412px)] -translate-x-1/2"
     >
       <LiquidSegmentedControl
         layoutId="mobile-bottom-droplet"

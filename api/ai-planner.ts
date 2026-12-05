@@ -1,13 +1,9 @@
 import {
   ALL_PLACES,
-  JAPAN_PLACES,
-  JAPAN_PROVINCES,
-  PLACES,
-  PROVINCES,
-  RUSSIA_PLACES,
-  RUSSIA_PROVINCES,
   ensureCountryLoaded,
   getPlace,
+  getPlacesByCountry,
+  getProvincesByCountry,
 } from '../src/data/masterData.ts';
 import {
   buildCompactCatalogForPrompt,
@@ -120,26 +116,26 @@ export async function handleAiPlannerRequest(
   const rawLang = typeof payload?.lang === 'string' ? (payload.lang as LanguageCode) : 'ko';
   const lang: LanguageCode = ALLOWED_LANGS.has(rawLang) ? rawLang : 'ko';
 
+  const allowedCountries = new Set<CountryCode>(['KR', 'JP', 'RU', 'SG', 'HK', 'MO']);
   const preferredCountry: CountryCode =
-    payload?.country === 'RU' ? 'RU' : payload?.country === 'JP' ? 'JP' : 'KR';
+    typeof payload?.country === 'string' && allowedCountries.has(payload.country as CountryCode)
+      ? (payload.country as CountryCode)
+      : 'KR';
   const targetCountry = detectPlannerCountry(rawPrompt, preferredCountry);
   await ensureCountryLoaded(targetCountry);
 
-  const countryPlaces =
-    targetCountry === 'RU'
-      ? RUSSIA_PLACES
-      : targetCountry === 'JP'
-      ? JAPAN_PLACES
-      : PLACES;
-  const countryProvinces =
-    targetCountry === 'RU'
-      ? RUSSIA_PROVINCES
-      : targetCountry === 'JP'
-      ? JAPAN_PROVINCES
-      : PROVINCES;
+  const countryPlaces = getPlacesByCountry(targetCountry);
+  const countryProvinces = getProvincesByCountry(targetCountry);
   const compactCatalog = buildCompactCatalogForPrompt(countryPlaces);
-  const countryName =
-    targetCountry === 'RU' ? 'Russia' : targetCountry === 'JP' ? 'Japan' : 'South Korea';
+  const countryNameMap: Record<CountryCode, string> = {
+    KR: 'South Korea',
+    JP: 'Japan',
+    RU: 'Russia',
+    SG: 'Singapore',
+    HK: 'Hong Kong',
+    MO: 'Macau',
+  };
+  const countryName = countryNameMap[targetCountry];
 
   const geminiApiKey = (options.apiKey ?? process.env.GEMINI_API_KEY ?? '').trim();
   const fetchImpl = options.fetchImpl ?? fetch;

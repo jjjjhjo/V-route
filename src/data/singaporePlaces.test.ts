@@ -49,7 +49,8 @@ test('Singapore service exposes 6 regions and 100 places with localized detail f
       assert.ok(place.description?.[lang]?.trim(), `${place.id} description.${lang}`);
       assert.ok(place.highlights?.[lang]?.trim(), `${place.id} highlights.${lang}`);
       assert.ok(place.access?.[lang]?.trim(), `${place.id} access.${lang}`);
-      assert.ok(place.localTip?.[lang]?.trim(), `${place.id} localTip.${lang}`);
+      const localTipText = typeof place.localTip === 'string' ? place.localTip : place.localTip?.[lang];
+      assert.ok(localTipText?.trim(), `${place.id} localTip.${lang}`);
     }
   }
 });

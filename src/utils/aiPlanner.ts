@@ -193,6 +193,110 @@ const REGION_KEYWORDS: { provinceId: string; keywords: string[] }[] = [
       '札幌', '小樽', '北海道', '富良野', '函館', 'саппоро', 'отару', 'хоккайдо',
     ],
   },
+  {
+    provinceId: 'SG_MARINA',
+    keywords: ['마리나베이', '가든스바이더베이', '머라이언', '클락키', 'marina bay', 'gardens by the bay', 'merlion', 'clarke quay', 'マリーナベイ', '滨海湾', 'маринабей'],
+  },
+  {
+    provinceId: 'SG_ORCHARD',
+    keywords: ['오차드', '부기스', '캄퐁글램', '하지레인', '리틀인디아', 'orchard', 'bugis', 'kampong glam', 'haji lane', 'little india', 'オーチャード', '乌节路'],
+  },
+  {
+    provinceId: 'SG_SENTOSA',
+    keywords: ['센토사', '유니버설스튜디오싱가포르', '실로소', 'sentosa', 'siloso', 'セントーサ', '圣淘沙', 'сентоза'],
+  },
+  {
+    provinceId: 'SG_CHINATOWN',
+    keywords: ['티옹바루', '차이나타운싱가포르', '막스웰', 'tiong bahru', 'maxwell', 'ann siang', '牛车水'],
+  },
+  {
+    provinceId: 'SG_KAMPONG',
+    keywords: ['보타닉가든', '뎀프시힐', 'botanic gardens', 'dempsey', '植物园'],
+  },
+  {
+    provinceId: 'SG_EASTCOAST',
+    keywords: ['주치앗', '카통', '창이', '쥬얼창이', 'joo chiat', 'katong', 'changi', 'jewel', '樟宜'],
+  },
+  {
+    provinceId: 'HK_CENTRAL',
+    keywords: [
+      '센트럴', '소호', '셩완', '애드미럴티', '빅토리아피크', '피크트램', '타이퀀', '미드레벨', '할리우드로드',
+      'central', 'soho', 'sheung wan', 'admiralty', 'victoria peak', 'peak tram', 'tai kwun', 'mid-levels',
+      'セントラル', '中環', '中环', '上環', '上环', '太平山', 'сентрал',
+    ],
+  },
+  {
+    provinceId: 'HK_WANCHAI',
+    keywords: [
+      '완차이', '코즈웨이베이', '해피밸리', '타이항', '타임스퀘어', '빅토리아공원', '스타스트리트',
+      'wan chai', 'causeway bay', 'happy valley', 'tai hang', 'star street', 'times square',
+      '湾仔', '銅鑼灣', '铜锣湾', '跑馬地', 'ваньчай',
+    ],
+  },
+  {
+    provinceId: 'HK_TST',
+    keywords: [
+      '침사추이', '서구룡', '조던', '스타의거리', '시계탑', '하버시티', '구룡공원', '템플스트리트',
+      'tsim sha tsui', 'west kowloon', 'jordan', 'avenue of stars', 'harbour city', 'k11 musea', 'temple street',
+      '尖沙咀', '西九龍', '西九龙', '佐敦', 'цим ша цуй',
+    ],
+  },
+  {
+    provinceId: 'HK_MONGKOK',
+    keywords: [
+      '몽콕', '야우마테이', '삼수이포', '구룡동', '레이디스마켓', '야시장', '황대선', '난리안',
+      'mong kok', 'yau ma tei', 'sham shui po', 'ladies market', 'wong tai sin', 'nan lian',
+      '旺角', '油麻地', '深水埗', '黄大仙', 'монгкок',
+    ],
+  },
+  {
+    provinceId: 'HK_SOUTH',
+    keywords: [
+      '스탠리', '리펄스베이', '쿼리베이', '익청빌딩', '오션파크', '애버딘', '라마섬', '섹오',
+      'stanley', 'repulse bay', 'quarry bay', 'yick cheong', 'ocean park', 'aberdeen', 'lamma', 'shek o',
+      '赤柱', '浅水湾', '鰂魚涌', '南丫島', 'стэнли',
+    ],
+  },
+  {
+    provinceId: 'HK_LANTAU',
+    keywords: [
+      '란타우', '옹핑', '디즈니랜드', '홍콩디즈니', '타이오', '청차우', '사이쿵', '사틴', '천단대불',
+      'lantau', 'ngong ping', 'hong kong disneyland', 'tai o', 'cheung chau', 'sai kung', 'sha tin', 'tian tan',
+      'ランタオ', '大嶼山', '大屿山', '昂坪', '西貢', 'лантау',
+    ],
+  },
+  {
+    provinceId: 'MO_OLDTOWN',
+    keywords: [
+      '세나도', '성바울', '아마사원', '몬테요새', '기아등대', '라자루', '만다린하우스', '구시가지',
+      'senado', 'st paul', 'ruins of st', 'a-ma', 'monte fort', 'guia', 'lazarus', 'lilau',
+      'セナド', '聖ポール', '议事亭', '大三巴', '妈阁庙', '东望洋', 'сенаду',
+    ],
+  },
+  {
+    provinceId: 'MO_HARBOUR',
+    keywords: [
+      '마카오타워', '피셔맨즈워프', '남만', '신항만', '리스보아', '그랜드리스보아', '사이반', '관음상',
+      'macau tower', 'fisherman', 'nam van', 'grand lisboa', 'kun iam', 'macau science',
+      'マカオタワー', '旅游塔', '渔人码头', '葡京', 'башня макао',
+    ],
+  },
+  {
+    provinceId: 'MO_TAIPA',
+    keywords: [
+      '타이파', '쿤하거리', '타이파주택', '카르멜', '브로드웨이', '올드타이파',
+      'taipa', 'rua do cunha', 'taipa houses', 'carmo', 'broadway macau',
+      'タイパ', '龍環葡韻', '官也街', '氹仔', 'тайпа',
+    ],
+  },
+  {
+    provinceId: 'MO_COTAI',
+    keywords: [
+      '코타이', '베네시안', '파리지앵', '런더너', '윈팰리스', '갤럭시', '스튜디오시티', '콜로안', '학사해변', '로드스토우',
+      'cotai', 'venetian', 'parisian', 'londoner', 'wynn palace', 'galaxy', 'studio city', 'coloane', 'hac sa', 'lord stow',
+      'コタイ', 'コロアン', '路氹', '威尼斯人', '路环', '黑沙', 'котай', 'колоан',
+    ],
+  },
 ];
 
 export function detectPlannerCountry(prompt: string, fallbackCountry: CountryCode = 'KR'): CountryCode {
@@ -204,6 +308,27 @@ export function detectPlannerCountry(prompt: string, fallbackCountry: CountryCod
     );
   if (hasRussiaHint) return 'RU';
 
+  const hasMacauHint =
+    /마카오|macau|macao|マカオ|澳門|澳门|макао/.test(lower) ||
+    REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('MO_')).some((item) =>
+      item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+    );
+  if (hasMacauHint) return 'MO';
+
+  const hasHongKongHint =
+    /홍콩|hong kong|hongkong|ホンコン|香港|гонконг/.test(lower) ||
+    REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('HK_')).some((item) =>
+      item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+    );
+  if (hasHongKongHint) return 'HK';
+
+  const hasSingaporeHint =
+    /싱가포르|싱가폴|singapore|singapur|シンガポール|新加坡|сингапур/.test(lower) ||
+    REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('SG_')).some((item) =>
+      item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+    );
+  if (hasSingaporeHint) return 'SG';
+
   const hasJapanHint =
     /일본|japan|japon|日本|япони/.test(lower) ||
     REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('JP_')).some((item) =>
@@ -213,7 +338,14 @@ export function detectPlannerCountry(prompt: string, fallbackCountry: CountryCod
 
   const hasKoreaHint =
     /한국|대한민국|korea|corea|韓国|韩国|корея/.test(lower) ||
-    REGION_KEYWORDS.filter((r) => !r.provinceId.startsWith('RU_') && !r.provinceId.startsWith('JP_')).some((item) =>
+    REGION_KEYWORDS.filter(
+      (r) =>
+        !r.provinceId.startsWith('RU_') &&
+        !r.provinceId.startsWith('JP_') &&
+        !r.provinceId.startsWith('SG_') &&
+        !r.provinceId.startsWith('HK_') &&
+        !r.provinceId.startsWith('MO_')
+    ).some((item) =>
       item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
     );
   if (hasKoreaHint) return 'KR';
@@ -257,6 +389,18 @@ export function generateSmartOfflineItinerary(
       ? safeDays <= 2
         ? ['JP_TOKYO']
         : ['JP_TOKYO', 'JP_OSAKA', 'JP_KYOTO'].slice(0, Math.min(3, safeDays))
+      : activeCountry === 'SG'
+      ? safeDays <= 2
+        ? ['SG_MARINA']
+        : ['SG_MARINA', 'SG_ORCHARD', 'SG_SENTOSA'].slice(0, Math.min(3, safeDays))
+      : activeCountry === 'HK'
+      ? safeDays <= 2
+        ? ['HK_CENTRAL', 'HK_TST']
+        : ['HK_CENTRAL', 'HK_TST', 'HK_LANTAU'].slice(0, Math.min(3, safeDays))
+      : activeCountry === 'MO'
+      ? safeDays <= 2
+        ? ['MO_OLDTOWN', 'MO_TAIPA']
+        : ['MO_OLDTOWN', 'MO_TAIPA', 'MO_COTAI'].slice(0, Math.min(3, safeDays))
       : safeDays <= 2
       ? ['SEOUL']
       : ['SEOUL', 'BUSAN', 'JEJU'].slice(0, Math.min(3, safeDays));
@@ -268,7 +412,17 @@ export function generateSmartOfflineItinerary(
         ? p.provinceCode.startsWith('RU_')
         : activeCountry === 'JP'
         ? p.provinceCode.startsWith('JP_')
-        : !p.provinceCode.startsWith('RU_') && !p.provinceCode.startsWith('JP_')
+        : activeCountry === 'SG'
+        ? p.provinceCode.startsWith('SG_')
+        : activeCountry === 'HK'
+        ? p.provinceCode.startsWith('HK_')
+        : activeCountry === 'MO'
+        ? p.provinceCode.startsWith('MO_')
+        : !p.provinceCode.startsWith('RU_') &&
+          !p.provinceCode.startsWith('JP_') &&
+          !p.provinceCode.startsWith('SG_') &&
+          !p.provinceCode.startsWith('HK_') &&
+          !p.provinceCode.startsWith('MO_')
     );
     pool = countryPool.length > 0 ? countryPool : allPlaces;
   }
@@ -348,6 +502,19 @@ export function generateSmartOfflineItinerary(
     JP_KYOTO: { ko: '교토', en: 'Kyoto', ja: '京都', es: 'Kioto', zh: '京都', ru: 'Киото' },
     JP_FUKUOKA: { ko: '후쿠오카·규슈', en: 'Fukuoka & Kyushu', ja: '福岡・九州', es: 'Fukuoka y Kyushu', zh: '福冈·九州', ru: 'Фукуока и Кюсю' },
     JP_HOKKAIDO: { ko: '홋카이도·삿포로', en: 'Hokkaido & Sapporo', ja: '北海道・札幌', es: 'Hokkaido y Sapporo', zh: '北海道·札幌', ru: 'Хоккайдо и Саппоро' },
+    SG_MARINA: { ko: '마리나 베이', en: 'Marina Bay', ja: 'マリーナベイ', es: 'Marina Bay', zh: '滨海湾', ru: 'Марина-Бей' },
+    SG_ORCHARD: { ko: '오차드·부기스', en: 'Orchard & Bugis', ja: 'オーチャード・ブギス', es: 'Orchard y Bugis', zh: '乌节路·武吉士', ru: 'Орчард и Бугис' },
+    SG_SENTOSA: { ko: '센토사', en: 'Sentosa', ja: 'セントーサ', es: 'Sentosa', zh: '圣淘沙', ru: 'Сентоза' },
+    HK_CENTRAL: { ko: '센트럴·소호', en: 'Central & Soho', ja: 'セントラル・ソーホー', es: 'Central y Soho', zh: '中环·苏豪', ru: 'Централ и Сохо' },
+    HK_WANCHAI: { ko: '완차이·코즈웨이베이', en: 'Wan Chai & Causeway Bay', ja: '湾仔・銅鑼湾', es: 'Wan Chai y Causeway Bay', zh: '湾仔·铜锣湾', ru: 'Ваньчай и Козуэй-Бей' },
+    HK_TST: { ko: '침사추이·서구룡', en: 'Tsim Sha Tsui & West Kowloon', ja: '尖沙咀・西九龍', es: 'Tsim Sha Tsui y West Kowloon', zh: '尖沙咀·西九龙', ru: 'Цим-Ша-Цуй' },
+    HK_MONGKOK: { ko: '몽콕·삼수이포', en: 'Mong Kok & Sham Shui Po', ja: '旺角・深水埗', es: 'Mong Kok y Sham Shui Po', zh: '旺角·深水埗', ru: 'Монг-Кок' },
+    HK_SOUTH: { ko: '스탠리·라마섬', en: 'Stanley & Lamma', ja: 'スタンレー・南丫島', es: 'Stanley y Lamma', zh: '赤柱·南丫岛', ru: 'Стэнли и Ламма' },
+    HK_LANTAU: { ko: '란타우·디즈니', en: 'Lantau & Disney', ja: 'ランタオ・ディズニー', es: 'Lantau y Disney', zh: '大屿山·迪士尼', ru: 'Лантау и Дисней' },
+    MO_OLDTOWN: { ko: '마카오 구시가지', en: 'Historic Centre', ja: '歴史市街地区', es: 'Centro Histórico', zh: '历史城区', ru: 'Исторический центр' },
+    MO_HARBOUR: { ko: '마카오 타워·남만', en: 'Macau Tower & Waterfront', ja: 'マカオタワー・南湾', es: 'Torre de Macao', zh: '旅游塔·南湾', ru: 'Башня Макао' },
+    MO_TAIPA: { ko: '타이파 빌리지', en: 'Taipa Village', ja: 'タイパ・ビレッジ', es: 'Villa de Taipa', zh: '氹仔旧城区', ru: 'Деревня Тайпа' },
+    MO_COTAI: { ko: '코타이·콜로안', en: 'Cotai & Coloane', ja: 'コタイ・コロアン', es: 'Cotai y Coloane', zh: '路氹·路环', ru: 'Котай и Колоан' },
   };
 
   const provinceLabels = targetProvinces.map((provId) => {
