@@ -126,10 +126,10 @@ export function RouteShareView({
   };
 
   return (
-    <section className="share-experience space-y-5" data-experience-scene="boarding-pass" data-scene-index="04" data-scene-label="04 / BOARDING PASS">
+    <section className="space-y-5">
       {/* Top Section: Friend Course Code Import */}
       <div
-        className={`planner-box share-code-panel lg-card glass-popover-host rounded-[24px] p-4 sm:p-6 !overflow-visible ${
+        className={`planner-box lg-card glass-popover-host rounded-[24px] p-4 sm:p-6 !overflow-visible ${
           topCalendarOpen || previewCalendarOpen ? 'z-30' : 'z-10'
         }`}
       >

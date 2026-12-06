@@ -15,7 +15,6 @@ type MacauGeoModule = typeof import('../data/macauGeo');
 type TaiwanGeoModule = typeof import('../data/taiwanGeo');
 type ThailandGeoModule = typeof import('../data/thailandGeo');
 type VietnamGeoModule = typeof import('../data/vietnamGeo');
-type PhilippinesGeoModule = typeof import('../data/philippinesGeo');
 
 interface ExploreOverviewProps {
   lang: LanguageCode;
@@ -113,11 +112,6 @@ const SHORT_PIN_NAME: Record<string, Partial<Record<LanguageCode, string>>> = {
   TW_TAICHUNG: { ko: '타이중·일월담', en: 'Taichung', ja: '台中・日月潭', es: 'Taichung', zh: '台中·日月潭', ru: 'Тайчжун' },
   TW_TAINAN: { ko: '타이난·아리산', en: 'Tainan & Alishan', ja: '台南・阿里山', es: 'Tainan y Alishan', zh: '台南·阿里山', ru: 'Тайнань и Алишань' },
   TW_KAOHSIUNG: { ko: '가오슝·화롄', en: 'Kaohsiung & Hualien', ja: '高雄・花蓮', es: 'Kaohsiung y Hualien', zh: '高雄·花莲', ru: 'Гаосюн и Хуалянь' },
-  PH_CEBU: { ko: '세부', en: 'Cebu', ja: 'セブ', es: 'Cebú', zh: '宿务', ru: 'Себу' },
-  PH_BOHOL: { ko: '보홀', en: 'Bohol', ja: 'ボホール', es: 'Bohol', zh: '薄荷岛', ru: 'Бохол' },
-  PH_MANILA: { ko: '마닐라', en: 'Manila', ja: 'マニラ', es: 'Manila', zh: '马尼拉', ru: 'Манила' },
-  PH_BORACAY: { ko: '보라카이', en: 'Boracay', ja: 'ボラカイ', es: 'Boracay', zh: '长滩岛', ru: 'Боракай' },
-  PH_PALAWAN: { ko: '팔라완', en: 'Palawan', ja: 'パラワン', es: 'Palawan', zh: '巴拉望', ru: 'Палаван' },
   TH_BANGKOK: { ko: '방콕', en: 'Bangkok', ja: 'バンコク', es: 'Bangkok', zh: '曼谷', ru: 'Бангкок' },
   TH_CHIANGMAI: { ko: '치앙마이', en: 'Chiang Mai', ja: 'チェンマイ', es: 'Chiang Mai', zh: '清迈', ru: 'Чиангмай' },
   TH_PHUKET: { ko: '푸켓·팡아', en: 'Phuket', ja: 'プーケット', es: 'Phuket', zh: '普吉岛', ru: 'Пхукет' },
@@ -153,7 +147,6 @@ export function ExploreOverview({
   const isTaiwan = country === 'TW' || provinces.some((p) => p.countryCode === 'TW');
   const isThailand = country === 'TH' || provinces.some((p) => p.countryCode === 'TH');
   const isVietnam = country === 'VN' || provinces.some((p) => p.countryCode === 'VN');
-  const isPhilippines = country === 'PH' || provinces.some((p) => p.countryCode === 'PH');
   const [hoveredCityId, setHoveredCityId] = useState<string | null>(null);
   const [mobileListOpen, setMobileListOpen] = useState(false);
   const [koreaGeo, setKoreaGeo] = useState<ProvinceGeoModule | null>(null);
@@ -164,14 +157,13 @@ export function ExploreOverview({
   const [taiwanGeo, setTaiwanGeo] = useState<TaiwanGeoModule | null>(null);
   const [thailandGeo, setThailandGeo] = useState<ThailandGeoModule | null>(null);
   const [vietnamGeo, setVietnamGeo] = useState<VietnamGeoModule | null>(null);
-  const [philippinesGeo, setPhilippinesGeo] = useState<PhilippinesGeoModule | null>(null);
   const gridSectionRef = useRef<HTMLDivElement | null>(null);
   const prevMobileOpenRef = useRef(false);
 
   // Lazy-load national vector map boundaries only when viewing that country
   useEffect(() => {
     let active = true;
-    if (!isRussia && !isJapan && !isSingapore && !isHongKong && !isMacau && !isTaiwan && !isThailand && !isVietnam && !isPhilippines && !koreaGeo) {
+    if (!isRussia && !isJapan && !isSingapore && !isHongKong && !isMacau && !isTaiwan && !isThailand && !isVietnam && !koreaGeo) {
       void import('../data/provinceGeo').then((mod) => {
         if (active) setKoreaGeo(mod);
       });
@@ -203,15 +195,11 @@ export function ExploreOverview({
       void import('../data/vietnamGeo').then((mod) => {
         if (active) setVietnamGeo(mod);
       });
-    } else if (isPhilippines && !philippinesGeo) {
-      void import('../data/philippinesGeo').then((mod) => {
-        if (active) setPhilippinesGeo(mod);
-      });
     }
     return () => {
       active = false;
     };
-  }, [isRussia, isJapan, isSingapore, isHongKong, isMacau, isTaiwan, isThailand, isVietnam, isPhilippines, koreaGeo, japanGeo, singaporeGeo, hongKongGeo, macauGeo, taiwanGeo, thailandGeo, vietnamGeo, philippinesGeo]);
+  }, [isRussia, isJapan, isSingapore, isHongKong, isMacau, isTaiwan, isThailand, isVietnam, koreaGeo, japanGeo, singaporeGeo, hongKongGeo, macauGeo, taiwanGeo, thailandGeo, vietnamGeo]);
 
   useEffect(() => {
     if (mobileListOpen && !prevMobileOpenRef.current) {
@@ -242,7 +230,7 @@ export function ExploreOverview({
   const sea = SEA_LABELS[lang];
 
   const overviewGeometry = useMemo(() => {
-    if (isRussia || isJapan || isSingapore || isHongKong || isMacau || isTaiwan || isThailand || isVietnam || isPhilippines || !koreaGeo) {
+    if (isRussia || isJapan || isSingapore || isHongKong || isMacau || isTaiwan || isThailand || isVietnam || !koreaGeo) {
       return { mainlandPath: '', islandPaths: [], railPaths: [], pins: [] };
     }
     const mainlandPath = polygonToPath(
@@ -281,7 +269,7 @@ export function ExploreOverview({
       koreaGeo.KOREA_OVERVIEW_VIEWBOX
     );
     return { mainlandPath, islandPaths, railPaths, pins };
-  }, [isRussia, isJapan, isSingapore, isHongKong, isMacau, isTaiwan, isThailand, isVietnam, isPhilippines, koreaGeo, provinces]);
+  }, [isRussia, isJapan, isSingapore, isHongKong, isMacau, isTaiwan, isThailand, isVietnam, koreaGeo, provinces]);
 
   const japanGeometry = useMemo(() => {
     if (!isJapan || !japanGeo) {
@@ -365,16 +353,6 @@ export function ExploreOverview({
     return { islandPaths, pins };
   }, [isVietnam, vietnamGeo, provinces]);
 
-  const philippinesGeometry = useMemo(() => {
-    if (!isPhilippines || !philippinesGeo) return { islandPaths: [], pins: [] };
-    const islandPaths = philippinesGeo.PHILIPPINES_LAND_POLYS.map((island) => ({
-      id: island.id,
-      d: polygonToPath(island.points, philippinesGeo.PHILIPPINES_OVERVIEW_BOUNDS, philippinesGeo.PHILIPPINES_OVERVIEW_VIEWBOX.width, philippinesGeo.PHILIPPINES_OVERVIEW_VIEWBOX.height, 20, true, 0.92),
-    }));
-    const pins = getOverviewProvincePins(provinces, philippinesGeo.PHILIPPINES_OVERVIEW_BOUNDS, philippinesGeo.PHILIPPINES_OVERVIEW_VIEWBOX);
-    return { islandPaths, pins };
-  }, [isPhilippines, philippinesGeo, provinces]);
-
   const highlightedId = citySelectionLocked
     ? selectedCityId
     : hoveredCityId || selectedCityId;
@@ -382,9 +360,9 @@ export function ExploreOverview({
     provinces.find((item) => item.id === highlightedId) || provinces[0];
 
   return (
-    <section className="spatial-dashboard space-y-5" data-experience-scene="destination">
+    <section className="spatial-dashboard space-y-5">
       <div className="atlas-card lg-card glass-dashboard-panel rounded-[24px] p-4 sm:p-6">
-        <div className="destination-scene-heading mb-4 sm:mb-5" data-scene-index="01">
+        <div className="mb-4 sm:mb-5">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             {isRussia
               ? copy.overviewTitleRussia
@@ -402,9 +380,7 @@ export function ExploreOverview({
                           ? copy.overviewTitleThailand
                           : isVietnam
                             ? copy.overviewTitleVietnam
-                            : isPhilippines
-                              ? copy.overviewTitlePhilippines
-                              : copy.overviewTitle}
+                            : copy.overviewTitle}
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-700">
             {isRussia
@@ -423,16 +399,14 @@ export function ExploreOverview({
                           ? copy.overviewSubThailand
                           : isVietnam
                             ? copy.overviewSubVietnam
-                            : isPhilippines
-                              ? copy.overviewSubPhilippines
-                              : copy.overviewSub}
+                            : copy.overviewSub}
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left: Unified vector atlas (KR / RU / JP dynamic geo loading) */}
           <div className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-[18px] map-stage-surface lg-card glass-map-surface destination-map-window">
+            <div className="relative overflow-hidden rounded-[18px] map-stage-surface lg-card glass-map-surface">
               {/* Floating Static Acrylic Region Hover/Focus Pill */}
               {highlightedProvince && (
                 <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
@@ -929,63 +903,6 @@ export function ExploreOverview({
                           onFocus={() => {
                             if (!citySelectionLocked) setHoveredCityId(province.id);
                           }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.preventDefault();
-                              onSelectProvince(province.id);
-                            }
-                          }}
-                          className="cursor-pointer focus:outline-none"
-                        >
-                          <circle r="15" fill="transparent" />
-                          {isActive && <circle r="11" fill="rgba(0,122,255,0.22)" className="pin-active-halo" />}
-                          <circle r={isActive ? 6 : 4.6} fill={isActive ? '#007AFF' : '#ffffff'} stroke={isActive ? '#ffffff' : '#007AFF'} strokeWidth={isActive ? 2 : 1.7} />
-                          <text x={dx} y={dy} textAnchor={textAnchor} fontSize={isActive ? '9.8' : '8.8'} fontWeight={isActive ? '700' : '600'} fill={isActive ? '#1D4ED8' : '#334155'} stroke="rgba(255,255,255,0.96)" strokeWidth="3" paintOrder="stroke">{shortLabel}</text>
-                        </g>
-                      );
-                    })}
-                  </svg>
-                ) : (
-                  <div className="russia-vector-loading h-[390px] sm:h-[450px] lg:h-[540px]"><LoaderCircle className="h-5 w-5 animate-spin" /><span>{copy.loadingRegionLabel}</span></div>
-                )
-              ) : isPhilippines ? (
-                philippinesGeo ? (
-                  <svg
-                    id="philippines-overview-svg"
-                    data-testid="philippines-overview-svg"
-                    viewBox={`0 0 ${philippinesGeo.PHILIPPINES_OVERVIEW_VIEWBOX.width} ${philippinesGeo.PHILIPPINES_OVERVIEW_VIEWBOX.height}`}
-                    className="w-full h-[390px] sm:h-[450px] lg:h-[540px] block select-none"
-                    role="img"
-                    aria-label={copy.overviewTitlePhilippines}
-                  >
-                    <g stroke="rgba(148, 163, 184, 0.16)" strokeWidth="0.7" strokeDasharray="3 4">
-                      {[84, 168, 252, 336].map((y) => <line key={`ph-h-${y}`} x1="0" y1={y} x2="340" y2={y} />)}
-                      {[85, 170, 255].map((x) => <line key={`ph-v-${x}`} x1={x} y1="0" x2={x} y2="420" />)}
-                    </g>
-                    <text x="10" y="204" fontSize="8.8" fontWeight="600" fill="rgba(37,99,235,0.38)" letterSpacing="0.9">SOUTH CHINA SEA</text>
-                    <text x="225" y="365" fontSize="8.8" fontWeight="600" fill="rgba(37,99,235,0.38)" letterSpacing="0.9">CELEBES SEA</text>
-                    <g>
-                      {philippinesGeometry.islandPaths.map((island) => (
-                        <path key={island.id} d={island.d} fill="rgba(255,255,255,0.5)" stroke="rgba(0,122,255,0.54)" strokeWidth="1.35" strokeLinejoin="round" />
-                      ))}
-                    </g>
-                    {philippinesGeometry.pins.map(({ province, x, y, labelSide }) => {
-                      const isActive = highlightedId === province.id;
-                      const shortLabel = getShortPinLabel(province, lang);
-                      const dx = labelSide === 'left' ? -9 : labelSide === 'right' ? 9 : 0;
-                      const dy = labelSide === 'top' ? -10 : labelSide === 'bottom' ? 15 : 3;
-                      const textAnchor = labelSide === 'left' ? 'end' : labelSide === 'right' ? 'start' : 'middle';
-                      return (
-                        <g
-                          key={province.id}
-                          role="button"
-                          tabIndex={0}
-                          data-province-pin={province.id}
-                          aria-label={getProvinceLabel(province, lang)}
-                          transform={`translate(${x}, ${y})`}
-                          onClick={() => onSelectProvince(province.id)}
-                          onMouseEnter={() => { if (!citySelectionLocked) setHoveredCityId(province.id); }}
-                          onFocus={() => { if (!citySelectionLocked) setHoveredCityId(province.id); }}
                           onKeyDown={(event) => {
                             if (event.key === 'Enter' || event.key === ' ') {
                               event.preventDefault();

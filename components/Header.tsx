@@ -136,9 +136,7 @@ export function Header({
                               ? copy.countryThailand
                               : activeCountry === 'VN'
                                 ? copy.countryVietnam
-                                : activeCountry === 'PH'
-                                  ? copy.countryPhilippines
-                                  : copy.countryKorea}
+                                : copy.countryKorea}
               </span>
               <ChevronDown
                 className={`h-3 w-3 shrink-0 opacity-75 transition-transform duration-300 ease-out ${

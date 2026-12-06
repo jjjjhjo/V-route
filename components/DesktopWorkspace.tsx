@@ -33,7 +33,6 @@ import {
   TAIWAN_GUIDE_BY_LANG,
   THAILAND_GUIDE_BY_LANG,
   VIETNAM_GUIDE_BY_LANG,
-  PHILIPPINES_GUIDE_BY_LANG,
 } from '../data/countryGuides';
 import { ensureAllCountriesLoaded, useCountryCacheVersion } from '../data/countryRegistry';
 import { CURATED_ROUTES } from '../data/curatedRoutes';
@@ -414,8 +413,6 @@ export function DesktopWorkspace({
         return THAILAND_GUIDE_BY_LANG[lang];
       case 'VN':
         return VIETNAM_GUIDE_BY_LANG[lang];
-      case 'PH':
-        return PHILIPPINES_GUIDE_BY_LANG[lang];
       default:
         return KOREA_GUIDE_BY_LANG[lang];
     }
@@ -495,9 +492,8 @@ export function DesktopWorkspace({
 
   return (
     <main
-      className="desktop-workspace-shell cinematic-desktop-workspace z-[1]"
+      className="desktop-workspace-shell z-[1]"
       data-testid="desktop-workspace"
-      data-experience-scene="destination"
     >
       {/* 0. Left Slim Frosted Icon Rail */}
       <DesktopIconRail
@@ -949,9 +945,7 @@ export function DesktopWorkspace({
                                     ? copy.aiPlannerPlaceholderThailand
                                     : activeCountry === 'VN'
                                       ? copy.aiPlannerPlaceholderVietnam
-                                      : activeCountry === 'PH'
-                                        ? copy.aiPlannerPlaceholderPhilippines
-                                        : copy.aiPlannerPlaceholder
+                                      : copy.aiPlannerPlaceholder
                     }
                     className="min-w-0 flex-1 bg-transparent px-1 py-1 text-[11.5px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
                   />

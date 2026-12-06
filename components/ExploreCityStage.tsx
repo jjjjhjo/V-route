@@ -16,7 +16,6 @@ import { buildMacauRegionShape } from '../data/macauGeo';
 import { buildTaiwanRegionShape } from '../data/taiwanGeo';
 import { buildThailandRegionShape } from '../data/thailandGeo';
 import { buildVietnamRegionShape } from '../data/vietnamGeo';
-import { buildPhilippinesRegionShape } from '../data/philippinesGeo';
 import { isCafePlace } from '../utils/aiPlanner';
 import {
   computeBridgePaths,
@@ -114,7 +113,6 @@ export function ExploreCityStage({
   const isTaiwan = province.countryCode === 'TW' || province.id.startsWith('TW_');
   const isThailand = province.countryCode === 'TH' || province.id.startsWith('TH_');
   const isVietnam = province.countryCode === 'VN' || province.id.startsWith('VN_');
-  const isPhilippines = province.countryCode === 'PH' || province.id.startsWith('PH_');
   const dayLabel = formatDayLabel(lang, activeDayIdx + 1);
   const addedInDaySet = useMemo(() => new Set(activeDay.stops.map((s) => s.placeId)), [activeDay]);
 
@@ -127,7 +125,7 @@ export function ExploreCityStage({
   // Dynamically load administrative boundary polygons only when inspecting that country's stage
   useEffect(() => {
     let active = true;
-    if (!isRussia && !isJapan && !isSingapore && !isHongKong && !isMacau && !isTaiwan && !isThailand && !isVietnam && !isPhilippines && !krShapes) {
+    if (!isRussia && !isJapan && !isSingapore && !isHongKong && !isMacau && !isTaiwan && !isThailand && !isVietnam && !krShapes) {
       void import('../data/provinceGeo').then((mod) => {
         if (active) setKrShapes(mod.PROVINCE_GEO_SHAPES);
       });
@@ -139,7 +137,7 @@ export function ExploreCityStage({
     return () => {
       active = false;
     };
-  }, [isRussia, isJapan, isSingapore, isHongKong, isMacau, isTaiwan, isThailand, isVietnam, isPhilippines, krShapes, jpShapes]);
+  }, [isRussia, isJapan, isSingapore, isHongKong, isMacau, isTaiwan, isThailand, isVietnam, krShapes, jpShapes]);
 
   useEffect(() => {
     setCategoryFilter('ALL');
@@ -237,10 +235,6 @@ export function ExploreCityStage({
     const shape = isVietnam ? buildVietnamRegionShape(provincePlaces) : undefined;
     return shape ? { [province.id]: shape } : null;
   }, [isVietnam, province.id, provincePlaces]);
-  const philippinesShapes = useMemo(() => {
-    const shape = isPhilippines ? buildPhilippinesRegionShape(provincePlaces) : undefined;
-    return shape ? { [province.id]: shape } : null;
-  }, [isPhilippines, province.id, provincePlaces]);
   const activeShapesMap = isRussia
     ? undefined
     : isJapan
@@ -257,9 +251,7 @@ export function ExploreCityStage({
                 ? thailandShapes
                 : isVietnam
                   ? vietnamShapes
-                  : isPhilippines
-                    ? philippinesShapes
-                    : krShapes;
+                  : krShapes;
   const projectedPins = useMemo(
     () =>
       isRussia || !activeShapesMap
@@ -600,10 +592,10 @@ export function ExploreCityStage({
                   : copy.koreaMap;
 
   return (
-    <section className="spatial-dashboard space-y-5" data-experience-scene="window">
+    <section className="spatial-dashboard space-y-5">
       {/* Unified Static Frosted Acrylic Atlas Header */}
       <div className="atlas-card lg-card glass-dashboard-panel rounded-[24px] p-4 sm:p-6">
-        <div className="city-scene-heading flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/75" data-scene-index="02">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/75">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -629,7 +621,7 @@ export function ExploreCityStage({
             <div
               ref={mapContainerRef}
               id="province-map-container"
-              className="relative overflow-hidden rounded-[18px] map-stage-surface lg-card glass-map-surface night-window-map-stage"
+              className="relative overflow-hidden rounded-[18px] map-stage-surface lg-card glass-map-surface"
             >
               {isRussia ? (
                 <RussiaVectorMap

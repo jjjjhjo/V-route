@@ -41,7 +41,6 @@ import {
   TAIWAN_GUIDE_BY_LANG,
   THAILAND_GUIDE_BY_LANG,
   VIETNAM_GUIDE_BY_LANG,
-  PHILIPPINES_GUIDE_BY_LANG,
 } from '../data/countryGuides';
 import { ensureAllCountriesLoaded, useCountryCacheVersion } from '../data/countryRegistry';
 import {
@@ -163,15 +162,6 @@ const AI_PRESETS_VN: Record<LanguageCode, string[]> = {
   ru: ['Дананг, Золотой мост и Хойан 2д', 'Ханой и Сапа 2д', 'Фукуок и Закатный город 2д'],
 };
 
-const AI_PRESETS_PH: Record<LanguageCode, string[]> = {
-  ko: ['세부·보홀 호핑투어 + 카페 3일', '마닐라 인트람로스·BGC 2일', '보라카이 화이트비치·선셋 2일'],
-  en: ['Cebu & Bohol island hopping 3d', 'Manila Intramuros & BGC 2d', 'Boracay White Beach & sunset 2d'],
-  ja: ['セブ・ボホール島巡り 3日', 'マニラ・イントラムロス＆BGC 2日', 'ボラカイ・ホワイトビーチ＆夕日 2日'],
-  es: ['Cebú y Bohol de isla en isla 3d', 'Intramuros y BGC en Manila 2d', 'Borácay, Playa Blanca y atardecer 2d'],
-  zh: ['宿务与薄荷岛跳岛游 3天', '马尼拉王城与BGC 2天', '长滩岛白沙滩与日落 2天'],
-  ru: ['Себу и Бохол: тур по островам 3д', 'Манила: Интрамурос и BGC 2д', 'Боракай: Белый пляж и закат 2д'],
-};
-
 interface StopMemoInputProps {
   value: string;
   placeholder: string;
@@ -276,9 +266,7 @@ export function RoutePlanner({
                   ? AI_PRESETS_TH[lang]
                   : activeCountry === 'VN'
                     ? AI_PRESETS_VN[lang]
-                    : activeCountry === 'PH'
-                      ? AI_PRESETS_PH[lang]
-                      : AI_PRESETS[lang];
+                    : AI_PRESETS[lang];
   const [searchQuery, setSearchQuery] = useState('');
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkDaysCount, setBulkDaysCount] = useState(2);
@@ -393,14 +381,6 @@ export function RoutePlanner({
   const showTaiwanGuide = activeCountry === 'TW' || hasTaiwanStopInTrip;
   const showThailandGuide = activeCountry === 'TH' || hasThailandStopInTrip;
   const showVietnamGuide = activeCountry === 'VN' || hasVietnamStopInTrip;
-  const hasPhilippinesStopInTrip = useMemo(
-    () => days.some((day) => day.stops.some((stop) => {
-      const place = getPlace(stop.placeId);
-      return place ? getCountryCodeForPlace(place) === 'PH' : false;
-    })),
-    [days, countryCacheVersion]
-  );
-  const showPhilippinesGuide = activeCountry === 'PH' || hasPhilippinesStopInTrip;
 
   const searchResults = useMemo(
     () => searchPlaces(searchQuery, ALL_PLACES, getProvince, getHubLabel, lang),
@@ -536,11 +516,11 @@ export function RoutePlanner({
   };
 
   return (
-    <section className="route-experience space-y-5" data-experience-scene="journey" data-scene-index="03" data-scene-label="03 / JOURNEY LOG">
+    <section className="space-y-5">
       {/* AI Route Planner Card */}
       <div
         data-testid="ai-planner-card"
-        className="planner-box boarding-pass-panel ios-glass-card rounded-[24px] p-4 sm:p-5 space-y-3.5"
+        className="planner-box ios-glass-card rounded-[24px] p-4 sm:p-5 space-y-3.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -724,9 +704,7 @@ export function RoutePlanner({
                               ? copy.aiPlannerFallbackNoticeThailand
                               : activeCountry === 'VN'
                                 ? copy.aiPlannerFallbackNoticeVietnam
-                                : activeCountry === 'PH'
-                                  ? copy.aiPlannerFallbackNotice
-                                  : copy.aiPlannerFallbackNotice}
+                                : copy.aiPlannerFallbackNotice}
               </p>
             )}
           </div>
@@ -1473,31 +1451,6 @@ export function RoutePlanner({
                 key={item.id}
                 className="glass-subsurface rounded-[14px] p-3.5 space-y-1"
               >
-                <div className="text-xs font-bold text-slate-900">{item.label}</div>
-                <p className="text-[11.5px] leading-relaxed text-slate-700">{item.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      {/* Philippines Travel Guide Card */}
-      {showPhilippinesGuide && (
-        <div
-          data-testid="philippines-travel-guide"
-          className="planner-box ios-glass-card rounded-[24px] p-4 sm:p-6 space-y-3"
-        >
-          <div className="flex items-start gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] bg-blue-600/12 text-[#007AFF]">
-              <ShieldAlert className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">{PHILIPPINES_GUIDE_BY_LANG[lang].title}</h2>
-              <p className="mt-0.5 text-xs text-slate-600">{PHILIPPINES_GUIDE_BY_LANG[lang].subtitle}</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {PHILIPPINES_GUIDE_BY_LANG[lang].items.map((item) => (
-              <div key={item.id} className="glass-subsurface rounded-[14px] p-3.5 space-y-1">
                 <div className="text-xs font-bold text-slate-900">{item.label}</div>
                 <p className="text-[11.5px] leading-relaxed text-slate-700">{item.body}</p>
               </div>

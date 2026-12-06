@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, ChevronDown, Compass, Globe2, Map, MapPin, Moon, Plane, Sun } from 'lucide-react';
+import { Check, ChevronDown, Compass, Globe2, Map, MapPin } from 'lucide-react';
 import { COPY, LANGUAGES } from '../data/copy';
 import { CONTINENT_COUNTRY_ORDER } from '../data/countryRegistry';
 import type { ContinentGroup, CountryCode, LanguageCode } from '../types/kroute';
@@ -10,67 +10,6 @@ import { GlobalSearchBar } from './GlobalSearchBar';
 import { LiquidSegmentedControl } from './LiquidSegmentedControl';
 
 type PortalMapMode = 'globe' | 'map';
-type PortalSceneMode = 'day' | 'night';
-
-const PORTAL_SCENE_COPY: Record<LanguageCode, {
-  dayLabel: string;
-  nightLabel: string;
-  dayEyebrow: string;
-  nightEyebrow: string;
-  dayMessage: string;
-  nightMessage: string;
-  dayHeadline: string;
-  nightHeadline: string;
-}> = {
-  ko: {
-    dayLabel: '낮의 하늘', nightLabel: '나이트 윈도',
-    dayEyebrow: 'A JOURNEY ABOVE THE CLOUDS', nightEyebrow: 'NIGHT WINDOW',
-    dayMessage: '구름 위에서 시작되는 나만의 여행을 만나보세요.',
-    nightMessage: '도시의 불빛 너머, 다음 여행지를 발견하세요.',
-    dayHeadline: '다음 여행의 지평을 열어보세요.',
-    nightHeadline: '도시의 불빛 너머로 떠나보세요.',
-  },
-  en: {
-    dayLabel: 'Day Sky', nightLabel: 'Night Window',
-    dayEyebrow: 'A JOURNEY ABOVE THE CLOUDS', nightEyebrow: 'NIGHT WINDOW',
-    dayMessage: 'Find your next destination above the clouds.',
-    nightMessage: 'Discover the city beyond the lights.',
-    dayHeadline: 'Your next horizon starts here.',
-    nightHeadline: 'Follow the lights somewhere new.',
-  },
-  ja: {
-    dayLabel: '昼の空', nightLabel: 'ナイトウィンドウ',
-    dayEyebrow: 'A JOURNEY ABOVE THE CLOUDS', nightEyebrow: 'NIGHT WINDOW',
-    dayMessage: '雲の上から、次の旅を見つけましょう。',
-    nightMessage: '街の灯りの向こうに、次の目的地を。',
-    dayHeadline: '次の旅の地平線へ。',
-    nightHeadline: '街の灯りの向こうへ。',
-  },
-  es: {
-    dayLabel: 'Cielo diurno', nightLabel: 'Ventana nocturna',
-    dayEyebrow: 'UN VIAJE SOBRE LAS NUBES', nightEyebrow: 'VENTANA NOCTURNA',
-    dayMessage: 'Descubre tu próximo viaje sobre las nubes.',
-    nightMessage: 'Descubre tu próximo destino más allá de las luces.',
-    dayHeadline: 'Tu próximo horizonte comienza aquí.',
-    nightHeadline: 'Sigue las luces hacia otro lugar.',
-  },
-  zh: {
-    dayLabel: '白昼天空', nightLabel: '夜景之窗',
-    dayEyebrow: '云端之上的旅程', nightEyebrow: '夜景之窗',
-    dayMessage: '从云端开启下一段旅程。',
-    nightMessage: '越过城市灯火，发现下一站。',
-    dayHeadline: '下一段旅程，从这里启程。',
-    nightHeadline: '循着灯火，前往新的远方。',
-  },
-  ru: {
-    dayLabel: 'Дневное небо', nightLabel: 'Ночное окно',
-    dayEyebrow: 'ПУТЕШЕСТВИЕ НАД ОБЛАКАМИ', nightEyebrow: 'НОЧНОЕ ОКНО',
-    dayMessage: 'Откройте следующее путешествие над облаками.',
-    nightMessage: 'Найдите новое направление за огнями города.',
-    dayHeadline: 'Ваш новый горизонт начинается здесь.',
-    nightHeadline: 'Следуйте за огнями в новое место.',
-  },
-};
 
 interface LandingPortalProps {
   lang: LanguageCode;
@@ -253,7 +192,7 @@ function drawGlobePin(
 
     ctx.beginPath();
     ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#a9e4ff';
+    ctx.fillStyle = '#1D4ED8';
     ctx.fill();
     ctx.lineWidth = 2.2;
     ctx.strokeStyle = '#ffffff';
@@ -261,7 +200,7 @@ function drawGlobePin(
 
     ctx.font = '700 11.5px Pretendard, Inter, system-ui, sans-serif';
     ctx.lineWidth = 3.5;
-    ctx.strokeStyle = 'rgba(3, 17, 31, 0.92)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
     ctx.fillStyle = '#1D4ED8';
   } else {
     ctx.beginPath();
@@ -279,8 +218,8 @@ function drawGlobePin(
 
     ctx.font = '600 10.5px Pretendard, Inter, system-ui, sans-serif';
     ctx.lineWidth = 3.0;
-    ctx.strokeStyle = 'rgba(3, 17, 31, 0.96)';
-    ctx.fillStyle = 'rgba(231, 246, 255, 0.98)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
   }
 
   let lx = pt.x;
@@ -330,19 +269,7 @@ export function LandingPortal({
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(activeCountry || 'KR');
   const selectedCountryRef = useRef<CountryCode>(selectedCountry);
   const [mode, setMode] = useState<PortalMapMode>('globe');
-  const [sceneMode, setSceneMode] = useState<PortalSceneMode>('day');
   const [isExiting, setIsExiting] = useState(false);
-  const portalRootRef = useRef<HTMLElement | null>(null);
-
-  // Always start the landing story at its opening scene. Embedded previews and
-  // browsers can restore the previous scroll position of a fixed scroll pane.
-  useLayoutEffect(() => {
-    const root = portalRootRef.current;
-    if (!root) return;
-    // Reset before paint so an embedded preview cannot open on the old atlas panel.
-    root.scrollTop = 0;
-    root.scrollLeft = 0;
-  }, []);
 
   useEffect(() => {
     selectedCountryRef.current = selectedCountry;
@@ -424,7 +351,6 @@ export function LandingPortal({
   });
 
   const copy = COPY[lang];
-  const sceneCopy = PORTAL_SCENE_COPY[lang];
   const currentLanguage = LANGUAGES.find((item) => item.id === lang) ?? LANGUAGES[0];
 
   useEffect(() => {
@@ -584,16 +510,16 @@ export function LandingPortal({
         cy,
         radius
       );
-      sphereGrad.addColorStop(0, 'rgba(118, 205, 247, 0.34)');
-      sphereGrad.addColorStop(0.55, 'rgba(31, 116, 164, 0.42)');
-      sphereGrad.addColorStop(1, 'rgba(2, 19, 35, 0.96)');
+      sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+      sphereGrad.addColorStop(0.55, 'rgba(186, 230, 253, 0.44)');
+      sphereGrad.addColorStop(1, 'rgba(56, 189, 248, 0.24)');
 
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.fillStyle = sphereGrad;
       ctx.fill();
       ctx.lineWidth = 1.4;
-      ctx.strokeStyle = 'rgba(142, 218, 255, 0.58)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
       ctx.stroke();
 
       // Clip inside globe
@@ -603,7 +529,7 @@ export function LandingPortal({
       ctx.clip();
 
       // Subtle latitude / longitude wireframe
-      ctx.strokeStyle = 'rgba(114, 205, 249, 0.24)';
+      ctx.strokeStyle = 'rgba(2, 132, 199, 0.16)';
       ctx.lineWidth = 0.8;
       for (let lat = -60; lat <= 60; lat += 30) {
         ctx.beginPath();
@@ -659,8 +585,8 @@ export function LandingPortal({
             started = false;
           }
         }
-        ctx.fillStyle = 'rgba(21, 93, 137, 0.32)';
-        ctx.strokeStyle = 'rgba(98, 198, 244, 0.68)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.strokeStyle = 'rgba(14, 165, 233, 0.50)';
         ctx.lineWidth = 1.1;
         ctx.fill();
         ctx.stroke();
@@ -714,7 +640,7 @@ export function LandingPortal({
       // Philippines Pin (121.7740, 12.8797)
       const phPt = projectGlobePoint(PHILIPPINES_LON_DEG, PHILIPPINES_LAT_DEG, rotLon, rotLat, cx, cy, radius);
       philippinesScreenRef.current = { x: phPt.x, y: phPt.y, visible: phPt.z > 0.05 };
-      drawGlobePin(ctx, phPt, copy.countryPhilippines, activeC === 'PH', pulsePhase + 1.75, 'right');
+      drawGlobePin(ctx, phPt, copy.countryPhilippines, activeC === 'PH', pulsePhase + 1.9, 'right');
 
       // Singapore Pin (103.8198, 1.3521)
       const sgPt = projectGlobePoint(SINGAPORE_LON_DEG, SINGAPORE_LAT_DEG, rotLon, rotLat, cx, cy, radius);
@@ -812,23 +738,14 @@ export function LandingPortal({
 
   return (
     <main
-      ref={portalRootRef}
-      className={`landing-portal landing-scroll-story fixed inset-0 z-[70] flex h-[100dvh] w-full flex-col overflow-y-auto overflow-x-hidden px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 ${
-        sceneMode === 'night' ? 'is-night-window' : 'is-day-sky'
-      } ${isExiting ? 'is-exiting' : ''}`}
+      className={`landing-portal fixed inset-0 z-[70] flex h-[100dvh] w-full flex-col overflow-y-auto overflow-x-hidden px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 ${
+        isExiting ? 'is-exiting' : ''
+      }`}
       data-testid="landing-portal"
-      data-experience-scene="departure"
       aria-label="V.ROUTE"
     >
       <div aria-hidden="true" className="landing-mesh landing-mesh-sky" />
       <div aria-hidden="true" className="landing-mesh landing-mesh-indigo" />
-      <div aria-hidden="true" className="landing-flight-scene">
-        <div className="landing-cloud landing-cloud-one" />
-        <div className="landing-cloud landing-cloud-two" />
-        <div className="landing-flight-path" />
-        <div className="landing-flight-plane"><Plane className="h-full w-full" strokeWidth={1.4} /></div>
-        <div className="landing-night-stars" />
-      </div>
       <div aria-hidden="true" className="landing-globe-wrap">
         <svg
           ref={wireframeRef}
@@ -872,99 +789,14 @@ export function LandingPortal({
         </svg>
       </div>
 
-      <section
-        className="landing-cinematic-hero"
-        data-testid="landing-cinematic-hero"
-        aria-label="V.ROUTE cinematic introduction"
-        onPointerMove={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const x = (event.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
-          const y = (event.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-          event.currentTarget.style.setProperty('--pointer-x', `${x.toFixed(3)}`);
-          event.currentTarget.style.setProperty('--pointer-y', `${y.toFixed(3)}`);
-        }}
-        onPointerLeave={(event) => {
-          event.currentTarget.style.setProperty('--pointer-x', '0');
-          event.currentTarget.style.setProperty('--pointer-y', '0');
-        }}
-      >
-        <img
-          className="landing-hero-art"
-          src="/assets/vroute-flight-hero.webp"
-          alt=""
-          aria-hidden="true"
-          fetchPriority="high"
-        />
-        <div className="landing-hero-topbar">
-          <a className="landing-hero-brand" href="#landing-destinations" onClick={(event) => {
-            event.preventDefault();
-            document.getElementById('landing-destinations')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }} aria-label="V.ROUTE home">
-            <img src="/icon.svg" alt="" />
-            <span>V.ROUTE</span>
-            <small>TRAVEL, IN MOTION</small>
-          </a>
-          <div className="landing-hero-top-actions">
-            <label className="landing-hero-language">
-              <span className="sr-only">{copy.language}</span>
-              <Globe2 aria-hidden="true" />
-              <select value={lang} onChange={(event) => onChangeLang(event.target.value as LanguageCode)} aria-label={copy.language}>
-                {LANGUAGES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-              </select>
-              <ChevronDown aria-hidden="true" />
-            </label>
-            <button
-              type="button"
-              className="landing-hero-theme-toggle"
-              onClick={() => setSceneMode((current) => current === 'day' ? 'night' : 'day')}
-              aria-pressed={sceneMode === 'night'}
-              aria-label={sceneMode === 'night' ? sceneCopy.dayLabel : sceneCopy.nightLabel}
-              title={sceneMode === 'night' ? sceneCopy.dayLabel : sceneCopy.nightLabel}
-            >
-              {sceneMode === 'night' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-              <span>{sceneMode === 'night' ? sceneCopy.nightLabel : sceneCopy.dayLabel}</span>
-            </button>
-          </div>
-        </div>
-        <div className="landing-hero-atmosphere" aria-hidden="true">
-          <div className="landing-hero-cloud landing-hero-cloud-a" />
-          <div className="landing-hero-cloud landing-hero-cloud-b" />
-          <div className="landing-hero-cloud landing-hero-cloud-c" />
-          <div className="landing-hero-orbit landing-hero-orbit-a" />
-          <div className="landing-hero-orbit landing-hero-orbit-b" />
-          <div className="landing-hero-flight-path" />
-          <div className="landing-hero-plane-wrap">
-            <div className="landing-hero-plane"><Plane strokeWidth={0.75} /></div>
-            <span className="landing-hero-plane-glow" />
-          </div>
-          <div className="landing-hero-coordinate landing-hero-coordinate-a">37° 27′ N&nbsp; / &nbsp;126° 26′ E<br /><b>ICN · DEPARTURE</b></div>
-          <div className="landing-hero-coordinate landing-hero-coordinate-b">01 / 04<br /><b>THE WORLD IS OPEN</b></div>
-        </div>
-        <div className="landing-hero-copy">
-          <span className="landing-hero-overline"><i /> V.ROUTE · {sceneMode === 'night' ? sceneCopy.nightEyebrow : sceneCopy.dayEyebrow}</span>
-          <h2>{sceneMode === 'night' ? sceneCopy.nightHeadline : sceneCopy.dayHeadline}</h2>
-          <p>{sceneMode === 'night' ? sceneCopy.nightMessage : sceneCopy.dayMessage}</p>
-          <button
-            type="button"
-            className="landing-hero-cta"
-            onClick={() => document.getElementById('landing-destinations')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          >
-            <span>EXPLORE DESTINATIONS</span><span className="landing-hero-cta-icon">↘</span>
-          </button>
-          <div className="landing-hero-index"><b>01</b><span /> THE DEPARTURE</div>
-        </div>
-        <div className="landing-hero-bottomline" aria-hidden="true"><span>CURATED FOR THE CURIOUS</span><span>SCROLL TO BEGIN ↓</span><span>EST. V.ROUTE</span></div>
-      </section>
-
       <motion.div
-        id="landing-destinations"
         initial={{ y: 28, opacity: 0, scale: 0.975 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{
           delay: 0.6,
           ...IOS_SPRING,
         }}
-        className="landing-experience-shell relative z-10 mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 sm:gap-3.5 pb-6"
+        className="relative z-10 mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 sm:gap-3.5 pb-6"
       >
         {/* Compact Brand Header + 6-Language Dropdown */}
         <header className="relative z-50 flex h-14 shrink-0 items-center justify-between gap-2 overflow-visible">
@@ -977,22 +809,7 @@ export function LandingPortal({
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
-            <motion.button
-              type="button"
-              data-testid="landing-scene-mode"
-              data-scene-mode={sceneMode}
-              whileTap={{ scale: IOS_TAP_SCALE }}
-              transition={IOS_SPRING}
-              onClick={() => setSceneMode((current) => current === 'day' ? 'night' : 'day')}
-              aria-label={sceneMode === 'night' ? sceneCopy.dayLabel : sceneCopy.nightLabel}
-              aria-pressed={sceneMode === 'night'}
-              title={sceneMode === 'night' ? sceneCopy.dayLabel : sceneCopy.nightLabel}
-              className="landing-scene-toggle ios-glass-dock glass-interactive inline-flex h-10 w-10 items-center justify-center rounded-full"
-            >
-              {sceneMode === 'night' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </motion.button>
-            <div className="relative shrink-0" ref={languageRef}>
+          <div className="relative shrink-0" ref={languageRef}>
             <motion.button
               type="button"
               data-motion="true"
@@ -1051,25 +868,22 @@ export function LandingPortal({
                 );
               })}
             </motion.div>
-            </div>
           </div>
         </header>
 
-        <div className="landing-story-intro" aria-live="polite">
-          <span className="landing-story-eyebrow">V.ROUTE · {sceneMode === 'night' ? sceneCopy.nightEyebrow : sceneCopy.dayEyebrow}</span>
-          <h2 className="landing-story-headline">{sceneMode === 'night' ? sceneCopy.nightHeadline : sceneCopy.dayHeadline}</h2>
-          <p>{sceneMode === 'night' ? sceneCopy.nightMessage : sceneCopy.dayMessage}</p>
-          <div className="landing-story-steps" aria-hidden="true">
-            <span><b>01</b> DESTINATION</span>
-            <i />
-            <span><b>02</b> EXPLORE</span>
-            <i />
-            <span><b>03</b> JOURNEY</span>
-          </div>
-        </div>
+        <section className="portal-editorial-intro" aria-label="Travel introduction">
+          <span className="portal-eyebrow">V.ROUTE JOURNAL · DISCOVER THE WORLD</span>
+          <h2>
+            {lang === 'ko' ? <>여행의 다음 장면을<br /><em>발견하세요.</em></> :
+             lang === 'ja' ? <>次の旅の景色を<br /><em>見つけよう。</em></> :
+             lang === 'zh' ? <>发现旅程的<br /><em>下一幕。</em></> :
+             <>Find your next<br /><em>point of view.</em></>}
+          </h2>
+          <p>{lang === 'ko' ? '지도 위의 작은 점에서 시작되는, 당신만의 여행.' : 'A world of places, stories and routes — waiting to be explored.'}</p>
+        </section>
 
         {/* Unified 6-Language Search Bar */}
-        <div className="landing-search-wrap relative z-30 shrink-0">
+        <div className="relative z-30 shrink-0">
           <GlobalSearchBar
             lang={lang}
             activeCountry={selectedCountry}
@@ -1121,7 +935,7 @@ export function LandingPortal({
         </div>
 
         {/* 2-Pill Mode Toggle (Globe | Flat Map) */}
-        <div className="landing-mode-toggle relative z-20 mx-auto w-full max-w-[320px] shrink-0">
+        <div className="relative z-20 mx-auto w-full max-w-[320px] shrink-0">
           <LiquidSegmentedControl
             layoutId="portal-mode-droplet"
             activeId={mode}
@@ -1285,11 +1099,11 @@ export function LandingPortal({
                   data-testid="country-flat-map"
                   viewBox="0 0 640 300"
                   preserveAspectRatio="xMidYMid meet"
-                  className="h-full w-full rounded-2xl bg-transparent select-none"
+                  className="h-full w-full rounded-2xl bg-slate-100/45 select-none"
                 >
                   <g
-                    fill="rgba(23, 92, 135, 0.48)"
-                    stroke="rgba(113, 205, 249, 0.62)"
+                    fill="rgba(255, 255, 255, 0.72)"
+                    stroke="rgba(0, 122, 255, 0.42)"
                     strokeWidth="1.2"
                     strokeLinejoin="round"
                   >
@@ -1336,8 +1150,8 @@ export function LandingPortal({
                           textAnchor="middle"
                           fontSize="11.5"
                           fontWeight="700"
-                          fill="#a9e4ff"
-                          stroke="rgba(3,17,31,0.96)"
+                          fill="#1D4ED8"
+                          stroke="rgba(255,255,255,0.92)"
                           strokeWidth="3.2"
                           paintOrder="stroke"
                         >
@@ -1354,8 +1168,8 @@ export function LandingPortal({
                           textAnchor="middle"
                           fontSize="10.5"
                           fontWeight="600"
-                          fill="rgba(231, 246, 255, 0.98)"
-                          stroke="rgba(3,17,31,0.96)"
+                          fill="rgba(15, 23, 42, 0.82)"
+                          stroke="rgba(255,255,255,0.90)"
                           strokeWidth="2.8"
                           paintOrder="stroke"
                         >
@@ -1394,8 +1208,8 @@ export function LandingPortal({
                           textAnchor="start"
                           fontSize="11.5"
                           fontWeight="700"
-                          fill="#a9e4ff"
-                          stroke="rgba(3,17,31,0.96)"
+                          fill="#1D4ED8"
+                          stroke="rgba(255,255,255,0.92)"
                           strokeWidth="3.2"
                           paintOrder="stroke"
                         >
@@ -1412,8 +1226,8 @@ export function LandingPortal({
                           textAnchor="start"
                           fontSize="10.5"
                           fontWeight="600"
-                          fill="rgba(231, 246, 255, 0.98)"
-                          stroke="rgba(3,17,31,0.96)"
+                          fill="rgba(15, 23, 42, 0.82)"
+                          stroke="rgba(255,255,255,0.90)"
                           strokeWidth="2.8"
                           paintOrder="stroke"
                         >
@@ -1452,8 +1266,8 @@ export function LandingPortal({
                           textAnchor="middle"
                           fontSize="11.5"
                           fontWeight="700"
-                          fill="#a9e4ff"
-                          stroke="rgba(3,17,31,0.96)"
+                          fill="#1D4ED8"
+                          stroke="rgba(255,255,255,0.92)"
                           strokeWidth="3.2"
                           paintOrder="stroke"
                         >
@@ -1470,8 +1284,8 @@ export function LandingPortal({
                           textAnchor="middle"
                           fontSize="10.5"
                           fontWeight="600"
-                          fill="rgba(231, 246, 255, 0.98)"
-                          stroke="rgba(3,17,31,0.96)"
+                          fill="rgba(15, 23, 42, 0.82)"
+                          stroke="rgba(255,255,255,0.90)"
                           strokeWidth="2.8"
                           paintOrder="stroke"
                         >
@@ -1500,13 +1314,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="0" y="16" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryHongKong}</text>
+                        <text x="0" y="16" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryHongKong}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="0" y="15" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryHongKong}</text>
+                        <text x="0" y="15" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryHongKong}</text>
                       </>
                     )}
                   </g>
@@ -1530,13 +1344,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="-10" y="4" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryMacau}</text>
+                        <text x="-10" y="4" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryMacau}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="-9" y="3.5" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryMacau}</text>
+                        <text x="-9" y="3.5" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryMacau}</text>
                       </>
                     )}
                   </g>
@@ -1560,13 +1374,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="0" y="18" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countrySingapore}</text>
+                        <text x="0" y="18" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countrySingapore}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="0" y="16" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countrySingapore}</text>
+                        <text x="0" y="16" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countrySingapore}</text>
                       </>
                     )}
                   </g>
@@ -1589,13 +1403,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="10" y="3.5" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryTaiwan}</text>
+                        <text x="10" y="3.5" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryTaiwan}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="9" y="3" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryTaiwan}</text>
+                        <text x="9" y="3" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryTaiwan}</text>
                       </>
                     )}
                   </g>
@@ -1618,13 +1432,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="-10" y="3.5" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryThailand}</text>
+                        <text x="-10" y="3.5" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryThailand}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="-9" y="3" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryThailand}</text>
+                        <text x="-9" y="3" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryThailand}</text>
                       </>
                     )}
                   </g>
@@ -1647,20 +1461,20 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="9" y="11" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryVietnam}</text>
+                        <text x="9" y="11" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryVietnam}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="8" y="10" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryVietnam}</text>
+                        <text x="8" y="10" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryVietnam}</text>
                       </>
                     )}
                   </g>
                   {/* Philippines Pin */}
                   <g
                     data-testid="philippines-flat-pin"
-                    transform="translate(552, 170)"
+                    transform="translate(520, 166)"
                     onClick={(event) => {
                       event.stopPropagation();
                       if (selectedCountry === 'PH') {
@@ -1676,13 +1490,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="9" y="11" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryPhilippines}</text>
+                        <text x="9" y="3.5" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryPhilippines}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="8" y="10" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryPhilippines}</text>
+                        <text x="8" y="3" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryPhilippines}</text>
                       </>
                     )}
                   </g>
@@ -1694,7 +1508,7 @@ export function LandingPortal({
           {/* Continent-Grouped Destination Quick Picker */}
           <div
             data-testid="landing-continent-groups"
-            className="landing-continent-picker mt-3 space-y-1.5 rounded-[20px] border border-white/75 bg-white/45 px-3 py-2.5 backdrop-blur-md"
+            className="mt-3 space-y-1.5 rounded-[20px] border border-white/75 bg-white/45 px-3 py-2.5 backdrop-blur-md"
           >
             {(['EAST_ASIA', 'SOUTHEAST_ASIA', 'EURASIA_EUROPE'] as ContinentGroup[]).map((group) => {
               const groupTitle =
@@ -1719,7 +1533,6 @@ export function LandingPortal({
                         key={countryId}
                         type="button"
                         data-portal-country={countryId}
-                        data-selected={isSelected ? 'true' : 'false'}
                         onClick={() => setSelectedCountry(countryId)}
                         className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
                           isSelected
@@ -1756,30 +1569,6 @@ export function LandingPortal({
           </div>
         </section>
       </motion.div>
-
-      <section className="landing-night-window-scene" data-testid="landing-night-window-scene" aria-label="Night Window travel scene">
-        <div className="landing-night-window-copy">
-          <span className="landing-hero-overline"><i /> 02 · {sceneCopy.nightEyebrow}</span>
-          <h2>{sceneCopy.nightHeadline}</h2>
-          <p>{sceneCopy.nightMessage}</p>
-          <div className="landing-night-window-meta"><span>WINDOW SEAT</span><i /><span>YOUR NEXT DESTINATION</span></div>
-          <button type="button" className="landing-hero-cta landing-hero-cta-light" onClick={handleExploreSelected} disabled={isExiting}>
-            <span>{buttonLabel}</span><span className="landing-hero-cta-icon">↗</span>
-          </button>
-        </div>
-        <div className="landing-night-window-frame" aria-hidden="true">
-          <div className="landing-night-window-glass">
-            <div className="landing-night-moon" />
-            <div className="landing-night-skyline">
-              <i /><i /><i /><i /><i /><i /><i /><i /><i /><i />
-            </div>
-            <div className="landing-night-reflection" />
-          </div>
-          <div className="landing-window-rim" />
-          <div className="landing-window-label"><span>V.ROUTE</span><b>35° 10′ N · 129° 04′ E</b></div>
-        </div>
-        <div className="landing-night-footer"><span>THE WORLD, THROUGH YOUR WINDOW.</span><span>V.ROUTE © 2026</span></div>
-      </section>
     </main>
   );
 }

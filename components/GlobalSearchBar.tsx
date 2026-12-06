@@ -54,17 +54,12 @@ export function GlobalSearchBar({
     places: SearchIndexPlace[];
     provinces: SearchIndexProvince[];
   } | null>(null);
-  const [philippinesIndex, setPhilippinesIndex] = useState<{
-    places: SearchIndexPlace[];
-    provinces: SearchIndexProvince[];
-  } | null>(null);
   const shouldLoadSingaporeIndex = activeCountry === 'SG' || query.trim().length >= 2;
   const shouldLoadHongKongIndex = activeCountry === 'HK' || query.trim().length >= 2;
   const shouldLoadMacauIndex = activeCountry === 'MO' || query.trim().length >= 2;
   const shouldLoadTaiwanIndex = activeCountry === 'TW' || query.trim().length >= 2;
   const shouldLoadThailandIndex = activeCountry === 'TH' || query.trim().length >= 2;
   const shouldLoadVietnamIndex = activeCountry === 'VN' || query.trim().length >= 2;
-  const shouldLoadPhilippinesIndex = activeCountry === 'PH' || query.trim().length >= 2;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -215,25 +210,6 @@ export function GlobalSearchBar({
     };
   }, [shouldLoadVietnamIndex, vietnamIndex]);
 
-  useEffect(() => {
-    if (!shouldLoadPhilippinesIndex || philippinesIndex) return;
-    let active = true;
-    void import('../data/countries/phSearchIndex')
-      .then(({ PH_SEARCH_INDEX_PLACES, PH_PROVINCE_SEARCH_SUMMARIES }) => {
-        if (!active) return;
-        setPhilippinesIndex({
-          places: PH_SEARCH_INDEX_PLACES,
-          provinces: PH_PROVINCE_SEARCH_SUMMARIES,
-        });
-      })
-      .catch(() => {
-        // Keep search functional if the country search chunk fails to load.
-      });
-    return () => {
-      active = false;
-    };
-  }, [shouldLoadPhilippinesIndex, philippinesIndex]);
-
   const searchablePlaces = useMemo(
     () => [
       ...SEARCH_INDEX_PLACES,
@@ -243,9 +219,8 @@ export function GlobalSearchBar({
       ...(taiwanIndex?.places ?? []),
       ...(thailandIndex?.places ?? []),
       ...(vietnamIndex?.places ?? []),
-      ...(philippinesIndex?.places ?? []),
     ],
-    [singaporeIndex, hongKongIndex, macauIndex, taiwanIndex, thailandIndex, vietnamIndex, philippinesIndex]
+    [singaporeIndex, hongKongIndex, macauIndex, taiwanIndex, thailandIndex, vietnamIndex]
   );
   const searchableProvinces = useMemo(
     () => [
@@ -256,9 +231,8 @@ export function GlobalSearchBar({
       ...(taiwanIndex?.provinces ?? []),
       ...(thailandIndex?.provinces ?? []),
       ...(vietnamIndex?.provinces ?? []),
-      ...(philippinesIndex?.provinces ?? []),
     ],
-    [singaporeIndex, hongKongIndex, macauIndex, taiwanIndex, thailandIndex, vietnamIndex, philippinesIndex]
+    [singaporeIndex, hongKongIndex, macauIndex, taiwanIndex, thailandIndex, vietnamIndex]
   );
   const results = useMemo(
     () => searchGlobalIndex(query, searchablePlaces, searchableProvinces, lang, 10),
