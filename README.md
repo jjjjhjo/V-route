@@ -1,47 +1,52 @@
 # V.ROUTE
 
-V.ROUTE is a multilingual travel discovery and itinerary planner. It includes country and city exploration, place search, itinerary building, route optimisation, calendar export, and shareable travel plans.
+A multilingual travel map and itinerary planner with an interactive Clear Liquid Glass interface.
 
-## Local development
+## Run locally
 
-Requirements: Node.js 20 or newer and npm.
+Prerequisite: Node.js 22 or later.
 
 ```bash
 npm install
 npm run dev
 ```
 
-The development server starts through `tsx server.ts` and uses Vite for the React client.
+## Environment variables
 
-## Validation and production build
+Copy `.env.example` to `.env.local` for local development. Never commit `.env.local` or paste secret values into `VITE_*` variables.
+
+- `TOUR_API_KEY`: Korea Tourism Organization TourAPI key. It is used only by the server-side `/api/tour` proxy. Without it, the app uses its bundled destination catalog and other photo fallbacks.
+- `GEMINI_API_KEY`: Optional Google Gemini API key. When configured, AI itinerary requests are sent from the server to Google Gemini. Without it, the planner uses the built-in offline itinerary generator and sends no prompt to an AI provider.
+- `GEMINI_MODEL`: Optional model override; defaults to `gemini-3.8-flash`.
+- `TRUST_PROXY_HOPS`: Optional Express setting for self-hosted deployments. Set to the exact number of trusted reverse proxies (1–5) only when the app is actually behind those proxies. Leave unset for direct/local access. Vercel's `/api` functions use the platform-provided client IP header separately.
+
+For Vercel, add `TOUR_API_KEY` and (if AI generation is desired) `GEMINI_API_KEY` under Project → Settings → Environment Variables. Add them to Production and Preview only when needed. Do not add the `VITE_` prefix. After moving a previously exposed TourAPI key out of frontend code, revoke that old key at its provider and create a new one; add only the replacement to Vercel. Never place a real secret in this repository.
+
+## Project checks
 
 ```bash
 npm test
 npm run lint
 npm run build
-npm run preview
 ```
 
-`npm run build` creates the deployable client bundle in `dist/`. The existing Vercel configuration and server/API routes are retained.
+Itinerary days, notes, and saved-place IDs are stored in the browser's local storage. When the user requests AI planning and `GEMINI_API_KEY` is configured, the travel prompt and planning context are sent to Google Gemini. Photo lookup calls the same-origin `/api/tour` proxy; only that server route reads `TOUR_API_KEY`. Wikipedia and Wikimedia Commons are queried from the browser for photo metadata. Interactive map tiles are requested from OpenStreetMap with a standards-compliant `strict-origin-when-cross-origin` referrer policy. See the in-app privacy notice for a concise summary.
 
-## Environment variables
+The app preserves the legacy K-ROUTE share and backup formats. Country metadata is centralized in `src/data/countryRegistry.ts`; Japan is registered as coming soon and intentionally returns an empty catalog rather than Korea's destinations. Current active-country catalogs remain available synchronously for global search and deep-link validation.
 
-Copy `.env.example` to `.env.local` and fill only the environment variables required by the services you enable. Never commit `.env`, `.env.local`, API tokens, private keys, or credentials. `.gitignore` excludes local environment files, build outputs, and AI Studio temporary artifacts.
+The in-memory rate limiter has a hard 5,000-address cap and periodic expiry cleanup. This bounds memory on a single process/function instance; it is not a shared distributed quota across serverless instances. For high-traffic production use, enable Vercel Firewall/Rate Limiting or a shared Redis/Upstash limiter.
 
-## GitHub update
+## Country maps
 
-When updating an existing repository, copy the contents of this project directory into the root of the existing repository. Keep the existing `.git` directory. Do not upload `node_modules/`, `dist/`, `dev-dist/`, `.aistudio/`, or local `.env` files. Review the changed-file list before committing and pushing.
+The country overview and region-detail map use the same custom SVG vector-map presentation for Korea and Russia. Russia no longer falls back to street-map tiles in either of those exploration stages. Its country outline and 86 administrative areas are loaded through the same-origin `/api/russia-geometry` endpoint, cached at the server/CDN, and drawn in the app's vector atlas. The four curated Russian hubs are joined to Natural Earth administrative areas by ISO 3166-2 codes. The source geography is Natural Earth (1:50m country outline and 1:10m admin-1 divisions), distributed in the public domain; boundaries are generalized for map display, not for legal or cadastral use. The route-planning and place-detail mini-maps remain shared interactive street maps for both countries.
 
-## Design implementation
+The exploration UI uses a spatial dashboard treatment: warm neutral ambient canvas, translucent floating panels, crisp high-contrast reading areas, pale map stages, and restrained blue/coral accents. The landing portal keeps the V.ROUTE globe and language selector while using a warmer layered-glass finish.
 
-The landing experience is composed as three distinct, vertically scrollable chapters:
 
-1. **Departure** — a full-viewport aircraft-and-cloud hero with a dedicated generated flight image, day/night scene control, pointer response, and a scroll-to-destinations action.
-2. **Destination Atlas** — a wide two-column exploration cockpit: multilingual search and story copy on the left, a larger interactive dark globe/flat map on the right, and a separate country selector panel. The existing country selection callbacks are retained.
-3. **Night Window** — a separate dark window-seat scene with a night skyline, moonlight, glass reflections, and a route-entry action.
+## Video-reference dashboard and map parity (2026-12-02)
 
-The post-landing application also uses the cinematic dark material system for the existing explore, place detail, itinerary, and share surfaces. The rework changes the presentation layer; it does not replace the country catalogue, place data, search algorithms, itinerary state, route optimisation, calendar export, or share handlers.
+The explore dashboard now follows the uploaded visual reference: warm ivory map surfaces, translucent layered panels, restrained dark pill controls, a soft coral route accent, and pointer-following glass reflections. The map remains the focal surface and the side region cards use the same responsive grid for South Korea and Russia.
 
-## Countries and data
+Russia's country and region exploration maps use a custom SVG vector rendering path rather than a Russia-only street-tile map. The country overview uses the Russia outline; the regional view uses the selected administrative polygon and the same 360×250 viewBox, visual pin treatment, hover selection, active-place connector, and card flow as South Korea. Russia's active-place connector now follows the selected/hovered SVG pin just like Korea. The route-planner and place-detail street maps remain shared across countries and are not part of the country/region vector atlas.
 
-Country data and the country registry remain the source of truth. The Philippines repair includes country entry wiring, search/overview integration, unique Bohol place IDs, and country data tests. Run the test commands above after installing dependencies to validate the complete project in the target environment.
+Russia boundary geometry is requested server-side from PiSpace's Natural Earth GeoJSON download endpoints and cached for 24 hours. The data provider describes the country outline as Natural Earth 1:50m and 86 administrative areas as 1:10m, WGS84, public domain, and generalized for mapping rather than legal/survey use: https://maps.pispace.eu/data/russia/. The map data is not bundled locally, so an upstream outage can temporarily prevent the Russia vector atlas from loading; the UI shows a retry state rather than silently falling back to a different map style.
