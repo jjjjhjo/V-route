@@ -1752,2498 +1752,343 @@
 }
 
 
-/* Cinematic travel atmosphere: Sterna-inspired flight scene + Night Window mood. */
-.landing-flight-scene {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  transition: opacity 700ms var(--ios-ease);
-}
-
-.landing-cloud {
-  position: absolute;
-  width: min(54vw, 620px);
-  height: min(20vw, 220px);
-  border-radius: 999px;
-  background: radial-gradient(ellipse at center, rgba(255,255,255,.62) 0%, rgba(255,255,255,.22) 48%, transparent 76%);
-  filter: blur(18px);
-  opacity: .7;
-  transform: rotate(-12deg);
-  animation: landing-cloud-drift 32s ease-in-out infinite alternate;
-}
-
-.landing-cloud-one {
-  top: 8%;
-  right: -18%;
-}
-
-.landing-cloud-two {
-  bottom: 7%;
-  left: -22%;
-  width: min(66vw, 760px);
-  opacity: .45;
-  animation-delay: -12s;
-}
-
-.landing-flight-plane {
-  position: absolute;
-  top: 18%;
-  right: clamp(24px, 11vw, 180px);
-  width: clamp(34px, 4vw, 56px);
-  height: clamp(34px, 4vw, 56px);
-  color: rgba(37, 99, 235, .54);
-  filter: drop-shadow(0 5px 12px rgba(37, 99, 235, .18));
-  transform: rotate(-13deg);
-  animation: landing-plane-drift 18s ease-in-out infinite alternate;
-}
-
-.landing-flight-path {
-  position: absolute;
-  top: 21%;
-  right: 5%;
-  width: min(35vw, 430px);
-  height: 90px;
-  border-top: 1px solid rgba(37, 99, 235, .16);
-  border-radius: 50%;
-  transform: rotate(-13deg);
-  opacity: .8;
-}
-
-.landing-night-stars {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  background-image:
-    radial-gradient(1.5px 1.5px at 13% 19%, rgba(255,255,255,.72) 0, transparent 100%),
-    radial-gradient(1px 1px at 26% 66%, rgba(191,219,254,.8) 0, transparent 100%),
-    radial-gradient(1.5px 1.5px at 72% 16%, rgba(255,255,255,.66) 0, transparent 100%),
-    radial-gradient(1px 1px at 84% 52%, rgba(191,219,254,.72) 0, transparent 100%),
-    radial-gradient(1px 1px at 62% 82%, rgba(255,255,255,.56) 0, transparent 100%);
-  transition: opacity 600ms var(--ios-ease);
-}
-
-.landing-story-intro {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: 5px;
-  padding: 2px 4px 5px;
-  text-align: center;
-  transition: color 500ms var(--ios-ease);
-}
-
-.landing-story-eyebrow {
-  color: rgba(29, 78, 216, .72);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .24em;
-}
-
-.landing-story-intro p {
-  margin: 0;
-  color: rgba(15, 23, 42, .78);
-  font-size: clamp(13px, 1.8vw, 16px);
-  font-weight: 650;
-  letter-spacing: -.025em;
-}
-
-.landing-scene-toggle {
-  color: #1e3a8a;
-  transition: color 400ms var(--ios-ease), background 500ms var(--ios-ease), border-color 500ms var(--ios-ease);
-}
-
-@keyframes landing-plane-drift {
-  0% { transform: translate3d(0, 0, 0) rotate(-13deg); }
-  100% { transform: translate3d(-28px, 12px, 0) rotate(-9deg); }
-}
-
-@keyframes landing-cloud-drift {
-  0% { transform: translate3d(0, 0, 0) rotate(-12deg) scale(1); }
-  100% { transform: translate3d(-34px, 8px, 0) rotate(-8deg) scale(1.06); }
-}
-
-.landing-portal.is-night-window {
-  color: #f8fafc;
-  background:
-    radial-gradient(46% 46% at 72% 18%, rgba(37, 99, 235, .24) 0%, transparent 78%),
-    radial-gradient(54% 46% at 14% 82%, rgba(30, 64, 175, .24) 0%, transparent 78%),
-    linear-gradient(145deg, #050b1b 0%, #0b1730 48%, #111c37 100%);
-}
-
-.landing-portal.is-night-window .landing-mesh-sky {
-  background: radial-gradient(circle, rgba(56, 189, 248, .20), rgba(37, 99, 235, .06) 66%, transparent 76%);
-}
-
-.landing-portal.is-night-window .landing-mesh-indigo {
-  background: radial-gradient(circle, rgba(99, 102, 241, .25), rgba(79, 70, 229, .05) 66%, transparent 76%);
-}
-
-.landing-portal.is-night-window .landing-cloud {
-  opacity: .12;
-  filter: blur(30px);
-}
-
-.landing-portal.is-night-window .landing-flight-plane {
-  color: rgba(191, 219, 254, .7);
-  filter: drop-shadow(0 0 16px rgba(96, 165, 250, .42));
-}
-
-.landing-portal.is-night-window .landing-flight-path {
-  border-color: rgba(191, 219, 254, .22);
-}
-
-.landing-portal.is-night-window .landing-night-stars {
-  opacity: .9;
-}
-
-.landing-portal.is-night-window .landing-globe-wrap {
-  opacity: .78;
-  filter: drop-shadow(0 0 34px rgba(59, 130, 246, .2));
-}
-
-.landing-portal.is-night-window .landing-globe-wireframe {
-  filter: brightness(1.38) saturate(1.28);
-}
-
-.landing-portal.is-night-window h1,
-.landing-portal.is-night-window .landing-story-intro p {
-  color: #f8fafc;
-}
-
-.landing-portal.is-night-window .landing-story-eyebrow {
-  color: rgba(191, 219, 254, .74);
-}
-
-.landing-portal.is-night-window .landing-scene-toggle {
-  color: #e0f2fe;
-  background: rgba(15, 23, 42, .58);
-  border-color: rgba(191, 219, 254, .36);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 24px rgba(0,0,0,.24);
-}
-
-.landing-portal.is-night-window .landing-glass-card.ios-glass-dock {
-  background: linear-gradient(145deg, rgba(14, 27, 51, .76), rgba(7, 16, 35, .66));
-  border-color: rgba(191, 219, 254, .28);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.22),
-    inset 0 -1px 0 rgba(255,255,255,.06),
-    0 28px 72px rgba(0,0,0,.34);
-}
-
-.landing-portal.is-night-window .landing-glass-card .squircle-inner-16 {
-  background: rgba(5, 13, 30, .52) !important;
-  border: 1px solid rgba(191, 219, 254, .18);
-}
-
-.landing-portal.is-night-window .landing-continent-picker {
-  background: rgba(5, 13, 30, .5);
-  border-color: rgba(191, 219, 254, .2);
-}
-
-.landing-portal.is-night-window .landing-continent-picker > div > span {
-  color: rgba(219, 234, 254, .62);
-}
-
-.landing-portal.is-night-window .landing-continent-picker button[data-selected="false"] {
-  color: #dbeafe;
-  background: rgba(15, 23, 42, .52);
-  border-color: rgba(191, 219, 254, .2);
-}
-
-.landing-portal.is-night-window .landing-continent-picker button[data-selected="false"]:hover {
-  background: rgba(30, 58, 138, .5);
-  color: #ffffff;
-}
-
-.landing-portal.is-night-window .landing-brand-icon {
-  border-color: rgba(191, 219, 254, .28);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 8px 24px rgba(30,64,175,.22);
-}
-
-@media (max-width: 420px) {
-  .landing-flight-plane { top: 11%; right: 8%; }
-  .landing-flight-path { top: 14%; right: 0; width: 48vw; }
-  .landing-story-intro { padding-inline: 12px; }
-  .landing-story-eyebrow { font-size: 8px; letter-spacing: .18em; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .landing-cloud,
-  .landing-flight-plane {
-    animation: none !important;
-  }
-  .landing-flight-scene,
-  .landing-night-stars,
-  .landing-story-intro,
-  .landing-scene-toggle {
-    transition: none !important;
-  }
-}
-
-.landing-portal.is-night-window .landing-scene-toggle,
-.landing-portal.is-night-window .top-header-inner button,
-.landing-portal.is-night-window header > div > button.ios-glass-dock {
-  color: #e0f2fe;
-}
-
-.landing-portal.is-night-window .language-menu {
-  background: rgba(8, 18, 38, .9);
-  border-color: rgba(191, 219, 254, .22);
-  box-shadow: 0 22px 56px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255,255,255,.14);
-}
-
-.landing-portal.is-night-window .language-menu button {
-  color: #dbeafe;
-}
-
-.landing-portal.is-night-window .language-menu button[aria-selected="true"] {
-  color: #bfdbfe;
-  background: rgba(59, 130, 246, .18);
-}
-
-/* ============================================================================
-   V.ROUTE CINEMATIC EXPERIENCE SKIN
-   Inspired by Sterna's destination-to-journey film language and Scrolltide's
-   Night Window glass cards. Existing component state, routes and handlers stay
-   untouched; this layer changes only presentation and scroll-linked lighting.
-   ============================================================================ */
-
-.cinematic-app {
-  --ink-primary: #eef6ff;
-  --ink-secondary: #c7d8eb;
-  --ink-muted: #90a8c2;
-  --accent-sky: #59c5ff;
-  --accent-sky-bright: #62a8ff;
-  --scene-progress: 0;
-  isolation: isolate;
-  color: var(--ink-primary);
-  background:
-    radial-gradient(72% 58% at 18% 4%, rgba(34, 115, 194, .28), transparent 74%),
-    radial-gradient(58% 64% at 86% 18%, rgba(70, 99, 196, .22), transparent 76%),
-    radial-gradient(70% 54% at 50% 110%, rgba(18, 104, 139, .24), transparent 72%),
-    linear-gradient(160deg, #07182b 0%, #0b213a 46%, #071525 100%);
-  transition: background-position 700ms var(--ios-ease);
-}
-
-.cinematic-app::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: .46;
-  background-image:
-    radial-gradient(1px 1px at 9% 18%, rgba(230, 246, 255, .9) 50%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 22% 68%, rgba(190, 226, 255, .82) 50%, transparent 100%),
-    radial-gradient(1px 1px at 38% 32%, rgba(230, 246, 255, .78) 50%, transparent 100%),
-    radial-gradient(1px 1px at 53% 12%, rgba(190, 226, 255, .7) 50%, transparent 100%),
-    radial-gradient(1px 1px at 67% 78%, rgba(230, 246, 255, .72) 50%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 82% 26%, rgba(190, 226, 255, .72) 50%, transparent 100%),
-    radial-gradient(1px 1px at 94% 58%, rgba(230, 246, 255, .8) 50%, transparent 100%);
-  background-size: 420px 340px;
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.7) 54%, transparent 100%);
-}
-
-.cinematic-app::after {
-  content: '';
-  position: fixed;
-  z-index: 90;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  pointer-events: none;
-  transform: scaleX(var(--scene-progress, 0));
-  transform-origin: left center;
-  background: linear-gradient(90deg, #60d7ff, #8aa7ff 52%, #d8e9ff);
-  box-shadow: 0 0 18px rgba(80, 190, 255, .72);
-  opacity: .78;
-}
-
-.cinematic-app > header,
-.cinematic-app > main,
-.cinematic-app > .desktop-workspace-shell,
-.cinematic-app > [data-testid] {
-  z-index: 1;
-}
-
-.cinematic-app .ambient-orb {
-  filter: blur(44px);
-  opacity: .8;
-  mix-blend-mode: screen;
-}
-.cinematic-app .ambient-orb-1 {
-  background: radial-gradient(circle, rgba(38, 149, 224, .28), rgba(8, 26, 48, 0) 72%);
-}
-.cinematic-app .ambient-orb-2 {
-  background: radial-gradient(circle, rgba(111, 120, 232, .24), rgba(8, 26, 48, 0) 72%);
-}
-.cinematic-app .ambient-orb-3 {
-  background: radial-gradient(circle, rgba(31, 164, 185, .19), rgba(8, 26, 48, 0) 74%);
-}
-
-/* Header and universal search: floating cockpit controls. */
-.cinematic-app .top-header-inner,
-.cinematic-app .acrylic-3d-pill,
-.cinematic-app .bottom-nav,
-.cinematic-app .ios-glass-sheet,
-.cinematic-app .language-menu {
-  color: #eaf5ff;
-  background: linear-gradient(145deg, rgba(19, 43, 68, .82), rgba(8, 24, 43, .78));
-  border-color: rgba(185, 220, 249, .25);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.16),
-    inset 0 -1px 0 rgba(112,178,222,.08),
-    0 18px 42px rgba(0, 8, 20, .28);
-  backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
-}
-
-.cinematic-app .top-header-inner {
-  border-radius: 999px;
-  max-width: min(96vw, 1480px);
-}
-.cinematic-app .top-header-inner .glass-host-surface {
-  background: linear-gradient(120deg, rgba(255,255,255,.08), transparent 44%, rgba(116,194,255,.08));
-}
-.cinematic-app .top-header-inner button,
-.cinematic-app .top-header-inner button span,
-.cinematic-app .bottom-nav button {
-  color: #eaf5ff;
-}
-.cinematic-app .top-header-inner button:hover,
-.cinematic-app .bottom-nav button:hover {
-  color: #fff;
-}
-.cinematic-app [data-testid="global-search-bar"] .acrylic-3d-pill,
-.cinematic-app [data-testid="global-search-bar"] > div:first-child {
-  border: 1px solid rgba(170, 215, 249, .22);
-  background: linear-gradient(115deg, rgba(16, 42, 68, .76), rgba(9, 28, 49, .74));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 12px 28px rgba(0, 8, 20, .16);
-}
-.cinematic-app [data-testid="global-search-input"] {
-  color: #f2f8ff;
-}
-.cinematic-app [data-testid="global-search-input"]::placeholder {
-  color: #a9bfd4;
-}
-.cinematic-app .language-menu button,
-.cinematic-app .ios-glass-sheet button {
-  color: #dbeafe;
-}
-.cinematic-app .language-menu button[aria-selected="true"],
-.cinematic-app .language-menu button:hover {
-  background: rgba(75, 153, 222, .18);
-  color: #fff;
-}
-
-/* Main destination atlas: calm night-water surface with bright cartography. */
-.cinematic-app .atlas-card,
-.cinematic-app .glass-dashboard-panel,
-.cinematic-app .planner-box,
-.cinematic-app .glass-frosted-panel,
-.cinematic-app .lg-card,
-.cinematic-app .map-stage-surface,
-.cinematic-app .reading-surface,
-.cinematic-app .city-card-btn,
-.cinematic-app .place-list-card,
-.cinematic-app .timeline-card {
-  color: #edf6ff;
-  border: 1px solid rgba(178, 216, 247, .2);
-  background:
-    linear-gradient(145deg, rgba(19, 43, 68, .82) 0%, rgba(11, 30, 51, .78) 56%, rgba(8, 24, 43, .86) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.15),
-    inset 0 -1px 0 rgba(93, 155, 202, .08),
-    0 20px 48px rgba(0, 8, 20, .22);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-}
-
-.cinematic-app .atlas-card,
-.cinematic-app .planner-box,
-.cinematic-app .desktop-workspace-col {
-  border-radius: 28px;
-}
-.cinematic-app .spatial-dashboard[data-experience-scene="destination"] .atlas-card,
-.cinematic-app .spatial-dashboard[data-experience-scene="window"] .atlas-card {
-  overflow: hidden;
-  isolation: isolate;
-}
-.cinematic-app .spatial-dashboard[data-experience-scene="destination"] .atlas-card::before,
-.cinematic-app .spatial-dashboard[data-experience-scene="window"] .atlas-card::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(65% 44% at 90% 0%, rgba(74, 167, 235, .18), transparent 78%),
-    linear-gradient(115deg, transparent 0%, rgba(255,255,255,.025) 48%, transparent 72%);
-}
-.cinematic-app .map-stage-surface {
-  border-radius: 22px;
-  background:
-    radial-gradient(80% 70% at 48% 38%, rgba(30, 94, 139, .4), transparent 72%),
-    linear-gradient(155deg, rgba(7, 23, 41, .96), rgba(12, 39, 62, .94));
-  border-color: rgba(125, 194, 238, .25);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 18px 44px rgba(0, 8, 20, .2);
-}
-.cinematic-app .map-stage-surface svg text {
-  fill: #e8f5ff;
-  paint-order: stroke;
-  stroke: rgba(4, 18, 33, .82);
-  stroke-width: 2px;
-  stroke-linejoin: round;
-}
-.cinematic-app .map-stage-surface svg .pin-label,
-.cinematic-app .map-stage-surface svg .map-label {
-  fill: #f5fbff;
-}
-
-/* Nested cards become Night Window panels instead of bright white glass. */
-.cinematic-app .glass-subsurface,
-.cinematic-app .glass-subsurface-subtle,
-.cinematic-app .acrylic-3d-recessed,
-.cinematic-app .note-input,
-.cinematic-app .glass-popover-host,
-.cinematic-app [data-curated-route],
-.cinematic-app [data-desktop-place-card] {
-  color: #e7f2ff;
-  border-color: rgba(169, 210, 241, .18);
-  background: linear-gradient(145deg, rgba(25, 52, 77, .82), rgba(10, 29, 50, .76));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 12px 26px rgba(0, 8, 20, .13);
-}
-.cinematic-app .glass-pastel-blue {
-  color: #eaf6ff;
-  border-color: rgba(127, 190, 237, .28);
-  background: linear-gradient(140deg, rgba(30, 94, 148, .42), rgba(21, 59, 99, .5));
-}
-.cinematic-app .glass-pastel-peach {
-  color: #ffead6;
-  border-color: rgba(248, 177, 119, .25);
-  background: linear-gradient(140deg, rgba(142, 77, 40, .28), rgba(61, 43, 40, .44));
-}
-.cinematic-app .glass-pastel-mint {
-  color: #d7fff0;
-  border-color: rgba(93, 214, 171, .24);
-  background: linear-gradient(140deg, rgba(20, 112, 91, .3), rgba(13, 62, 58, .48));
-}
-.cinematic-app .day-pill,
-.cinematic-app .filter-pill,
-.cinematic-app .liquid-pill,
-.cinematic-app .map-pill {
-  color: #dcecff;
-  background: rgba(20, 48, 74, .76);
-  border-color: rgba(165, 209, 241, .22);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 8px 20px rgba(0, 8, 20, .14);
-}
-
-/* Typography is brightened selectively; semantic colors (success/error/category)
-   remain controlled by their existing classes. */
-.cinematic-app .text-slate-950,
-.cinematic-app .text-slate-900,
-.cinematic-app .text-slate-800 {
-  color: #eff7ff !important;
-}
-.cinematic-app .text-slate-700 {
-  color: #cfdeee !important;
-}
-.cinematic-app .text-slate-600 {
-  color: #adbed2 !important;
-}
-.cinematic-app .text-slate-500 {
-  color: #8fa8c1 !important;
-}
-.cinematic-app .placeholder\:text-slate-500::placeholder,
-.cinematic-app .placeholder\:text-slate-600::placeholder {
-  color: #8fa8c1 !important;
-}
-.cinematic-app .border-slate-200\/75,
-.cinematic-app .border-slate-200\/80,
-.cinematic-app .border-slate-300\/45 {
-  border-color: rgba(169, 205, 235, .2) !important;
-}
-.cinematic-app .border-white\/65,
-.cinematic-app .border-white\/75,
-.cinematic-app .border-white\/85 {
-  border-color: rgba(184, 218, 244, .19) !important;
-}
-.cinematic-app .bg-white\/40,
-.cinematic-app .bg-white\/45,
-.cinematic-app .bg-white\/60,
-.cinematic-app .bg-white\/65,
-.cinematic-app .bg-white\/70,
-.cinematic-app .bg-white\/72,
-.cinematic-app .bg-white\/75,
-.cinematic-app .bg-white\/80,
-.cinematic-app .bg-white\/85,
-.cinematic-app .bg-white\/90,
-.cinematic-app .bg-white\/92,
-.cinematic-app .bg-white\/95 {
-  background-color: rgba(20, 48, 74, .68) !important;
-}
-.cinematic-app .bg-slate-100,
-.cinematic-app .bg-slate-50 {
-  background-color: rgba(20, 48, 74, .7) !important;
-}
-
-/* The itinerary is the boarding-pass chapter: clean hierarchy and perforated edge. */
-.cinematic-app .route-experience [data-testid="ai-planner-card"] {
-  background:
-    radial-gradient(95% 80% at 100% 0%, rgba(48, 134, 193, .18), transparent 74%),
-    linear-gradient(145deg, rgba(16, 42, 68, .92), rgba(7, 24, 42, .9));
-  border-color: rgba(136, 198, 238, .27);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 20px 50px rgba(0, 8, 20, .24);
-}
-.cinematic-app .route-experience [data-testid="ai-planner-card"] > div:first-child {
-  position: relative;
-}
-.cinematic-app .route-experience [data-day-tab] {
-  color: #e9f5ff;
-}
-.cinematic-app .route-experience [data-day-tab] + button {
-  color: #9ebad4;
-}
-.cinematic-app .share-experience [data-curated-route] {
-  border-radius: 20px;
-  transition: transform 260ms var(--ios-ease), border-color 260ms var(--ios-ease), box-shadow 260ms var(--ios-ease);
-}
-.cinematic-app .share-experience [data-curated-route]:hover {
-  transform: translateY(-3px);
-  border-color: rgba(130, 203, 251, .42);
-  box-shadow: 0 20px 38px rgba(0, 8, 20, .22), inset 0 1px 0 rgba(255,255,255,.12);
-}
-
-/* City detail and desktop cards respond like a framed night window. */
-.cinematic-app .spatial-dashboard[data-experience-scene="window"] .map-stage-surface {
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.11), 0 22px 52px rgba(0, 8, 20, .28);
-}
-.cinematic-app .desktop-workspace-shell {
-  gap: 1rem;
-  padding-top: .5rem;
-}
-.cinematic-app .desktop-workspace-col {
-  border-color: rgba(169, 210, 241, .18);
-  background: linear-gradient(160deg, rgba(16, 40, 64, .86), rgba(7, 23, 41, .86));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 18px 44px rgba(0, 8, 20, .2);
-}
-.cinematic-app .desktop-workspace-col [data-testid="desktop-place-card"]:hover,
-.cinematic-app .desktop-workspace-col [data-desktop-place-card]:hover {
-  border-color: rgba(113, 193, 246, .4);
-}
-.cinematic-app [data-testid="desktop-kpi-bar"] > div {
-  border-color: rgba(169, 210, 241, .18);
-  background: linear-gradient(145deg, rgba(19, 48, 74, .86), rgba(8, 25, 44, .88));
-}
-
-/* Inputs stay readable and visibly focused in low-light scenes. */
-.cinematic-app input:not([type="checkbox"]):not([type="radio"]),
-.cinematic-app textarea,
-.cinematic-app select {
-  color: #f0f7ff;
-  border-color: rgba(165, 207, 239, .24);
-  background-color: rgba(7, 23, 41, .54);
-}
-.cinematic-app input::placeholder,
-.cinematic-app textarea::placeholder {
-  color: #8fa8c1;
-}
-.cinematic-app input:focus,
-.cinematic-app textarea:focus,
-.cinematic-app select:focus {
-  border-color: rgba(91, 190, 255, .72);
-  box-shadow: 0 0 0 3px rgba(46, 153, 223, .16);
-}
-.cinematic-app option {
-  color: #eaf5ff;
-  background: #102b45;
-}
-
-/* Navigation dock and interactive states. */
-.cinematic-app .bottom-nav {
-  border: 1px solid rgba(177, 217, 246, .25);
-  background: linear-gradient(145deg, rgba(19, 48, 74, .91), rgba(7, 24, 43, .9));
-  box-shadow: 0 20px 48px rgba(0, 8, 20, .34), inset 0 1px 0 rgba(255,255,255,.14);
-}
-.cinematic-app .bottom-nav [aria-current="page"],
-.cinematic-app .bottom-nav [aria-pressed="true"] {
-  color: #eaf7ff !important;
-  background: linear-gradient(145deg, rgba(58, 145, 207, .35), rgba(38, 94, 160, .22));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.17), 0 6px 18px rgba(0, 8, 20, .18);
-}
-.cinematic-app .lg-cta-sky {
-  background: linear-gradient(135deg, #39b9ed 0%, #316fda 52%, #4d63cc 100%);
-  border: 1px solid rgba(207, 237, 255, .34);
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 12px 26px rgba(29, 113, 196, .28);
-}
-.cinematic-app .glass-interactive:hover:not(:disabled) {
-  border-color: rgba(140, 207, 250, .38);
-}
-
-/* Give each section a softly lit horizon; scroll progress moves its light. */
-.cinematic-app [data-experience-scene] {
-  --scene-progress-local: var(--scene-progress, 0);
-}
-.cinematic-app [data-experience-scene="destination"] .atlas-card,
-.cinematic-app [data-experience-scene="window"] .atlas-card,
-.cinematic-app [data-experience-scene="journey"] .planner-box,
-.cinematic-app [data-experience-scene="boarding-pass"] .planner-box {
-  transform: translateZ(0);
-}
-.cinematic-app .tab-slide-panel {
-  scroll-behavior: smooth;
-  scroll-padding-top: 14px;
-}
-
-@media (max-width: 1023px) {
-  .cinematic-app .tab-slide-panel {
-    padding-top: 2px;
-  }
-  .cinematic-app .spatial-dashboard,
-  .cinematic-app .route-experience,
-  .cinematic-app .share-experience {
-    padding-bottom: 8px;
-  }
-  .cinematic-app .atlas-card,
-  .cinematic-app .planner-box {
-    border-radius: 25px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cinematic-app::after,
-  .cinematic-app .share-experience [data-curated-route]:hover {
-    transition: none !important;
-  }
-  .cinematic-app .tab-slide-panel {
-    scroll-behavior: auto;
-  }
-}
-
-.cinematic-app .destination-scene-heading,
-.cinematic-app .city-scene-heading {
-  position: relative;
-  padding: 4px 4px 18px;
-}
-.cinematic-app .destination-scene-heading::after,
-.cinematic-app .city-scene-heading::after {
-  content: 'V.ROUTE  /  FIELD NOTES';
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  color: rgba(150, 205, 244, .68);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .22em;
-}
-.cinematic-app .destination-scene-heading::before,
-.cinematic-app .city-scene-heading::before {
-  content: attr(data-scene-index);
-  position: absolute;
-  right: 6px;
-  top: -5px;
-  color: rgba(150, 205, 244, .13);
-  font-size: clamp(42px, 7vw, 78px);
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -.08em;
-  pointer-events: none;
-}
-.cinematic-app .destination-map-window,
-.cinematic-app .night-window-map-stage {
-  perspective: 1100px;
-  transform-style: preserve-3d;
-}
-.cinematic-app .destination-map-window > svg,
-.cinematic-app .night-window-map-stage > svg {
-  filter: drop-shadow(0 12px 24px rgba(0, 4, 18, .22));
-}
-.cinematic-app .boarding-pass-panel {
-  position: relative;
-}
-.cinematic-app .boarding-pass-panel::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 1px;
-  pointer-events: none;
-  background: repeating-linear-gradient(to bottom, transparent 0 7px, rgba(155, 202, 236, .24) 7px 12px);
-  opacity: .7;
-}
-.cinematic-app .share-code-panel::before {
-  content: 'V.ROUTE  /  SHARE TICKET';
-  display: block;
-  margin: -4px 0 12px;
-  color: rgba(150, 205, 244, .68);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .2em;
-}
-.cinematic-app .lg-refraction.lg-chip-active,
-.cinematic-app .ios-glass-dock.lg-chip-active {
-  color: #f0f8ff;
-  background: linear-gradient(145deg, rgba(58, 145, 207, .44), rgba(37, 86, 145, .38));
-  border-color: rgba(160, 220, 255, .44);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 10px 24px rgba(0, 8, 20, .18);
-}
-.cinematic-app .bg-white {
-  background-color: rgba(20, 48, 74, .78) !important;
-}
-
-.cinematic-app .text-blue-900,
-.cinematic-app .text-blue-800,
-.cinematic-app .text-blue-700,
-.cinematic-app .text-blue-600,
-.cinematic-app .text-sky-900,
-.cinematic-app .text-sky-800,
-.cinematic-app .text-sky-700,
-.cinematic-app .text-sky-600 {
-  color: #8bd3ff !important;
-}
-.cinematic-app .text-emerald-800,
-.cinematic-app .text-emerald-700,
-.cinematic-app .text-green-800,
-.cinematic-app .text-green-700 {
-  color: #8de8c4 !important;
-}
-.cinematic-app .text-orange-800,
-.cinematic-app .text-orange-700,
-.cinematic-app .text-amber-800,
-.cinematic-app .text-amber-700 {
-  color: #ffc58b !important;
-}
-.cinematic-app .acrylic-3d-circle-btn {
-  color: #e7f4ff;
-  background: linear-gradient(145deg, rgba(24, 55, 83, .9), rgba(7, 24, 42, .9));
-  border-color: rgba(172, 214, 244, .24);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 12px 28px rgba(0, 8, 20, .26);
-}
-.cinematic-app .sheet-overlay {
-  background: rgba(1, 10, 22, .72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-.cinematic-app .sheet-card,
-.cinematic-app .ios-glass-sheet.is-responsive-modal {
-  background: linear-gradient(150deg, rgba(17, 43, 68, .98), rgba(6, 22, 39, .98));
-  border: 1px solid rgba(169, 211, 242, .24);
-  box-shadow: 0 28px 90px rgba(0, 5, 16, .52), inset 0 1px 0 rgba(255,255,255,.14);
-}
-.cinematic-app .glass-host-surface-card {
-  background: linear-gradient(145deg, rgba(255,255,255,.08), rgba(112,177,221,.035));
-  border-color: rgba(169, 211, 242, .18);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 8px 24px rgba(0, 8, 20, .08);
-}
-
-/* ==========================================================================
-   V.ROUTE EXPERIENCE FINISH PASS
-   Responsive storytelling layout, consistent contrast, and accessible states.
-   These rules are presentation-only and do not alter travel data or handlers.
-   ========================================================================== */
-
-.landing-experience-shell {
-  width: min(100%, 1240px);
-}
-
-.landing-story-headline {
-  max-width: 14ch;
-  margin: 3px auto 0;
-  color: #102b49;
-  font-size: clamp(28px, 4.4vw, 48px);
-  font-weight: 760;
-  line-height: 1.04;
-  letter-spacing: -.065em;
-  text-wrap: balance;
-}
-
-.landing-story-intro p {
-  max-width: 42ch;
-  margin-inline: auto;
-  line-height: 1.65;
-}
-
-.landing-story-steps {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
-  margin-top: 16px;
-  color: rgba(38, 76, 112, .58);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: .15em;
-}
-
-.landing-story-steps span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.landing-story-steps b {
-  color: rgba(39, 121, 188, .88);
-  font-size: 9px;
-  letter-spacing: .04em;
-}
-
-.landing-story-steps i {
-  display: block;
-  width: 22px;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(62, 153, 211, .52), rgba(62, 153, 211, .08));
-}
-
-.landing-flight-scene {
-  overflow: hidden;
-}
-
-.landing-flight-plane {
-  width: clamp(54px, 7vw, 104px);
-  height: clamp(54px, 7vw, 104px);
-  top: 13%;
-  right: 13%;
-  opacity: .64;
-  transform-origin: center;
-  animation: landing-plane-drift 16s ease-in-out infinite alternate;
-}
-
-.landing-flight-plane svg {
-  filter: drop-shadow(0 12px 22px rgba(34, 109, 183, .2));
-}
-
-.landing-cloud-one {
-  width: min(58vw, 840px);
-  height: min(30vw, 380px);
-  left: -16%;
-  bottom: -8%;
-  opacity: .7;
-}
-
-.landing-cloud-two {
-  width: min(54vw, 760px);
-  height: min(25vw, 330px);
-  right: -19%;
-  bottom: -3%;
-  opacity: .52;
-}
-
-.landing-portal.is-night-window .landing-story-headline {
-  color: #f0f7ff;
-}
-
-.landing-portal.is-night-window .landing-story-steps {
-  color: rgba(193, 215, 241, .58);
-}
-
-.landing-portal.is-night-window .landing-story-steps b {
-  color: #a9d9ff;
-}
-
-.landing-portal.is-night-window .landing-story-steps i {
-  background: linear-gradient(90deg, rgba(123, 190, 245, .44), rgba(123, 190, 245, .08));
-}
-
-.landing-portal.is-night-window .landing-glass-card .squircle-inner-16 {
-  background:
-    radial-gradient(80% 70% at 50% 34%, rgba(40, 105, 159, .3), transparent 76%),
-    linear-gradient(145deg, rgba(5, 17, 34, .76), rgba(8, 24, 46, .56)) !important;
-}
-
-@media (min-width: 1024px) {
-  .landing-portal {
-    padding-inline: clamp(28px, 5vw, 88px);
-    padding-top: max(22px, env(safe-area-inset-top));
-    padding-bottom: max(22px, env(safe-area-inset-bottom));
-  }
-
-  .landing-experience-shell {
-    display: grid;
-    grid-template-columns: minmax(0, .92fr) minmax(460px, 1.08fr);
-    grid-template-rows: auto auto auto auto auto;
-    align-content: center;
-    align-items: center;
-    gap: clamp(12px, 2vh, 22px) clamp(28px, 5vw, 72px);
-    max-width: 1240px;
-    min-height: min(850px, calc(100dvh - 56px));
-    padding-block: 12px;
-  }
-
-  .landing-experience-shell > header {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    margin-bottom: 2px;
-  }
-
-  .landing-experience-shell > .landing-story-intro {
-    grid-column: 1;
-    grid-row: 2;
-    align-self: end;
-    padding: 0 2px;
-    text-align: left;
-  }
-
-  .landing-experience-shell .landing-story-headline {
-    max-width: 12ch;
-    margin: 8px 0 0;
-    font-size: clamp(42px, 4.3vw, 66px);
-    line-height: .98;
-  }
-
-  .landing-experience-shell .landing-story-intro p {
-    max-width: 38ch;
-    margin: 14px 0 0;
-    font-size: clamp(14px, 1.25vw, 17px);
-  }
-
-  .landing-experience-shell .landing-story-steps {
-    justify-content: flex-start;
-    margin-top: 23px;
-    gap: 10px;
-  }
-
-  .landing-experience-shell .landing-story-steps i {
-    width: clamp(14px, 2vw, 28px);
-  }
-
-  .landing-experience-shell > .landing-search-wrap {
-    grid-column: 1;
-    grid-row: 3;
-    width: 100%;
-    max-width: 520px;
-    margin-top: 4px;
-  }
-
-  .landing-experience-shell > .landing-mode-toggle {
-    grid-column: 2;
-    grid-row: 2;
-    width: 100%;
-    max-width: 340px;
-    justify-self: center;
-    align-self: end;
-  }
-
-  .landing-experience-shell > .landing-glass-card {
-    grid-column: 2;
-    grid-row: 3 / 6;
-    min-width: 0;
-    padding: 22px;
-    border-radius: 34px;
-  }
-
-  .landing-experience-shell > .landing-glass-card .squircle-inner-16 {
-    height: clamp(330px, 39vh, 440px);
-    border-radius: 23px;
-  }
-
-  .landing-experience-shell > .landing-continent-picker {
-    grid-column: 1;
-    grid-row: 4;
-    align-self: start;
-    padding: 15px 16px;
-    border-radius: 22px;
-  }
-
-  .landing-experience-shell > .landing-continent-picker > div {
-    gap: 7px;
-  }
-
-  .landing-experience-shell > .landing-continent-picker > div > span {
-    min-width: 100px;
-    font-size: 10px;
-  }
-
-  .landing-experience-shell > .landing-continent-picker button {
-    min-height: 30px;
-    padding: 6px 11px;
-    font-size: 11px;
-  }
-
-  .landing-experience-shell > div:last-child {
-    grid-column: 1;
-    grid-row: 5;
-    justify-content: flex-start;
-    padding-top: 0;
-  }
-
-  .landing-experience-shell .landing-primary-button {
-    min-width: 242px;
-    min-height: 54px;
-    border-radius: 17px;
-    letter-spacing: -.015em;
-  }
-
-  .landing-flight-plane {
-    top: 12%;
-    right: 8%;
-    width: clamp(82px, 8vw, 132px);
-    height: clamp(82px, 8vw, 132px);
-  }
-}
-
-@media (min-width: 1024px) and (max-height: 780px) {
-  .landing-experience-shell {
-    min-height: 740px;
-    gap: 12px 34px;
-  }
-
-  .landing-experience-shell > .landing-glass-card .squircle-inner-16 {
-    height: 300px;
-  }
-
-  .landing-experience-shell .landing-story-headline {
-    font-size: clamp(38px, 3.7vw, 54px);
-  }
-
-  .landing-story-steps {
-    margin-top: 11px;
-  }
-}
-
-@media (max-width: 1023px) {
-  .landing-experience-shell {
-    display: flex;
-    max-width: 680px;
-    min-height: 0;
-    padding-block: 0;
-    gap: 12px;
-  }
-
-  .landing-story-headline {
-    font-size: clamp(29px, 7vw, 42px);
-  }
-
-  .landing-story-steps {
-    gap: 7px;
-    margin-top: 11px;
-    font-size: 7px;
-    letter-spacing: .1em;
-  }
-
-  .landing-story-steps i {
-    width: 13px;
-  }
-
-  .landing-portal .landing-glass-card .squircle-inner-16 {
-    height: clamp(230px, 38vh, 330px);
-  }
-}
-
-/* App-level cinematic tokens: eliminate bright legacy utility islands while
-   preserving semantic accent colors for success, warning, and destructive UI. */
-.cinematic-app {
-  color-scheme: dark;
-  --glass-edge: rgba(179, 219, 250, .2);
-  --glass-surface-strong: rgba(13, 34, 56, .94);
-  --glass-surface-soft: rgba(20, 48, 74, .68);
-  --glass-highlight: rgba(226, 244, 255, .13);
-  --glass-shadow: 0 22px 54px rgba(0, 7, 20, .26);
-}
-
-.cinematic-app .bg-blue-50,
-.cinematic-app .bg-blue-50\/90,
-.cinematic-app .bg-slate-100\/45,
-.cinematic-app .bg-slate-100\/90,
-.cinematic-app .bg-white\/78,
-.cinematic-app .bg-white\/10 {
-  background-color: rgba(24, 58, 88, .7) !important;
-}
-
-.cinematic-app .bg-blue-600\/10,
-.cinematic-app .bg-blue-600\/12,
-.cinematic-app .bg-blue-500\/12 {
-  background-color: rgba(43, 131, 194, .2) !important;
-}
-
-.cinematic-app .bg-slate-400\/50,
-.cinematic-app .bg-slate-400\/55 {
-  background-color: rgba(125, 164, 197, .3) !important;
-}
-
-.cinematic-app .border-slate-200,
-.cinematic-app .border-slate-200\/70,
-.cinematic-app .border-slate-300\/80,
-.cinematic-app .border-white\/60,
-.cinematic-app .border-white\/80,
-.cinematic-app .border-white\/90,
-.cinematic-app .border-white\/95 {
-  border-color: rgba(169, 205, 235, .2) !important;
-}
-
-.cinematic-app .text-slate-300 {
-  color: #d6e6f5 !important;
-}
-
-.cinematic-app .text-slate-400 {
-  color: #a9bfd4 !important;
-}
-
-.cinematic-app .text-sky-800,
-.cinematic-app .text-sky-700,
-.cinematic-app .text-sky-600,
-.cinematic-app .text-blue-700,
-.cinematic-app .text-blue-600 {
-  color: #8bd3ff !important;
-}
-
-.cinematic-app .text-amber-700,
-.cinematic-app .text-amber-800,
-.cinematic-app .text-orange-600,
-.cinematic-app .text-orange-700 {
-  color: #ffc58b !important;
-}
-
-.cinematic-app .text-emerald-600,
-.cinematic-app .text-emerald-700,
-.cinematic-app .text-emerald-800 {
-  color: #8de8c4 !important;
-}
-
-.cinematic-app .text-rose-500,
-.cinematic-app .text-rose-600,
-.cinematic-app .text-rose-700 {
-  color: #ff9eab !important;
-}
-
-.cinematic-app button,
-.cinematic-app a,
-.landing-portal button,
-.landing-portal a {
-  -webkit-tap-highlight-color: transparent;
-}
-
-.cinematic-app button:focus-visible,
-.cinematic-app a:focus-visible,
-.cinematic-app input:focus-visible,
-.cinematic-app textarea:focus-visible,
-.cinematic-app select:focus-visible,
-.landing-portal button:focus-visible,
-.landing-portal input:focus-visible,
-.landing-portal a:focus-visible {
-  outline: 2px solid rgba(111, 205, 255, .92);
-  outline-offset: 3px;
-}
-
-.cinematic-app .planner-box,
-.cinematic-app .atlas-card,
-.cinematic-app .desktop-workspace-col {
-  position: relative;
-  isolation: isolate;
-}
-
-.cinematic-app .planner-box::before,
-.cinematic-app .atlas-card::before,
-.cinematic-app .desktop-workspace-col::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    radial-gradient(65% 46% at 100% 0%, rgba(88, 169, 225, .14), transparent 76%),
-    linear-gradient(125deg, rgba(255,255,255,.035), transparent 36%, rgba(113, 182, 232, .025));
-}
-
-.cinematic-app .planner-box,
-.cinematic-app .atlas-card,
-.cinematic-app [data-curated-route],
-.cinematic-app [data-desktop-place-card],
-.cinematic-app .city-card-btn,
-.cinematic-app .place-list-card {
-  transition:
-    transform 280ms cubic-bezier(.2,.75,.25,1),
-    border-color 280ms ease,
-    box-shadow 280ms ease,
-    background-color 280ms ease;
-}
-
-.cinematic-app .planner-box:hover,
-.cinematic-app [data-curated-route]:hover,
-.cinematic-app [data-desktop-place-card]:hover,
-.cinematic-app .city-card-btn:hover,
-.cinematic-app .place-list-card:hover {
-  border-color: rgba(123, 198, 245, .34);
-}
-
-.cinematic-app .map-stage-surface {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-
-.cinematic-app .map-stage-surface::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  border: 1px solid rgba(182, 220, 247, .13);
-  border-radius: inherit;
-  background: linear-gradient(135deg, rgba(227, 244, 255, .055), transparent 28%, transparent 72%, rgba(86, 170, 225, .035));
-}
-
-.cinematic-app .map-stage-surface svg {
-  position: relative;
-  z-index: 1;
-}
-
-.cinematic-app .route-experience::before,
-.cinematic-app .share-experience::before {
-  display: block;
-  margin: 0 4px 2px;
-  color: rgba(147, 199, 237, .68);
-  content: attr(data-scene-label);
-  font-size: 9px;
-  font-weight: 850;
-  letter-spacing: .22em;
-}
-
-.cinematic-app .route-experience .boarding-pass-panel {
-  overflow: hidden;
-}
-
-.cinematic-app .route-experience .boarding-pass-panel::after {
-  width: 2px;
-  background: repeating-linear-gradient(to bottom, transparent 0 7px, rgba(144, 196, 235, .3) 7px 11px);
-}
-
-.cinematic-app .share-experience .share-code-panel {
-  overflow: hidden;
-}
-
-.cinematic-app .share-experience .share-code-panel::before {
-  position: relative;
-  z-index: 1;
-}
-
-.cinematic-app .desktop-workspace-col {
-  min-width: 0;
-  overflow: hidden;
-}
-
-.cinematic-app .desktop-workspace-col > * {
-  min-width: 0;
-}
-
-.cinematic-app .tab-slide-panel,
-.cinematic-app .desktop-split-pane,
-.cinematic-app .desktop-right-panel {
-  overscroll-behavior: contain;
-  scrollbar-color: rgba(126, 178, 219, .34) transparent;
-  scrollbar-width: thin;
-}
-
-.cinematic-app .tab-slide-panel::-webkit-scrollbar,
-.cinematic-app .desktop-split-pane::-webkit-scrollbar,
-.cinematic-app .desktop-right-panel::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.cinematic-app .tab-slide-panel::-webkit-scrollbar-thumb,
-.cinematic-app .desktop-split-pane::-webkit-scrollbar-thumb,
-.cinematic-app .desktop-right-panel::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(126, 178, 219, .28);
-}
-
-.cinematic-app .tab-slide-panel::-webkit-scrollbar-track,
-.cinematic-app .desktop-split-pane::-webkit-scrollbar-track,
-.cinematic-app .desktop-right-panel::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .cinematic-app .atlas-card:hover,
-  .cinematic-app .planner-box:hover {
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,.16),
-      0 26px 62px rgba(0, 7, 20, .3),
-      0 0 36px rgba(56, 153, 218, .055);
-  }
-}
-
-@media (max-width: 1023px) {
-  .cinematic-app .top-header-inner {
-    max-width: calc(100vw - 20px);
-  }
-
-  .cinematic-app .desktop-workspace-shell {
-    padding-inline: 10px;
-  }
-
-  .cinematic-app .route-experience,
-  .cinematic-app .share-experience {
-    padding-inline: 1px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cinematic-app *,
-  .landing-portal * {
-    scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-  }
-}
-
-/* ============================================================================
-   V.ROUTE — FULL CINEMATIC REDESIGN
-   Sterna-inspired cloud/aircraft departure film + Night Window destination UI.
-   This is a presentation layer; all application state and feature handlers stay
-   in the existing React components.
-   ============================================================================ */
-
+/* ========================================================================
+   V.ROUTE / CINEMATIC EDITION
+   Design direction: Sterna's immersive travel storytelling + Night Window's
+   dark editorial destination cards. Existing data and interaction components
+   remain mounted; this layer changes presentation only.
+   ======================================================================== */
 :root {
-  --vr-night: #06111f;
-  --vr-midnight: #0a1b31;
-  --vr-blue: #56b9ed;
-  --vr-ice: #eaf6ff;
-  --vr-line: rgba(194, 226, 249, .22);
+  --bg-canvas: #090e17;
+  --ink-primary: #f4f0e8;
+  --ink-secondary: #c6c2b9;
+  --ink-muted: #999b9d;
+  --accent-sky: #b7d7d2;
+  --accent-sky-bright: #d0e6df;
+  --accent-korea: #d0e6df;
+  --accent-cafe: #d9a875;
+  --accent-cafe-deep: #bd8757;
+  --accent-mint: #9dc8b8;
+  --r-card: 22px;
+  --r-modal: 26px;
 }
 
-/* Landing page is now a sequence of full-viewport scenes, not a floating light card. */
-.landing-portal.landing-scroll-story {
-  display: block !important;
-  padding: 0 !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  scroll-behavior: smooth;
-  scroll-snap-type: y proximity;
-  background: #07172a;
-  color: #f4f9ff;
+html, body { background: #090e17; color: #f4f0e8; }
+::selection { background: rgba(185, 218, 207, .28); color: #fff; }
+
+.app-shell {
+  color: #f4f0e8;
+  background:
+    radial-gradient(ellipse at 76% 8%, rgba(42, 71, 78, .24), transparent 42%),
+    radial-gradient(ellipse at 12% 82%, rgba(74, 59, 48, .16), transparent 38%),
+    linear-gradient(145deg, #0a101a 0%, #101923 48%, #0a111b 100%);
+}
+.ambient-orb { opacity: .36; filter: blur(24px); }
+.ambient-orb-1 { background: radial-gradient(circle, rgba(117, 165, 158, .18), transparent 70%); }
+.ambient-orb-2 { background: radial-gradient(circle, rgba(190, 145, 102, .14), transparent 70%); }
+.ambient-orb-3 { background: radial-gradient(circle, rgba(71, 106, 118, .16), transparent 72%); }
+
+/* Portal: wide cinematic composition */
+.landing-portal {
   isolation: isolate;
+  color: #f4f0e8;
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(44, 77, 82, .34) 0%, transparent 38%),
+    radial-gradient(ellipse at 15% 82%, rgba(134, 97, 67, .16) 0%, transparent 42%),
+    linear-gradient(155deg, #080e17 0%, #101b25 52%, #090f18 100%);
 }
-
-.landing-portal.landing-scroll-story > .landing-mesh,
-.landing-portal.landing-scroll-story > .landing-flight-scene,
-.landing-portal.landing-scroll-story > .landing-globe-wrap {
-  position: fixed;
+.landing-portal::before,
+.landing-portal::after {
+  content: '';
+  position: absolute;
   pointer-events: none;
   z-index: -1;
 }
-
-.landing-portal.landing-scroll-story > .landing-mesh-sky {
-  width: min(78vw, 1080px);
-  opacity: .54;
-  filter: blur(8px);
-  top: -46%;
-  left: -18%;
-}
-
-.landing-portal.landing-scroll-story > .landing-mesh-indigo {
-  width: min(74vw, 980px);
-  opacity: .5;
-  filter: blur(16px);
-  right: -24%;
-  bottom: -42%;
-}
-
-.landing-portal.landing-scroll-story > .landing-flight-scene {
+.landing-portal::before {
   inset: 0;
-  overflow: hidden;
-  opacity: .32;
+  opacity: .18;
+  background-image: linear-gradient(rgba(220,235,230,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(220,235,230,.045) 1px, transparent 1px);
+  background-size: 76px 76px;
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
 }
+.landing-portal::after {
+  width: min(72vw, 920px); height: min(72vw, 920px);
+  left: 50%; top: 46%; transform: translate(-50%, -50%);
+  border: 1px solid rgba(188, 220, 211, .12); border-radius: 50%;
+  box-shadow: 0 0 0 42px rgba(188,220,211,.025), 0 0 0 96px rgba(188,220,211,.018), inset 0 0 100px rgba(188,220,211,.035);
+}
+.landing-mesh { opacity: .2 !important; filter: blur(70px) saturate(65%); }
+.landing-mesh-sky { background: radial-gradient(circle, rgba(104, 159, 154, .30), transparent 68%) !important; }
+.landing-mesh-indigo { background: radial-gradient(circle, rgba(181, 133, 93, .16), transparent 68%) !important; }
+.landing-globe-wrap { opacity: .32; filter: saturate(.55); }
+.landing-globe-wireframe { opacity: .5; }
 
-.landing-portal.landing-scroll-story > .landing-globe-wrap {
-  top: 54%;
-  left: 75%;
-  width: min(58vw, 820px);
-  opacity: .14;
-}
-
-.landing-portal .landing-cinematic-hero {
-  --pointer-x: 0;
-  --pointer-y: 0;
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(330px, .83fr) minmax(0, 1.17fr);
-  grid-template-rows: auto 1fr auto;
-  align-items: center;
-  isolation: isolate;
-  min-height: 100svh;
-  min-height: 100dvh;
-  padding: clamp(24px, 3.8vw, 58px) clamp(22px, 7vw, 112px) clamp(26px, 4vw, 54px);
-  overflow: hidden;
-  scroll-snap-align: start;
-  background:
-    radial-gradient(55% 48% at 75% 47%, rgba(255,255,255,.72), transparent 72%),
-    radial-gradient(55% 70% at 95% 94%, rgba(71, 160, 210, .5), transparent 70%),
-    linear-gradient(133deg, #b5d9e9 0%, #d7e9f0 28%, #9dc7db 60%, #739db9 100%);
-  color: #071827;
-  transition: background 900ms cubic-bezier(.2,.7,.2,1), color 700ms ease;
-}
-
-.landing-portal .landing-cinematic-hero::before {
-  content: '';
-  position: absolute;
-  z-index: -3;
-  inset: 0;
-  opacity: .25;
-  background-image:
-    linear-gradient(rgba(255,255,255,.13) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.13) 1px, transparent 1px);
-  background-size: 88px 88px;
-  mask-image: linear-gradient(90deg, transparent, #000 45%, transparent);
-}
-
-.landing-portal .landing-cinematic-hero::after {
-  content: '';
-  position: absolute;
-  z-index: -2;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(44% 48% at calc(70% + var(--pointer-x) * 4%) calc(42% + var(--pointer-y) * 4%), rgba(255,255,255,.64), transparent 76%),
-    linear-gradient(180deg, rgba(255,255,255,.14), transparent 36%, rgba(11, 47, 76, .13));
-}
-
-.landing-hero-topbar {
-  position: relative;
-  z-index: 20;
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  min-width: 0;
-  padding-bottom: 16px;
-}
-
-.landing-hero-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  color: #071827 !important;
-  text-decoration: none;
-}
-
-.landing-hero-brand img {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  box-shadow: 0 8px 22px rgba(20,72,110,.2), inset 0 1px 0 rgba(255,255,255,.65);
-}
-
-.landing-hero-brand > span {
-  font-size: 17px;
-  font-weight: 900;
-  letter-spacing: -.055em;
-}
-
-.landing-hero-brand small {
-  margin-left: 4px;
-  padding-left: 15px;
-  border-left: 1px solid rgba(6, 31, 52, .24);
-  color: rgba(7, 31, 51, .56);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .2em;
-}
-
-.landing-hero-top-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.landing-hero-language,
-.landing-hero-theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 0 15px;
-  border: 1px solid rgba(255,255,255,.78);
-  border-radius: 999px;
-  color: #102b40;
-  background: rgba(244, 250, 255, .46);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 10px 28px rgba(27, 73, 102, .1);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-}
-
-.landing-hero-language svg,
-.landing-hero-theme-toggle svg { width: 16px; height: 16px; flex: 0 0 auto; }
-.landing-hero-language select {
-  appearance: none;
-  min-width: 72px;
-  border: 0;
-  outline: 0;
-  color: inherit;
-  background: transparent;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.landing-hero-language select option { color: #102b40; background: #eaf5fb; }
-.landing-hero-theme-toggle {
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 800;
-  transition: transform 220ms ease, background 300ms ease;
-}
-.landing-hero-theme-toggle:hover { transform: translateY(-2px); background: rgba(255,255,255,.72); }
-
-.landing-hero-copy {
-  position: relative;
-  z-index: 5;
-  grid-column: 1;
-  grid-row: 2;
-  align-self: center;
-  max-width: 570px;
-  padding: clamp(16px, 3vw, 42px) 0 clamp(50px, 7vh, 90px);
-  transform: translate3d(calc(var(--pointer-x) * -8px), calc(var(--pointer-y) * -5px), 0);
-  transition: transform 500ms cubic-bezier(.2,.7,.2,1);
-}
-
-.landing-hero-overline {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: rgba(7, 36, 59, .64);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: .2em;
-  line-height: 1.4;
-}
-.landing-hero-overline i {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #168cc7;
-  box-shadow: 0 0 0 5px rgba(22,140,199,.13), 0 0 18px rgba(22,140,199,.5);
-}
-
-.landing-hero-copy h2 {
-  max-width: 660px;
-  margin: 25px 0 20px;
-  color: #071827;
-  font-size: clamp(48px, 6.2vw, 94px);
-  font-weight: 760;
-  letter-spacing: -.075em;
-  line-height: .98;
-  text-wrap: balance;
-}
-.landing-hero-copy h2 em {
-  color: #f5fbff;
-  font-style: normal;
-  font-weight: 500;
-  text-shadow: 0 2px 22px rgba(32, 88, 119, .2);
-}
-.landing-hero-copy p {
-  max-width: 430px;
-  margin: 0;
-  color: rgba(7, 31, 51, .7);
-  font-size: clamp(14px, 1.35vw, 18px);
-  font-weight: 560;
-  line-height: 1.85;
-  letter-spacing: -.02em;
-}
-
-.landing-hero-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 28px;
-  min-height: 58px;
-  margin-top: 33px;
-  padding: 0 10px 0 23px;
-  border: 1px solid rgba(255,255,255,.66);
-  border-radius: 999px;
-  color: #f5fbff;
-  background: linear-gradient(115deg, #0c2d48, #164d70 66%, #1a6b8d);
-  box-shadow: 0 17px 38px rgba(6, 39, 66, .26), inset 0 1px 0 rgba(255,255,255,.24);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: .16em;
-  cursor: pointer;
-  transition: transform 260ms ease, box-shadow 260ms ease;
-}
-.landing-hero-cta:hover { transform: translateY(-3px); box-shadow: 0 23px 44px rgba(6,39,66,.32), inset 0 1px 0 rgba(255,255,255,.28); }
-.landing-hero-cta-icon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 1px solid rgba(255,255,255,.3);
-  border-radius: 50%;
-  background: rgba(255,255,255,.12);
-  font-size: 18px;
-  line-height: 1;
-}
-
-.landing-hero-index {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin-top: 54px;
-  color: rgba(7, 36, 59, .54);
-  font-size: 9px;
-  font-weight: 850;
-  letter-spacing: .19em;
-}
-.landing-hero-index b { color: #0b3857; font-size: 18px; letter-spacing: -.04em; }
-.landing-hero-index span { width: 38px; height: 1px; background: rgba(7,36,59,.32); }
-
-.landing-hero-atmosphere {
-  position: absolute;
-  z-index: 1;
-  inset: 8% 0 5% 38%;
-  pointer-events: none;
-  perspective: 1100px;
-  transform-style: preserve-3d;
-}
-.landing-hero-orbit {
-  position: absolute;
-  left: 51%;
-  top: 48%;
-  width: min(51vw, 760px);
-  height: min(25vw, 350px);
-  border: 1px solid rgba(255,255,255,.65);
-  border-radius: 50%;
-  transform: translate(-50%,-50%) rotate(-18deg) rotateX(68deg);
-  box-shadow: 0 0 32px rgba(255,255,255,.2), inset 0 0 24px rgba(255,255,255,.14);
-}
-.landing-hero-orbit-b {
-  width: min(42vw, 620px);
-  height: min(20vw, 270px);
-  border-color: rgba(49, 135, 184, .26);
-  transform: translate(-50%,-50%) rotate(25deg) rotateX(70deg);
-}
-.landing-hero-flight-path {
-  position: absolute;
-  left: 21%; top: 53%;
-  width: 76%; height: 33%;
-  border: 1px dashed rgba(255,255,255,.78);
-  border-color: rgba(255,255,255,.75) transparent transparent transparent;
-  border-radius: 50%;
-  transform: rotate(-19deg) translate3d(calc(var(--pointer-x) * 12px), calc(var(--pointer-y) * 8px), 0);
-}
-.landing-hero-plane-wrap {
-  position: absolute;
-  z-index: 6;
-  top: 22%;
-  left: 43%;
-  display: grid;
-  width: clamp(170px, 23vw, 350px);
-  aspect-ratio: 1.42;
-  place-items: center;
-  transform: translate3d(calc(var(--pointer-x) * 20px), calc(var(--pointer-y) * 16px), 0) rotate(-13deg) rotateY(-24deg) rotateX(16deg);
-  transform-style: preserve-3d;
-  animation: vr-plane-float 8s ease-in-out infinite alternate;
-  filter: drop-shadow(0 32px 28px rgba(18, 72, 106, .24));
-}
-.landing-hero-plane {
-  display: grid;
-  width: 100%; height: 100%; place-items: center;
-  color: #f9fdff;
-  transform: rotate(-3deg) scale(1.22);
-  filter: drop-shadow(0 2px 1px rgba(17, 64, 92, .44)) drop-shadow(0 0 25px rgba(255,255,255,.76));
-}
-.landing-hero-plane svg { width: 100%; height: 100%; stroke-width: .72; }
-.landing-hero-plane-glow {
-  position: absolute; z-index: -1; left: 13%; right: 3%; bottom: -12%; height: 26%;
-  border-radius: 50%; background: rgba(255,255,255,.65); filter: blur(36px);
-}
-.landing-hero-cloud {
-  position: absolute;
-  z-index: -1;
-  width: 52%; height: 30%;
-  border-radius: 50%;
-  background: rgba(255,255,255,.82);
-  filter: blur(26px);
-  box-shadow: 80px 20px 70px rgba(255,255,255,.62), -65px 24px 75px rgba(255,255,255,.55);
-  animation: vr-cloud-drift 19s ease-in-out infinite alternate;
-}
-.landing-hero-cloud-a { left: -8%; bottom: 4%; transform: scale(1.2); }
-.landing-hero-cloud-b { right: -8%; top: 7%; width: 42%; height: 23%; opacity: .68; animation-delay: -8s; }
-.landing-hero-cloud-c { left: 22%; top: 65%; width: 66%; height: 21%; opacity: .44; animation-delay: -13s; }
-.landing-hero-coordinate {
-  position: absolute;
-  z-index: 7;
-  color: rgba(6, 40, 65, .5);
-  font-size: 9px;
-  font-weight: 780;
-  line-height: 1.8;
-  letter-spacing: .12em;
-}
-.landing-hero-coordinate b { color: rgba(6,40,65,.8); font-size: 8px; letter-spacing: .2em; }
-.landing-hero-coordinate-a { left: 4%; top: 23%; }
-.landing-hero-coordinate-b { right: 4%; bottom: 17%; text-align: right; }
-
-.landing-hero-bottomline {
-  position: relative;
-  z-index: 10;
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(13, 56, 83, .2);
-  color: rgba(7, 36, 59, .57);
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: .2em;
-}
-
-/* Day -> Night mood transition: deep blue cabin, city reflections, quiet horizon. */
-.landing-portal.is-night-window .landing-cinematic-hero {
-  color: #edf6ff;
-  background:
-    radial-gradient(38% 42% at 76% 41%, rgba(47, 106, 161, .42), transparent 74%),
-    radial-gradient(54% 68% at 92% 100%, rgba(39, 64, 122, .5), transparent 70%),
-    linear-gradient(132deg, #050b18 0%, #0a1930 43%, #112946 100%);
-}
-.landing-portal.is-night-window .landing-cinematic-hero::before {
-  opacity: .35;
-  background-image: radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,.75) 50%, transparent 100%), radial-gradient(1px 1px at 26% 64%, rgba(255,255,255,.6) 50%, transparent 100%), radial-gradient(1.5px 1.5px at 71% 22%, rgba(189,222,255,.8) 50%, transparent 100%), radial-gradient(1px 1px at 92% 56%, rgba(255,255,255,.7) 50%, transparent 100%);
-  background-size: 260px 220px;
-}
-.landing-portal.is-night-window .landing-hero-brand,
-.landing-portal.is-night-window .landing-hero-copy h2 { color: #f4f9ff !important; }
-.landing-portal.is-night-window .landing-hero-brand small,
-.landing-portal.is-night-window .landing-hero-copy p,
-.landing-portal.is-night-window .landing-hero-overline,
-.landing-portal.is-night-window .landing-hero-index,
-.landing-portal.is-night-window .landing-hero-bottomline,
-.landing-portal.is-night-window .landing-hero-coordinate { color: rgba(211,231,250,.64); }
-.landing-portal.is-night-window .landing-hero-copy h2 em { color: #81c9f4; }
-.landing-portal.is-night-window .landing-hero-coordinate b { color: rgba(215,238,255,.86); }
-.landing-portal.is-night-window .landing-hero-index b { color: #a9ddff; }
-.landing-portal.is-night-window .landing-hero-index span,
-.landing-portal.is-night-window .landing-hero-bottomline { border-color: rgba(186,218,246,.2); }
-.landing-portal.is-night-window .landing-hero-bottomline { border-top: 1px solid rgba(186,218,246,.2); }
-.landing-portal.is-night-window .landing-hero-language,
-.landing-portal.is-night-window .landing-hero-theme-toggle {
-  color: #e4f3ff;
-  border-color: rgba(190,220,247,.22);
-  background: rgba(13, 32, 57, .58);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 12px 28px rgba(0,0,0,.25);
-}
-.landing-portal.is-night-window .landing-hero-plane { color: #a9d9fa; filter: drop-shadow(0 0 27px rgba(114,189,255,.62)); }
-.landing-portal.is-night-window .landing-hero-cloud { opacity: .12; filter: blur(44px); }
-.landing-portal.is-night-window .landing-hero-orbit { border-color: rgba(156,205,245,.24); }
-.landing-portal.is-night-window .landing-hero-flight-path { border-top-color: rgba(164,207,244,.4); }
-
-@keyframes vr-plane-float {
-  from { margin-top: -7px; }
-  to { margin-top: 13px; }
-}
-@keyframes vr-cloud-drift {
-  from { translate: -14px 0; }
-  to { translate: 24px -12px; }
-}
-
-/* Destination Atlas: full-width dark glass cockpit below the departure scene. */
-.landing-portal .landing-experience-shell {
-  display: grid !important;
-  grid-template-columns: minmax(310px, .82fr) minmax(450px, 1.18fr);
-  grid-template-rows: auto auto auto 1fr;
-  align-content: center;
-  align-items: start;
-  gap: 22px 44px !important;
-  width: min(100%, 1320px) !important;
+/* Override the original narrow portal column without changing its behavior */
+.landing-portal > .relative.z-10 {
+  width: min(1320px, calc(100vw - 72px)) !important;
   max-width: 1320px !important;
-  min-height: 100svh;
-  margin: 0 auto;
-  padding: clamp(56px, 8vh, 110px) clamp(22px, 5vw, 70px) !important;
-  scroll-snap-align: start;
+  flex: 1 0 auto !important;
+  justify-content: flex-start !important;
+  gap: 18px !important;
+  padding: 10px 0 46px !important;
 }
-.landing-portal .landing-experience-shell > header {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  height: auto;
-  min-height: 56px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid rgba(194,226,249,.18);
+.landing-portal header { min-height: 58px; }
+.landing-brand-icon { border-radius: 15px !important; box-shadow: 0 8px 30px rgba(0,0,0,.3) !important; }
+.landing-portal header h1 { color: #f3efe7 !important; letter-spacing: .16em !important; font-size: 17px !important; }
+.landing-portal .ios-glass-dock,
+.landing-portal .ios-glass-sheet,
+.landing-portal .landing-glass-card {
+  color: #f3efe7 !important;
+  background: rgba(17, 29, 39, .72) !important;
+  border: 1px solid rgba(203, 224, 216, .18) !important;
+  box-shadow: 0 24px 90px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  backdrop-filter: blur(24px) saturate(115%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(115%) !important;
 }
-.landing-portal .landing-experience-shell > header h1 { color: #f2f8ff !important; letter-spacing: -.055em; }
-.landing-portal .landing-experience-shell > header .landing-scene-toggle,
-.landing-portal .landing-experience-shell > header button.ios-glass-dock {
-  color: #eaf6ff;
-  border-color: rgba(190,220,247,.24);
-  background: rgba(14, 36, 61, .6);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 28px rgba(0,0,0,.22);
-}
-.landing-portal .landing-story-intro { grid-column: 1; grid-row: 2; align-self: end; padding: 10px 0 0; }
-.landing-portal .landing-story-eyebrow { color: #7bc9f4; font-size: 9px; letter-spacing: .22em; }
-.landing-portal .landing-story-headline {
-  max-width: 520px;
-  margin: 14px 0 13px;
-  color: #f4f9ff;
-  font-size: clamp(36px, 4vw, 58px);
-  line-height: 1.02;
-  letter-spacing: -.065em;
-  font-weight: 750;
-}
-.landing-portal .landing-story-intro p { max-width: 430px; color: #a9bfd3; font-size: 14px; line-height: 1.75; }
-.landing-portal .landing-story-steps { color: rgba(182,211,236,.58); margin-top: 21px; }
-.landing-portal .landing-story-steps b { color: #9edcff; }
-.landing-portal .landing-story-steps i { background: rgba(140,190,225,.34); }
-.landing-portal .landing-search-wrap { grid-column: 1; grid-row: 3; align-self: start; margin-top: 2px; }
-.landing-portal .landing-search-wrap [data-testid="global-search-bar"] > div:first-child,
-.landing-portal .landing-search-wrap .acrylic-3d-pill {
-  min-height: 58px;
-  border: 1px solid rgba(193,224,248,.2);
-  border-radius: 20px;
-  background: rgba(10, 30, 52, .72) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 18px 40px rgba(0,0,0,.18);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-}
-.landing-portal .landing-search-wrap input { color: #f4f9ff !important; }
-.landing-portal .landing-search-wrap input::placeholder { color: #9bb5cb !important; }
-.landing-portal .landing-mode-toggle { grid-column: 1; grid-row: 4; width: min(100%, 320px); margin: 0; }
-.landing-portal .landing-mode-toggle [role="tablist"],
-.landing-portal .landing-mode-toggle > div {
-  border: 1px solid rgba(193,224,248,.2);
-  border-radius: 999px;
-  background: rgba(9, 28, 49, .66);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 12px 30px rgba(0,0,0,.18);
-}
-.landing-portal .landing-mode-toggle button { color: #c5d9ea; }
-.landing-portal .landing-mode-toggle button[aria-pressed="true"],
-.landing-portal .landing-mode-toggle button[data-state="active"] { color: #fff; }
-.landing-portal .landing-glass-card.ios-glass-dock {
-  grid-column: 2;
-  grid-row: 2 / 5;
-  align-self: stretch;
-  min-width: 0;
-  min-height: 610px;
-  padding: clamp(16px, 2vw, 26px) !important;
-  border: 1px solid rgba(193,224,248,.24);
-  border-radius: 34px;
-  background:
-    radial-gradient(80% 52% at 50% 0%, rgba(66,157,219,.16), transparent 78%),
-    linear-gradient(145deg, rgba(16,42,67,.82), rgba(7,22,40,.86)) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 34px 90px rgba(0,0,0,.32);
-  backdrop-filter: blur(28px) saturate(145%);
-  -webkit-backdrop-filter: blur(28px) saturate(145%);
-}
-.landing-portal .landing-glass-card .squircle-inner-16 {
-  height: clamp(330px, 42vh, 490px) !important;
-  border-radius: 24px;
-  background:
-    radial-gradient(ellipse at 50% 40%, rgba(31,102,154,.34), transparent 64%),
-    linear-gradient(145deg, rgba(4,19,36,.96), rgba(12,44,70,.78)) !important;
-  border: 1px solid rgba(165,215,248,.16);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), inset 0 -32px 75px rgba(0,0,0,.2);
-}
-.landing-portal .landing-glass-card .portal-mode-panel svg { background: transparent !important; }
-.landing-portal .landing-continent-picker {
-  margin-top: 16px;
-  padding: 15px 16px;
-  border: 1px solid rgba(183,218,244,.17) !important;
-  border-radius: 20px;
-  background: rgba(4, 18, 33, .48) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-.landing-portal .landing-continent-picker > div > span { color: #91acc3 !important; }
-.landing-portal .landing-continent-picker button[data-selected="false"] {
-  color: #dcecff !important;
-  border: 1px solid rgba(179,216,244,.13) !important;
-  background: rgba(25,55,82,.65) !important;
-}
-.landing-portal .landing-continent-picker button[data-selected="false"]:hover { background: rgba(47,104,151,.55) !important; color: #fff !important; }
-.landing-portal .landing-continent-picker button[data-selected="true"] { background: #2a8ac3 !important; color: #fff !important; box-shadow: 0 6px 20px rgba(26,126,188,.24); }
-.landing-portal .landing-primary-button { min-height: 54px; background: linear-gradient(115deg,#1e78ab,#2167be 58%,#514fc0); }
+.landing-portal .ios-glass-dock { color: #e9eee9 !important; }
+.landing-portal .text-slate-900,
+.landing-portal .text-slate-800,
+.landing-portal .text-slate-700 { color: #e7e9e3 !important; }
+.landing-portal .text-slate-500,
+.landing-portal .text-slate-600 { color: #a5b0ad !important; }
+.landing-portal .language-menu button:hover { background: rgba(205,226,216,.10) !important; }
+.landing-portal .bg-white\/45,
+.landing-portal .bg-white\/75,
+.landing-portal .bg-slate-100\/45 { background: rgba(217,231,222,.07) !important; }
+.landing-portal .border-white\/75,
+.landing-portal .border-white\/80 { border-color: rgba(203,224,216,.16) !important; }
 
-/* Night Window is its own cinematic chapter, with an aircraft-style oval window. */
-.landing-portal .landing-night-window-scene {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(300px, .78fr) minmax(0, 1.22fr);
-  grid-template-rows: 1fr auto;
-  align-items: center;
-  gap: 40px;
-  min-height: 100svh;
-  padding: clamp(60px, 9vh, 120px) clamp(22px, 8vw, 128px) 28px;
-  overflow: hidden;
-  isolation: isolate;
-  scroll-snap-align: start;
-  color: #eef7ff;
-  background:
-    radial-gradient(55% 75% at 73% 48%, rgba(30, 76, 133, .36), transparent 72%),
-    radial-gradient(55% 60% at 10% 10%, rgba(22, 67, 115, .18), transparent 76%),
-    linear-gradient(145deg, #030811 0%, #071426 48%, #0d1c31 100%);
+.portal-editorial-intro {
+  position: relative; z-index: 10;
+  padding: clamp(18px, 3.5vh, 42px) 0 8px;
+  max-width: 780px;
+  animation: portalIntroIn 900ms cubic-bezier(.2,.8,.2,1) both;
 }
-.landing-portal .landing-night-window-scene::before {
-  content: '';
-  position: absolute; z-index: -1; inset: 0;
-  opacity: .42;
-  background-image: radial-gradient(1px 1px at 12% 21%, #fff 45%, transparent 100%), radial-gradient(1px 1px at 47% 13%, #b8d9f4 45%, transparent 100%), radial-gradient(1.5px 1.5px at 88% 24%, #fff 45%, transparent 100%), radial-gradient(1px 1px at 76% 78%, #b8d9f4 45%, transparent 100%);
-  background-size: 310px 250px;
+.portal-eyebrow {
+  display: inline-flex; align-items: center; gap: 12px;
+  color: #b5c9c2; font-size: 10px; font-weight: 700;
+  letter-spacing: .24em; text-transform: uppercase;
 }
-.landing-night-window-copy { max-width: 440px; position: relative; z-index: 5; }
-.landing-night-window-copy .landing-hero-overline { color: #79bfe9; }
-.landing-night-window-copy h2 {
-  margin: 23px 0 18px;
-  color: #f3f8ff;
-  font-size: clamp(42px, 5.3vw, 78px);
-  line-height: .99;
-  letter-spacing: -.07em;
-  font-weight: 650;
+.portal-eyebrow::before { content: ''; width: 30px; height: 1px; background: #b5c9c2; opacity: .8; }
+.portal-editorial-intro h2 {
+  margin: 14px 0 8px; color: #f4f0e8;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(42px, 6.2vw, 82px); font-weight: 400;
+  line-height: .96; letter-spacing: -.055em;
 }
-.landing-night-window-copy p { max-width: 390px; color: #9db2c8; font-size: 15px; line-height: 1.85; }
-.landing-night-window-meta { display: flex; align-items: center; gap: 12px; margin-top: 26px; color: #7893ad; font-size: 8px; font-weight: 850; letter-spacing: .19em; }
-.landing-night-window-meta i { width: 36px; height: 1px; background: rgba(146,190,225,.4); }
-.landing-hero-cta-light { margin-top: 30px; border-color: rgba(173,215,249,.25); background: linear-gradient(115deg, rgba(30,86,133,.88), rgba(35,64,111,.92)); }
-.landing-night-window-frame {
-  position: relative;
-  justify-self: center;
-  width: min(100%, 760px);
-  aspect-ratio: 1.19 / 1;
-  padding: clamp(14px, 2vw, 26px);
-  border: 1px solid rgba(179,216,247,.36);
-  border-radius: 43% 43% 31% 31% / 38% 38% 27% 27%;
-  background: linear-gradient(145deg, rgba(234,246,255,.28), rgba(59,94,133,.13) 32%, rgba(0,0,0,.56));
-  box-shadow: inset 0 2px 2px rgba(255,255,255,.4), inset 0 -22px 40px rgba(0,0,0,.35), 0 40px 110px rgba(0,0,0,.48), 0 0 70px rgba(71,144,209,.1);
-  transform: perspective(1200px) rotateY(calc(var(--pointer-x, 0) * -2deg)) rotateX(calc(var(--pointer-y, 0) * 1.5deg));
-  transition: transform 500ms ease;
-}
-.landing-night-window-glass {
-  position: relative;
-  width: 100%; height: 100%;
-  overflow: hidden;
-  border: 1px solid rgba(194,225,250,.28);
-  border-radius: inherit;
-  background:
-    radial-gradient(circle at 70% 23%, rgba(232,242,255,.95) 0 1.2%, rgba(160,204,245,.28) 1.4% 8%, transparent 9%),
-    radial-gradient(ellipse at 50% 80%, rgba(35,92,145,.55), transparent 62%),
-    linear-gradient(180deg, #061229 0%, #0d2346 55%, #152c4a 100%);
-  box-shadow: inset 0 0 80px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.27);
-}
-.landing-night-window-glass::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: linear-gradient(112deg, transparent 10%, rgba(255,255,255,.16) 31%, transparent 39%), linear-gradient(180deg, rgba(255,255,255,.12), transparent 25%, transparent 73%, rgba(107,173,228,.18));
-  transform: translateX(calc(var(--pointer-x, 0) * 24px));
-}
-.landing-night-moon {
-  position: absolute;
-  width: 14%; aspect-ratio: 1;
-  top: 14%; right: 19%;
-  border-radius: 50%;
-  background: #e7f4ff;
-  box-shadow: 0 0 28px rgba(215,236,255,.55), 0 0 90px rgba(99,164,224,.36);
-}
-.landing-night-skyline {
-  position: absolute; inset: auto 0 0;
-  height: 53%;
-  display: flex;
-  align-items: end;
-  justify-content: space-around;
-  gap: 2px;
-  padding: 0 5%;
-  background: linear-gradient(180deg, transparent, rgba(3,11,24,.76));
-}
-.landing-night-skyline i {
-  display: block;
-  width: 8%;
-  height: 42%;
-  background: linear-gradient(180deg, #102e4b, #061224);
-  border: 1px solid rgba(110,170,220,.18);
-  box-shadow: inset 0 0 13px rgba(80,149,209,.13);
-}
-.landing-night-skyline i:nth-child(2n) { height: 62%; width: 6%; }
-.landing-night-skyline i:nth-child(3n) { height: 82%; width: 8%; }
-.landing-night-skyline i:nth-child(4n) { height: 53%; width: 5%; }
-.landing-night-skyline i:nth-child(5n) { height: 92%; width: 10%; }
-.landing-night-skyline i::after { content: ''; display: block; width: 100%; height: 100%; opacity: .65; background: repeating-linear-gradient(0deg, transparent 0 9px, rgba(248,203,126,.72) 9px 11px), repeating-linear-gradient(90deg, transparent 0 10px, rgba(164,214,255,.48) 10px 12px); mask-image: linear-gradient(#000, transparent); }
-.landing-night-reflection {
-  position: absolute; inset: 0;
-  background: linear-gradient(115deg, transparent 28%, rgba(215,239,255,.12) 42%, transparent 50%), radial-gradient(ellipse at 50% 105%, rgba(83,172,239,.26), transparent 52%);
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-.landing-window-rim { position: absolute; inset: 9px; border: 1px solid rgba(255,255,255,.22); border-radius: inherit; pointer-events:none; }
-.landing-window-label { position: absolute; left: 50%; bottom: -40px; transform: translateX(-50%); display:flex; width: 100%; justify-content:space-between; color:rgba(173,207,236,.62); font-size:8px; font-weight:850; letter-spacing:.2em; }
-.landing-night-footer { grid-column: 1/-1; display:flex; justify-content:space-between; padding-top:18px; border-top:1px solid rgba(180,214,243,.17); color:rgba(162,194,222,.46); font-size:8px; font-weight:850; letter-spacing:.2em; }
+.portal-editorial-intro h2 em { color: #b9d5ca; font-weight: 400; }
+.portal-editorial-intro p { margin: 14px 0 0; color: #aeb9b4; font-size: 13px; letter-spacing: .015em; }
+@keyframes portalIntroIn { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
 
-/* Main app workspaces inherit the same cinematic material language. */
-.cinematic-app {
-  background:
-    radial-gradient(70% 60% at 50% -8%, rgba(49,129,186,.24), transparent 72%),
-    radial-gradient(50% 80% at 100% 65%, rgba(44,83,151,.15), transparent 70%),
-    linear-gradient(155deg, #061320 0%, #0b1e32 46%, #071526 100%) !important;
-}
-.cinematic-app .top-header-inner {
-  border: 1px solid rgba(186,219,246,.24) !important;
-  background: linear-gradient(145deg, rgba(20,47,73,.9), rgba(7,23,41,.84)) !important;
-}
-.cinematic-app .top-header-inner img { filter: drop-shadow(0 4px 10px rgba(52,155,217,.2)); }
-.cinematic-app .spatial-dashboard .atlas-card,
-.cinematic-app .spatial-dashboard .glass-dashboard-panel,
-.cinematic-app .route-experience .planner-box,
-.cinematic-app .share-experience .planner-box,
-.cinematic-app .desktop-workspace-col {
-  border: 1px solid rgba(178,218,247,.2) !important;
-  border-radius: 26px !important;
-  background: linear-gradient(145deg, rgba(18,43,67,.88), rgba(7,22,39,.91)) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 26px 60px rgba(0,0,0,.26) !important;
-  backdrop-filter: blur(26px) saturate(145%);
-  -webkit-backdrop-filter: blur(26px) saturate(145%);
-}
-.cinematic-app .map-stage-surface,
-.cinematic-app .night-window-map-stage {
-  border: 1px solid rgba(153,203,239,.2) !important;
-  border-radius: 22px !important;
-  background: radial-gradient(ellipse at 50% 40%, rgba(41,111,158,.27), transparent 68%), linear-gradient(155deg,#06182b,#0b2944) !important;
-}
-.cinematic-app .glass-frosted-panel,
-.cinematic-app .place-list-card,
-.cinematic-app .city-card-btn,
-.cinematic-app [data-curated-route],
-.cinematic-app [data-desktop-place-card] {
-  border-color: rgba(170,211,241,.17) !important;
-  background: linear-gradient(145deg, rgba(25,54,80,.82), rgba(9,29,49,.84)) !important;
-  color: #e7f3ff !important;
-}
-.cinematic-app .glass-map-surface { background-color: #071a2d !important; }
-.cinematic-app .planner-box h1,
-.cinematic-app .planner-box h2,
-.cinematic-app .planner-box h3,
-.cinematic-app .atlas-card h1,
-.cinematic-app .atlas-card h2,
-.cinematic-app .atlas-card h3 { color: #f1f8ff !important; }
-.cinematic-app .destination-scene-heading::after,
-.cinematic-app .city-scene-heading::after { color: rgba(128,196,239,.72); }
-.cinematic-app .route-experience::before { color: rgba(145,203,242,.82); }
-.cinematic-app .boarding-pass-panel { border-radius: 28px !important; }
-.cinematic-app .boarding-pass-panel::after { opacity: .55; }
-.cinematic-app .share-experience .share-code-panel {
-  border: 1px solid rgba(160,211,244,.24);
-  border-radius: 24px;
-  background: linear-gradient(145deg, rgba(16,43,68,.94), rgba(5,20,36,.92));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 22px 54px rgba(0,0,0,.3);
-}
-.cinematic-app .desktop-workspace-shell { max-width: 1720px; margin-inline: auto; }
-.cinematic-app .desktop-workspace-col { overflow: hidden; }
-.cinematic-app .desktop-workspace-col > div { border-color: rgba(170,211,241,.14) !important; }
-.cinematic-app .desktop-workspace-col [data-testid="desktop-place-feed"] article,
-.cinematic-app .desktop-workspace-col [data-testid="desktop-place-feed"] > div { border-color: rgba(170,211,241,.17) !important; }
-.cinematic-app .bottom-nav { backdrop-filter: blur(28px) saturate(160%); -webkit-backdrop-filter: blur(28px) saturate(160%); }
-.cinematic-app .sheet-card,
-.cinematic-app .ios-glass-sheet,
-.cinematic-app .ios-glass-card {
-  color: #eaf5ff !important;
-  border-color: rgba(176,214,244,.22) !important;
-  background: linear-gradient(145deg, rgba(18,45,70,.96), rgba(6,22,39,.96)) !important;
-}
-.cinematic-app .sheet-card p,
-.cinematic-app .sheet-card label,
-.cinematic-app .sheet-card span { color: inherit; }
-.cinematic-app .bg-white,
-.cinematic-app .bg-white\/50,
-.cinematic-app .bg-white\/55,
-.cinematic-app .bg-white\/65,
-.cinematic-app .bg-white\/70,
-.cinematic-app .bg-white\/75,
-.cinematic-app .bg-white\/80,
-.cinematic-app .bg-white\/85,
-.cinematic-app .bg-white\/90,
-.cinematic-app .bg-white\/95 { background-color: rgba(17,45,70,.72) !important; }
-.cinematic-app .border-white,
-.cinematic-app .border-white\/50,
-.cinematic-app .border-white\/60,
-.cinematic-app .border-white\/70,
-.cinematic-app .border-white\/80,
-.cinematic-app .border-white\/90 { border-color: rgba(177,216,245,.2) !important; }
-.cinematic-app .text-slate-900,
-.cinematic-app .text-slate-800 { color: #f0f7ff !important; }
-.cinematic-app .text-slate-700 { color: #d2e2f1 !important; }
-.cinematic-app .text-slate-600 { color: #b0c5d9 !important; }
-.cinematic-app .text-slate-500 { color: #8fa9c1 !important; }
-.cinematic-app .text-blue-700,
-.cinematic-app .text-blue-600,
-.cinematic-app .text-sky-700 { color: #84d0ff !important; }
-.cinematic-app .text-slate-400 { color: #91a9bf !important; }
+/* Search becomes a restrained floating command bar */
+.landing-portal .relative.z-30 > * { border-radius: 999px !important; }
+.landing-portal input,
+.landing-portal [role="combobox"] { color: #f2f0e9 !important; }
+.landing-portal input::placeholder { color: #8e9c99 !important; }
+.landing-portal .relative.z-20.mx-auto { margin-left: 0 !important; margin-right: 0 !important; max-width: 310px !important; }
+.landing-portal .portal-mode-track { background: rgba(7,14,22,.48) !important; border: 1px solid rgba(194,220,210,.18); }
+.landing-portal .portal-mode-panel { color: #d6e0da !important; }
 
-@media (max-width: 900px) {
-  .landing-portal .landing-cinematic-hero {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto;
-    min-height: 100svh;
-    padding: 18px 20px 24px;
-  }
-  .landing-hero-topbar { padding-bottom: 2px; }
-  .landing-hero-brand img { width: 36px; height: 36px; }
-  .landing-hero-brand > span { font-size: 15px; }
-  .landing-hero-brand small { display: none; }
-  .landing-hero-language, .landing-hero-theme-toggle { min-height: 40px; padding-inline: 12px; }
-  .landing-hero-theme-toggle span { display: none; }
-  .landing-hero-copy { grid-column: 1; grid-row: 2; align-self: end; padding: 0 0 14vh; max-width: 620px; }
-  .landing-hero-copy h2 { max-width: 540px; margin: 18px 0 14px; font-size: clamp(45px, 11vw, 78px); }
-  .landing-hero-copy p { max-width: 380px; font-size: 14px; }
-  .landing-hero-index { margin-top: 30px; }
-  .landing-hero-atmosphere { inset: 13% -14% 15% 18%; opacity: .78; }
-  .landing-hero-plane-wrap { top: 14%; left: 35%; width: clamp(160px, 43vw, 280px); }
-  .landing-hero-orbit { width: 80vw; height: 40vw; }
-  .landing-hero-coordinate-a { left: 4%; top: 20%; }
-  .landing-hero-coordinate-b { right: 3%; bottom: 15%; }
-  .landing-hero-bottomline { font-size: 7px; padding-top: 13px; }
-  .landing-portal .landing-experience-shell {
-    display: flex !important;
-    flex-direction: column;
-    align-items: stretch;
-    width: 100% !important;
-    min-height: auto;
-    padding: 54px 18px 76px !important;
-    gap: 16px !important;
-  }
-  .landing-portal .landing-experience-shell > header { order: 0; }
-  .landing-portal .landing-story-intro { order: 1; }
-  .landing-portal .landing-search-wrap { order: 2; }
-  .landing-portal .landing-mode-toggle { order: 3; }
-  .landing-portal .landing-glass-card.ios-glass-dock { order: 4; min-height: 0; }
-  .landing-portal .landing-glass-card .squircle-inner-16 { height: clamp(300px, 45vh, 390px) !important; }
-  .landing-portal .landing-night-window-scene {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(320px, 1fr) auto;
-    gap: 28px;
-    min-height: 100svh;
-    padding: 72px 20px 24px;
-  }
-  .landing-night-window-copy h2 { font-size: clamp(42px, 10vw, 64px); }
-  .landing-night-window-frame { width: min(100%, 590px); }
-}
-
-@media (max-width: 480px) {
-  .landing-hero-overline { font-size: 8px; letter-spacing: .14em; }
-  .landing-hero-copy h2 { font-size: clamp(42px, 12vw, 58px); }
-  .landing-hero-copy p { font-size: 13px; line-height: 1.7; }
-  .landing-hero-cta { min-height: 52px; margin-top: 24px; font-size: 9px; }
-  .landing-hero-cta-icon { width: 34px; height: 34px; }
-  .landing-hero-bottomline span:first-child { display: none; }
-  .landing-hero-bottomline { justify-content: space-between; }
-  .landing-hero-atmosphere { inset: 13% -35% 21% 10%; }
-  .landing-hero-plane-wrap { top: 18%; left: 38%; width: 54vw; }
-  .landing-hero-coordinate { font-size: 7px; }
-  .landing-hero-index { margin-top: 25px; }
-  .landing-night-window-meta { font-size: 7px; }
-  .landing-window-label { font-size: 7px; bottom: -28px; }
-  .landing-portal .landing-glass-card.ios-glass-dock { padding: 13px !important; border-radius: 25px; }
-  .landing-portal .landing-continent-picker { padding: 12px 10px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .landing-hero-plane-wrap,
-  .landing-hero-cloud,
-  .landing-night-window-frame { animation: none !important; transition: none !important; }
-  .landing-portal.landing-scroll-story { scroll-snap-type: none; scroll-behavior: auto; }
-}
-
-/* --------------------------------------------------------------------------
-   V.ROUTE 2026 — visible cinematic departure and destination atlas overhaul
-   The generated flight artwork is an original project asset. All existing
-   country selection, search, and route callbacks remain in the React tree.
-   -------------------------------------------------------------------------- */
-.landing-portal.landing-scroll-story {
-  scroll-padding-top: 0;
-  overscroll-behavior-y: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(111, 171, 217, .5) rgba(4, 17, 31, .6);
-}
-.landing-portal .landing-cinematic-hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
-  grid-template-rows: auto 1fr auto;
-  width: 100%;
-  min-height: 100svh;
-  min-height: 100dvh;
-  padding: clamp(22px, 3.5vw, 54px) clamp(22px, 6.2vw, 100px) clamp(24px, 3vw, 46px);
-  background:
-    radial-gradient(70% 70% at 78% 53%, rgba(56, 140, 205, .17), transparent 72%),
-    linear-gradient(115deg, #061525 0%, #0a2440 55%, #123a5b 100%);
-  color: #f3f8ff;
-}
-.landing-portal .landing-cinematic-hero::before {
-  z-index: 0;
-  opacity: .16;
-  background-size: 72px 72px;
-  mask-image: linear-gradient(90deg, transparent, #000 58%, transparent);
-}
-.landing-portal .landing-cinematic-hero::after {
-  z-index: 1;
-  background:
-    linear-gradient(90deg, rgba(4, 17, 31, .94) 0%, rgba(5, 22, 39, .86) 31%, rgba(5, 22, 39, .18) 64%, rgba(5, 22, 39, .06) 100%),
-    linear-gradient(0deg, rgba(4, 17, 31, .58), transparent 26%, transparent 80%, rgba(4,17,31,.16));
-}
-.landing-hero-art {
-  position: absolute;
-  z-index: 0;
-  top: 0;
-  right: 0;
-  width: min(76%, 1380px);
-  height: 100%;
-  object-fit: cover;
-  object-position: center 38%;
-  opacity: .98;
-  filter: saturate(1.12) contrast(1.035);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.28) 13%, #000 37%);
-  mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.28) 13%, #000 37%);
-  animation: vr-flight-art-enter 1.4s cubic-bezier(.18,.68,.25,1) both;
-}
-.landing-portal .landing-hero-topbar,
-.landing-portal .landing-hero-copy,
-.landing-portal .landing-hero-bottomline {
-  z-index: 4;
-}
-.landing-portal .landing-hero-brand,
-.landing-portal .landing-hero-brand > span {
-  color: #f4f9ff !important;
-}
-.landing-portal .landing-hero-brand small { color: rgba(211,232,250,.66); border-color: rgba(211,232,250,.26); }
-.landing-portal .landing-hero-language,
-.landing-portal .landing-hero-theme-toggle {
-  color: #edf7ff;
-  border-color: rgba(210,234,252,.27);
-  background: rgba(8, 30, 52, .42);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 12px 28px rgba(0,0,0,.16);
-}
-.landing-portal .landing-hero-language select { color: #f4f9ff; }
-.landing-portal .landing-hero-language select option { color: #0d243a; }
-.landing-portal .landing-hero-copy {
-  grid-column: 1;
-  max-width: 650px;
-  padding: 0 0 clamp(50px, 9vh, 100px);
-  transform: translate3d(calc(var(--pointer-x) * -5px), calc(var(--pointer-y) * -4px), 0);
-}
-.landing-portal .landing-hero-overline { color: rgba(197,226,248,.76); }
-.landing-portal .landing-hero-overline i { background: #82d6ff; box-shadow: 0 0 0 5px rgba(130,214,255,.13), 0 0 20px rgba(130,214,255,.65); }
-.landing-portal .landing-hero-copy h2 {
-  max-width: 660px;
-  color: #f6fbff;
-  font-size: clamp(54px, 6.2vw, 102px);
-  font-weight: 680;
-  line-height: .99;
-  letter-spacing: -.075em;
-  text-shadow: 0 10px 42px rgba(0,0,0,.22);
-}
-.landing-portal .landing-hero-copy h2 em { color: #a9ddff; }
-.landing-portal .landing-hero-copy p { color: rgba(215,234,250,.78); font-size: clamp(14px, 1.2vw, 18px); }
-.landing-portal .landing-hero-cta {
-  min-height: 60px;
-  margin-top: 34px;
-  border: 1px solid rgba(185,225,251,.3);
-  background: linear-gradient(110deg, #126ca5, #2458b5 65%, #4e51bd);
-  box-shadow: 0 16px 42px rgba(0,72,137,.34), inset 0 1px 0 rgba(255,255,255,.24);
-}
-.landing-portal .landing-hero-index,
-.landing-portal .landing-hero-bottomline { color: rgba(196,222,244,.56); }
-.landing-portal .landing-hero-index b { color: #9cddff; }
-.landing-portal .landing-hero-index span { background: rgba(159,210,242,.35); }
-.landing-portal .landing-hero-bottomline { border-color: rgba(184,219,245,.17); }
-.landing-portal .landing-hero-atmosphere { z-index: 2; opacity: .42; pointer-events: none; }
-.landing-portal .landing-hero-plane-wrap { display: none; }
-.landing-portal .landing-hero-cloud { opacity: .16; filter: blur(30px); }
-.landing-portal .landing-hero-coordinate { color: rgba(213,237,255,.6); }
-.landing-portal .landing-hero-coordinate b { color: rgba(213,237,255,.76); }
-
-/* Atlas chapter: the globe is a large navigation instrument, not the old small card. */
-.landing-portal .landing-experience-shell {
-  width: min(100%, 1480px) !important;
-  max-width: 1480px !important;
-  min-height: 100svh;
-  grid-template-columns: minmax(330px, .78fr) minmax(570px, 1.22fr);
-  grid-template-rows: auto auto 1fr;
-  align-content: start;
-  gap: 18px 42px !important;
-  padding: clamp(48px, 7vh, 86px) clamp(18px, 4.8vw, 72px) !important;
-}
-.landing-portal .landing-experience-shell > header {
-  padding-bottom: 20px;
-  border-bottom-color: rgba(191,223,246,.12);
-}
-.landing-portal .landing-story-intro { grid-column: 1; grid-row: 2; }
-.landing-portal .landing-story-headline {
-  max-width: 570px;
-  margin-top: 16px;
-  font-size: clamp(40px, 4.5vw, 66px);
-  letter-spacing: -.07em;
-}
-.landing-portal .landing-story-intro p { max-width: 470px; font-size: 15px; color: #b5cadd; }
-.landing-portal .landing-search-wrap { grid-column: 1; grid-row: 3; align-self: start; }
-.landing-portal .landing-mode-toggle { grid-column: 1; grid-row: 4; }
-.landing-portal .landing-glass-card.ios-glass-dock {
-  grid-column: 2;
-  grid-row: 2 / 5;
+/* The globe becomes the hero visual; quick country controls sit beside it */
+.landing-portal .landing-glass-card {
   display: grid !important;
-  grid-template-columns: minmax(0, 1.22fr) minmax(230px, .78fr);
-  grid-template-rows: 12px 1fr auto;
-  align-content: stretch;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, .8fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   align-items: stretch;
-  gap: 14px 18px;
-  min-height: 650px;
+  gap: 22px;
+  width: 100% !important;
   padding: 22px !important;
-  overflow: visible;
-}
-.landing-portal .landing-glass-card .glass-drag-handle { grid-column: 1 / -1; grid-row: 1; }
-.landing-portal .landing-glass-card .squircle-inner-16 { grid-row: 2; }
-.landing-portal .landing-glass-card .landing-continent-picker { grid-row: 2; }
-.landing-portal .landing-glass-card > div:last-child { grid-row: 3; }
-.landing-portal .landing-glass-card .squircle-inner-16 {
-  grid-column: 1;
-  grid-row: 2;
-  height: 100% !important;
+  border-radius: 28px !important;
   min-height: 510px;
-  align-self: stretch;
-  border-radius: 28px;
-  background:
-    radial-gradient(ellipse at 50% 47%, rgba(22,111,164,.26), transparent 62%),
-    linear-gradient(145deg, #061a2d, #0a2944 58%, #07182b) !important;
 }
-.landing-portal .landing-glass-card .squircle-inner-16 canvas { filter: drop-shadow(0 0 30px rgba(64,177,238,.16)); }
-.landing-portal .landing-glass-card .landing-continent-picker {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: stretch;
-  margin: 0 !important;
-  padding: 18px 16px !important;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 12px;
-  border: 1px solid rgba(180,218,245,.16) !important;
-  border-radius: 23px;
-  background: rgba(3,17,31,.48) !important;
+.landing-portal .landing-glass-card > .squircle-inner-16 {
+  grid-column: 1; grid-row: 1 / span 2;
+  height: clamp(390px, 48vh, 560px) !important;
+  min-height: 390px;
+  border-radius: 22px !important;
+  background: radial-gradient(ellipse at 50% 48%, rgba(112,164,156,.16), rgba(10,19,28,.12) 54%, rgba(4,10,17,.42) 100%) !important;
+  border: 1px solid rgba(197,221,212,.12);
+  box-shadow: inset 0 0 90px rgba(129,174,163,.07);
 }
-.landing-portal .landing-continent-picker > div { align-items: flex-start; gap: 8px 6px; }
-.landing-portal .landing-continent-picker > div > span { min-width: 100%; padding-bottom: 4px; color: #82b4d7 !important; font-size: 9px; }
-.landing-portal .landing-continent-picker button {
-  padding: 7px 10px !important;
-  font-size: 11px !important;
-  border-radius: 999px !important;
+.landing-portal .landing-glass-card > [data-testid="landing-continent-groups"] {
+  grid-column: 2; grid-row: 1; align-self: stretch;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: 16px !important; padding: 20px !important;
+  border-radius: 22px !important;
+  background: linear-gradient(145deg, rgba(31,48,56,.72), rgba(14,25,35,.68)) !important;
+  border: 1px solid rgba(203,224,216,.13) !important;
 }
-.landing-portal .landing-glass-card > div:last-child {
-  grid-column: 2;
-  grid-row: 3;
-  justify-content: stretch;
-  padding-top: 0;
+.landing-portal [data-testid="landing-continent-groups"] [data-continent-group] { gap: 8px 6px !important; }
+.landing-portal [data-testid="landing-continent-groups"] [data-continent-group] > span { width: 100%; min-width: 100% !important; color: #91aaa2 !important; font-size: 9px !important; letter-spacing: .18em; }
+.landing-portal [data-portal-country] {
+  border: 1px solid rgba(204,225,216,.16) !important;
+  background: rgba(221,235,226,.045) !important;
+  color: #d8e1dc !important;
+  padding: 8px 12px !important; font-size: 11px !important;
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), background .35s, border-color .35s !important;
 }
-.landing-portal .landing-primary-button { width: 100%; max-width: none; }
-.landing-portal .landing-mode-toggle { width: min(100%, 360px); }
+.landing-portal [data-portal-country]:hover { transform: translateY(-2px); background: rgba(198,224,211,.13) !important; border-color: rgba(198,224,211,.38) !important; }
+.landing-portal [data-portal-country][class*="bg-[#1D4ED8]"] { background: #c4dcd0 !important; color: #11211f !important; border-color: #c4dcd0 !important; }
+.landing-portal .landing-glass-card > .flex.shrink-0.justify-center {
+  grid-column: 2; grid-row: 2; align-self: end; justify-content: stretch !important;
+  padding: 0 !important; min-height: 56px !important;
+}
+.landing-primary-button {
+  width: 100% !important; max-width: none !important; min-height: 58px !important;
+  border-radius: 999px !important; color: #10201e !important;
+  background: linear-gradient(110deg, #d5e4d9, #9ebfb2) !important;
+  box-shadow: 0 12px 36px rgba(113,161,147,.18), inset 0 1px 0 rgba(255,255,255,.65) !important;
+  letter-spacing: .015em;
+}
+.landing-primary-button:hover { transform: translateY(-2px); filter: brightness(1.06); }
 
-/* Night Window gets an independent night-time scene, with layered reflections. */
-.landing-portal .landing-night-window-scene {
-  min-height: 100svh;
-  background:
-    radial-gradient(60% 75% at 78% 50%, rgba(44,99,160,.29), transparent 70%),
-    radial-gradient(38% 55% at 16% 85%, rgba(15,53,87,.28), transparent 68%),
-    linear-gradient(145deg, #020711 0%, #08162b 45%, #10253d 100%);
+/* Dark editorial application shell */
+.top-header-inner, .glass-host-surface, .top-header-inner.is-condensed .glass-host-surface {
+  background: rgba(12,20,29,.82) !important;
+  border: 1px solid rgba(195,218,209,.14) !important;
+  box-shadow: 0 12px 42px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.07) !important;
+  backdrop-filter: blur(24px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(120%) !important;
 }
-.landing-portal .landing-night-window-frame {
-  width: min(100%, 840px);
-  aspect-ratio: 1.25 / 1;
-  border-radius: 42% 42% 30% 30% / 37% 37% 26% 26%;
-  box-shadow: inset 0 3px 3px rgba(255,255,255,.38), inset 0 -26px 50px rgba(0,0,0,.48), 0 48px 120px rgba(0,0,0,.52), 0 0 90px rgba(62,141,210,.14);
+.top-header-inner *, .app-shell .text-slate-950, .app-shell .text-slate-900,
+.app-shell .text-slate-800, .app-shell .text-slate-700 { color: #e9eee8; }
+.app-shell .text-slate-600, .app-shell .text-slate-500, .app-shell .text-slate-400 { color: #9ba9a4; }
+.app-shell .bg-white, .app-shell .bg-white\/95, .app-shell .bg-white\/90,
+.app-shell .bg-white\/85, .app-shell .bg-white\/80, .app-shell .bg-white\/75,
+.app-shell .bg-white\/70, .app-shell .bg-white\/65, .app-shell .bg-white\/60,
+.app-shell .bg-white\/55, .app-shell .bg-white\/50, .app-shell .bg-white\/45,
+.app-shell .bg-slate-50, .app-shell .bg-slate-100, .app-shell .bg-slate-100\/70,
+.app-shell .bg-slate-100\/50 {
+  background-color: rgba(21,34,43,.84) !important;
 }
-.landing-portal .landing-night-window-glass {
-  background:
-    radial-gradient(circle at 70% 22%, rgba(232,242,255,.95) 0 1.1%, rgba(136,184,230,.22) 1.7% 8%, transparent 9%),
-    radial-gradient(ellipse at 50% 75%, rgba(39,109,173,.62), transparent 68%),
-    linear-gradient(180deg, #061329 0%, #0a2142 48%, #152945 100%);
+.app-shell .border-white, .app-shell .border-white\/90, .app-shell .border-white\/80,
+.app-shell .border-white\/75, .app-shell .border-slate-200, .app-shell .border-slate-100,
+.app-shell .border-slate-200\/80 { border-color: rgba(195,218,209,.15) !important; }
+.app-shell .reading-surface, .app-shell .reading-subsurface,
+.app-shell .glass-dashboard-panel, .app-shell .glass-frosted-panel,
+.app-shell .atlas-card, .app-shell .planner-box, .app-shell .ios-glass-card,
+.app-shell .lg-card, .app-shell .glass-smoke-card {
+  color: #e9eee8 !important;
+  background: linear-gradient(145deg, rgba(23,37,47,.94), rgba(14,25,35,.94)) !important;
+  border: 1px solid rgba(195,218,209,.14) !important;
+  box-shadow: 0 18px 50px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.045) !important;
 }
-.landing-portal .landing-night-window-glass::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(108deg, transparent 0 22%, rgba(255,255,255,.035) 23%, transparent 25%), linear-gradient(180deg, rgba(255,255,255,.1), transparent 30%, rgba(0,0,0,.14));
-  mix-blend-mode: screen;
-  pointer-events: none;
+.app-shell .map-stage-surface, .app-shell .glass-map-surface {
+  background-color: #111d27 !important;
+  background-image: radial-gradient(ellipse at 20% 18%, rgba(137,177,164,.12), transparent 56%), linear-gradient(rgba(190,215,205,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(190,215,205,.045) 1px, transparent 1px) !important;
+  border: 1px solid rgba(195,218,209,.14) !important;
+}
+.app-shell .place-list-card, .app-shell .city-card-btn, .app-shell .acrylic-3d-pill,
+.app-shell .folder-tab-bar, .app-shell .folder-tab-content {
+  color: #e6ece6 !important; background: rgba(28,43,51,.82) !important;
+  border-color: rgba(195,218,209,.13) !important;
+}
+.app-shell .bottom-nav, .app-shell .ios-glass-sheet, .app-shell .map-pill,
+.app-shell .korea-hover-pill, .app-shell .toast-banner {
+  background: rgba(13,22,31,.94) !important; color: #e9eee8 !important;
+  border-color: rgba(195,218,209,.18) !important;
+  box-shadow: 0 12px 38px rgba(0,0,0,.32) !important;
+}
+.app-shell input, .app-shell textarea, .app-shell select {
+  color: #f0f1eb !important; background: rgba(7,15,23,.55) !important;
+  border-color: rgba(195,218,209,.18) !important;
+}
+.app-shell input::placeholder, .app-shell textarea::placeholder { color: #82918d !important; }
+.app-shell button { transition-timing-function: cubic-bezier(.2,.8,.2,1); }
+.app-shell button:hover { border-color: rgba(192,220,207,.34); }
+.app-shell .lg-cta-sky, .app-shell .btn-secondary-sky {
+  background: linear-gradient(110deg, #c9ded2, #91b4a8) !important;
+  color: #10201d !important; border-color: transparent !important;
+  box-shadow: 0 10px 28px rgba(115,159,145,.16) !important;
+}
+.app-shell .nav-glass-indicator { background: rgba(180,214,199,.18) !important; }
+.app-shell .folder-tab-btn.is-active { color: #10201d !important; background: #c2d9ce !important; }
+.app-shell .russia-map-grid line { stroke: rgba(198,221,211,.10); }
+.app-shell .russia-map-caption, .app-shell .russia-map-pin-label { fill: #c5d5cd; }
+.app-shell .sheet-overlay { background: rgba(1,7,12,.76) !important; backdrop-filter: blur(12px); }
+.app-shell .sheet-card { background: #101c26 !important; color: #edf0e9 !important; border: 1px solid rgba(195,218,209,.16); }
+
+/* Night Window-inspired photo surfaces: let the original image remain visible */
+.app-shell .place-list-card, .app-shell .atlas-card, .app-shell .city-card-btn {
+  overflow: hidden; border-radius: 20px !important;
+  transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s, border-color .45s !important;
+}
+.app-shell .place-list-card:hover, .app-shell .atlas-card:hover, .app-shell .city-card-btn:hover {
+  transform: translateY(-4px) scale(1.008);
+  box-shadow: 0 24px 58px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  border-color: rgba(192,220,207,.30) !important;
+}
+.app-shell .tab-slide-panel { color: #e9eee8; }
+.app-shell .desktop-workspace-shell { background: transparent !important; }
+.app-shell .desktop-split-shell { background: transparent !important; }
+.app-shell .desktop-workspace-col { border-color: rgba(195,218,209,.12) !important; }
+
+@media (max-width: 767px) {
+  .landing-portal { padding-left: 16px !important; padding-right: 16px !important; }
+  .landing-portal > .relative.z-10 { width: 100% !important; max-width: 600px !important; gap: 12px !important; padding-top: 4px !important; }
+  .portal-editorial-intro { padding: 12px 0 4px; }
+  .portal-editorial-intro h2 { font-size: clamp(38px, 11vw, 58px); }
+  .portal-editorial-intro p { max-width: 280px; font-size: 11px; line-height: 1.6; }
+  .landing-portal .landing-glass-card {
+    display: flex !important; flex-direction: column !important; gap: 12px !important;
+    min-height: 0; padding: 12px !important; border-radius: 24px !important;
+  }
+  .landing-portal .landing-glass-card > .squircle-inner-16 {
+    height: min(64vw, 330px) !important; min-height: 230px;
+    order: 0; border-radius: 18px !important;
+  }
+  .landing-portal .landing-glass-card > [data-testid="landing-continent-groups"] {
+    order: 1; padding: 14px !important; gap: 10px !important;
+  }
+  .landing-portal [data-portal-country] { padding: 7px 10px !important; }
+  .landing-portal .landing-glass-card > .flex.shrink-0.justify-center { order: 2; }
+  .landing-portal .relative.z-20.mx-auto { max-width: 100% !important; }
+}
+@media (min-width: 768px) and (max-height: 850px) {
+  .landing-portal > .relative.z-10 { gap: 10px !important; padding-top: 0 !important; }
+  .portal-editorial-intro { padding: 8px 0 0; }
+  .portal-editorial-intro h2 { font-size: clamp(42px, 5vw, 64px); margin-top: 8px; }
+  .portal-editorial-intro p { margin-top: 8px; }
+  .landing-portal .landing-glass-card { min-height: 420px; }
+  .landing-portal .landing-glass-card > .squircle-inner-16 { height: 390px !important; min-height: 390px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-editorial-intro, .landing-portal *, .app-shell .place-list-card,
+  .app-shell .atlas-card, .app-shell .city-card-btn { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-@keyframes vr-flight-art-enter {
-  from { opacity: 0; transform: translate3d(5%, 1%, 0) scale(1.06); }
-  to { opacity: .98; transform: translate3d(0,0,0) scale(1); }
+/* Final contrast and control polish across map, explorer and itinerary states */
+.app-shell [class*="bg-blue-"], .app-shell [class*="bg-sky-"] {
+  background-color: #b9d4c8 !important;
 }
-@media (max-width: 1024px) {
-  .landing-portal .landing-experience-shell {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto auto;
-    min-height: auto;
-    gap: 16px !important;
-    padding: 54px 20px 74px !important;
-  }
-  .landing-portal .landing-experience-shell > header,
-  .landing-portal .landing-story-intro,
-  .landing-portal .landing-search-wrap,
-  .landing-portal .landing-mode-toggle,
-  .landing-portal .landing-glass-card.ios-glass-dock {
-    grid-column: 1;
-    grid-row: auto;
-  }
-  .landing-portal .landing-glass-card.ios-glass-dock {
-    display: grid !important;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(320px, 1fr) auto auto;
-    min-height: 0;
-  }
-  .landing-portal .landing-glass-card .glass-drag-handle { grid-column: 1; grid-row: 1; }
-  .landing-portal .landing-glass-card .squircle-inner-16 { grid-column: 1; grid-row: 2; min-height: 330px; height: clamp(330px, 48vh, 440px) !important; }
-  .landing-portal .landing-glass-card .landing-continent-picker { grid-column: 1; grid-row: 3; }
-  .landing-portal .landing-glass-card > div:last-child { grid-column: 1; grid-row: 4; }
+.app-shell [class*="text-blue-"], .app-shell [class*="text-sky-"] { color: #c1d9cd !important; }
+.app-shell [class*="border-blue-"], .app-shell [class*="border-sky-"] { border-color: rgba(185,212,200,.34) !important; }
+.app-shell [class*="bg-blue-"] [class*="text-white"],
+.app-shell [class*="bg-sky-"] [class*="text-white"] { color: #10201d !important; }
+.app-shell .bg-gradient-to-r, .app-shell .bg-gradient-to-br {
+  background-image: linear-gradient(110deg, #c6dbcf, #91b6a8) !important;
 }
-@media (max-width: 900px) {
-  .landing-portal .landing-cinematic-hero {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
-    padding: 20px 20px 24px;
-  }
-  .landing-hero-art {
-    width: 100%;
-    height: 64%;
-    top: 6%;
-    object-position: 50% 34%;
-    opacity: .78;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.9) 55%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.9) 55%, transparent 100%);
-  }
-  .landing-portal .landing-cinematic-hero::after {
-    background: linear-gradient(180deg, rgba(3,13,25,.13) 0%, rgba(3,13,25,.06) 28%, rgba(3,13,25,.84) 70%, #061525 100%);
-  }
-  .landing-portal .landing-hero-copy { grid-column: 1; grid-row: 2; align-self: end; max-width: 680px; padding: 0 0 7vh; }
-  .landing-portal .landing-hero-copy h2 { font-size: clamp(46px, 10vw, 76px); }
-  .landing-hero-atmosphere { display: none; }
+.app-shell .text-white { color: #f4f0e8 !important; }
+.app-shell .bg-white\/10, .app-shell .bg-white\/15, .app-shell .bg-white\/20,
+.app-shell .bg-slate-900\/5, .app-shell .hover\:bg-white\/80:hover {
+  background-color: rgba(206,226,216,.075) !important;
 }
-@media (max-width: 600px) {
-  .landing-portal .landing-hero-copy { padding-bottom: 4vh; }
-  .landing-portal .landing-hero-copy h2 { font-size: clamp(42px, 12vw, 59px); }
-  .landing-portal .landing-hero-bottomline span:first-child { display: none; }
-  .landing-portal .landing-hero-bottomline { justify-content: space-between; }
-  .landing-portal .landing-experience-shell { padding-inline: 15px !important; }
-  .landing-portal .landing-glass-card.ios-glass-dock { padding: 13px !important; border-radius: 25px; }
-  .landing-portal .landing-night-window-scene { padding: 68px 18px 22px; }
+.app-shell .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.app-shell .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(195,218,209,.12) !important; }
+.app-shell .shadow-sm, .app-shell .shadow-md, .app-shell .shadow-lg { --tw-shadow-color: rgba(0,0,0,.22) !important; }
+.app-shell .focus\:ring-sky-500:focus { --tw-ring-color: rgba(185,212,200,.5) !important; }
+.app-shell .place-list-card p, .app-shell .atlas-card p, .app-shell .city-card-btn p { color: #aebbb5; }
+.app-shell .place-list-card h1, .app-shell .place-list-card h2, .app-shell .place-list-card h3,
+.app-shell .atlas-card h1, .app-shell .atlas-card h2, .app-shell .atlas-card h3 { color: #f0eee7; }
+.landing-portal .landing-glass-card > .glass-drag-handle {
+  position: absolute !important; top: 8px; left: 50%; transform: translateX(-50%);
+  z-index: 5; margin: 0 !important;
 }
-
-.landing-portal.is-night-window .landing-cinematic-hero {
-  background:
-    radial-gradient(60% 70% at 77% 48%, rgba(41,74,126,.25), transparent 72%),
-    linear-gradient(118deg, #020710 0%, #08162a 55%, #111e35 100%);
+.landing-portal .landing-glass-card > .glass-drag-handle::before {
+  background: linear-gradient(90deg, rgba(160,190,179,.30), rgba(226,239,230,.86), rgba(160,190,179,.30));
 }
-.landing-portal.is-night-window .landing-hero-art {
-  filter: brightness(.56) saturate(.72) contrast(1.08);
-  opacity: .7;
+.landing-portal .landing-glass-card canvas { filter: saturate(.78) contrast(1.04); }
+.landing-portal .landing-glass-card .portal-mode-panel svg { filter: saturate(.72) brightness(.88); }
+@media (max-width: 767px) {
+  .landing-portal .landing-glass-card > .glass-drag-handle { top: 6px; }
 }
-.landing-portal.is-night-window .landing-cinematic-hero::after {
-  background:
-    linear-gradient(90deg, rgba(1,7,17,.97) 0%, rgba(2,11,24,.86) 35%, rgba(3,12,27,.46) 70%, rgba(3,12,27,.2) 100%),
-    linear-gradient(0deg, rgba(1,7,17,.65), transparent 45%);
-}
-.landing-portal.is-night-window .landing-hero-copy h2 em { color: #a9c9ed; }

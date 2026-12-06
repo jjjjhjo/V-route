@@ -32,10 +32,10 @@ test('6-language search finds places across Japanese, Chinese, Russian, and Kore
   assert.ok(ruHit.places.some((p) => p.place.id === 'sl-007'));
 });
 
-test('Country catalog exposes all ten active destinations and the lightweight index searches them', () => {
+test('Country catalog exposes all nine active destinations and the lightweight index searches them', () => {
   assert.deepEqual(
     COUNTRY_CATALOG.map((c) => c.id),
-    ['KR', 'JP', 'SG', 'HK', 'MO', 'TW', 'RU', 'TH', 'VN', 'PH']
+    ['KR', 'JP', 'SG', 'HK', 'MO', 'TW', 'RU', 'TH', 'VN']
   );
 
   const jpCountry = searchGlobalIndex('Japan', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
@@ -65,11 +65,6 @@ test('Country catalog exposes all ten active destinations and the lightweight in
 
   const vnCountry = searchGlobalIndex('베트남', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
   assert.ok(vnCountry.countries.some((c) => c.id === 'VN' && c.active === true));
-
-  const phCountry = searchGlobalIndex('필리핀', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
-  assert.ok(phCountry.countries.some((c) => c.id === 'PH' && c.active === true));
-  const phAlias = searchGlobalIndex('Cebu', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'en');
-  assert.ok(phAlias.countries.some((c) => c.id === 'PH' && c.active === true));
 
   const krCountry = searchGlobalIndex('대한민국', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'en');
   assert.ok(krCountry.countries.some((c) => c.id === 'KR' && c.active === true));

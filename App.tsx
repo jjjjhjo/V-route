@@ -194,39 +194,6 @@ export default function App() {
   // 120fps+ GPU-composited Liquid Glass specular & elastic droplet pointer physics
   useEffect(() => initGlassPointerPhysics(), []);
 
-  // Feed the active scroll pane's progress into the cinematic scene lighting.
-  // This is presentation-only: it never changes route, planner, or selection state.
-  useEffect(() => {
-    if (showLanding || typeof document === 'undefined') return undefined;
-    const shell = document.querySelector<HTMLElement>('.cinematic-app');
-    if (!shell) return undefined;
-
-    let frame = 0;
-    const syncSceneProgress = (event?: Event) => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const target = event?.target instanceof HTMLElement ? event.target : null;
-        const pane = target?.matches('.tab-slide-panel, .desktop-split-pane, .desktop-right-panel')
-          ? target
-          : shell.querySelector<HTMLElement>(
-              '.tab-slide-panel:not([aria-hidden="true"]), .desktop-split-pane, .desktop-right-panel'
-            );
-        if (!pane) return;
-        const range = Math.max(1, pane.scrollHeight - pane.clientHeight);
-        const progress = Math.max(0, Math.min(1, pane.scrollTop / range));
-        shell.style.setProperty('--scene-progress', progress.toFixed(4));
-      });
-    };
-
-    document.addEventListener('scroll', syncSceneProgress, { capture: true, passive: true });
-    syncSceneProgress();
-    return () => {
-      document.removeEventListener('scroll', syncSceneProgress, { capture: true });
-      if (frame) cancelAnimationFrame(frame);
-      shell.style.removeProperty('--scene-progress');
-    };
-  }, [showLanding, activeTab, activeCountry]);
-
   // Scroll-driven dynamic header morphing: condense on downward scroll, expand on upward/top scroll
   useEffect(() => {
     if (showLanding) {
@@ -315,7 +282,6 @@ export default function App() {
         ...getPlacesByCountry('TW'),
         ...getPlacesByCountry('TH'),
         ...getPlacesByCountry('VN'),
-        ...getPlacesByCountry('PH'),
       ];
       const entry = resolveDirectEntry(
         window.location.search,
@@ -490,9 +456,7 @@ export default function App() {
                     ? 'TH_BANGKOK'
                     : safeCountry === 'VN'
                       ? 'VN_DANANG'
-                      : safeCountry === 'PH'
-                        ? 'PH_CEBU'
-                        : 'SEOUL';
+                      : 'SEOUL';
     const fallbackPlaceId =
       safeCountry === 'RU'
         ? 'ru-msk-01'
@@ -510,9 +474,7 @@ export default function App() {
                     ? 'th-bkk-01'
                     : safeCountry === 'VN'
                       ? 'vn-dad-01'
-                      : safeCountry === 'PH'
-                        ? 'ph-ceb-01'
-                        : 'sl-001';
+                      : 'sl-001';
     const defaultProvs = getProvincesByCountry(safeCountry);
     const defaultPlaces = getPlacesByCountry(safeCountry);
     const defaultCityId = defaultProvs[0]?.id ?? fallbackCityId;
@@ -1102,7 +1064,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
     <div
-      className={`app-shell cinematic-app app-reveal h-dvh flex flex-col overflow-clip ${
+      className={`app-shell app-reveal h-dvh flex flex-col overflow-clip ${
         isDesktopWorkspace ? 'is-desktop-workspace' : 'is-mobile-layout'
       }`}
     >
@@ -1260,7 +1222,6 @@ export default function App() {
             {/* Tab Panel 0: Explore */}
             <div
               data-tab-panel="explore"
-              data-experience-scene="destination"
               aria-hidden={activeTab !== 'explore'}
               inert={activeTab !== 'explore'}
               className="tab-slide-panel"
@@ -1273,7 +1234,6 @@ export default function App() {
             {/* Tab Panel 1: Route Planner + AI Planner */}
             <div
               data-tab-panel="route"
-              data-experience-scene="journey"
               aria-hidden={activeTab !== 'route'}
               inert={activeTab !== 'route'}
               className="tab-slide-panel"
@@ -1286,7 +1246,6 @@ export default function App() {
             {/* Tab Panel 2: Route Share & Curated Courses */}
             <div
               data-tab-panel="share"
-              data-experience-scene="boarding-pass"
               aria-hidden={activeTab !== 'share'}
               inert={activeTab !== 'share'}
               className="tab-slide-panel"
