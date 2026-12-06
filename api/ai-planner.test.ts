@@ -77,4 +77,31 @@ test('AI planner fallback generates Hong Kong and Macau itineraries cleanly with
   assert.equal(moRes.status, 200);
   assert.equal(moRes.body.source, 'fallback');
   assert.equal((moRes.body.days as unknown[]).length, 2);
+
+  await ensureCountryLoaded('TW');
+  const twRes = await handleAiPlannerRequest(
+    { prompt: 'Taipei 101, Jiufen and Sun Moon Lake 2d', daysCount: 2, lang: 'en', country: 'TW' },
+    { apiKey: '' }
+  );
+  assert.equal(twRes.status, 200);
+  assert.equal(twRes.body.source, 'fallback');
+  assert.equal((twRes.body.days as unknown[]).length, 2);
+
+  await ensureCountryLoaded('TH');
+  const thRes = await handleAiPlannerRequest(
+    { prompt: 'Bangkok Grand Palace and Chiang Mai cafes 2d', daysCount: 2, lang: 'en', country: 'TH' },
+    { apiKey: '' }
+  );
+  assert.equal(thRes.status, 200);
+  assert.equal(thRes.body.source, 'fallback');
+  assert.equal((thRes.body.days as unknown[]).length, 2);
+
+  await ensureCountryLoaded('VN');
+  const vnRes = await handleAiPlannerRequest(
+    { prompt: 'Da Nang Golden Bridge and Hoi An 2d', daysCount: 2, lang: 'en', country: 'VN' },
+    { apiKey: '' }
+  );
+  assert.equal(vnRes.status, 200);
+  assert.equal(vnRes.body.source, 'fallback');
+  assert.equal((vnRes.body.days as unknown[]).length, 2);
 });
