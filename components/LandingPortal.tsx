@@ -801,7 +801,7 @@ export function LandingPortal({
 
   return (
     <main
-      className={`landing-portal fixed inset-0 z-[70] flex h-[100dvh] w-full flex-col overflow-y-auto overflow-x-hidden px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 ${
+      className={`landing-portal landing-scroll-story fixed inset-0 z-[70] flex h-[100dvh] w-full flex-col overflow-y-auto overflow-x-hidden px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 ${
         sceneMode === 'night' ? 'is-night-window' : 'is-day-sky'
       } ${isExiting ? 'is-exiting' : ''}`}
       data-testid="landing-portal"
@@ -860,7 +860,85 @@ export function LandingPortal({
         </svg>
       </div>
 
+      <section
+        className="landing-cinematic-hero"
+        data-testid="landing-cinematic-hero"
+        aria-label="V.ROUTE cinematic introduction"
+        onPointerMove={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+          const y = (event.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+          event.currentTarget.style.setProperty('--pointer-x', `${x.toFixed(3)}`);
+          event.currentTarget.style.setProperty('--pointer-y', `${y.toFixed(3)}`);
+        }}
+        onPointerLeave={(event) => {
+          event.currentTarget.style.setProperty('--pointer-x', '0');
+          event.currentTarget.style.setProperty('--pointer-y', '0');
+        }}
+      >
+        <div className="landing-hero-topbar">
+          <a className="landing-hero-brand" href="#landing-destinations" onClick={(event) => {
+            event.preventDefault();
+            document.getElementById('landing-destinations')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }} aria-label="V.ROUTE home">
+            <img src="/icon.svg" alt="" />
+            <span>V.ROUTE</span>
+            <small>TRAVEL, IN MOTION</small>
+          </a>
+          <div className="landing-hero-top-actions">
+            <label className="landing-hero-language">
+              <span className="sr-only">{copy.language}</span>
+              <Globe2 aria-hidden="true" />
+              <select value={lang} onChange={(event) => onChangeLang(event.target.value as LanguageCode)} aria-label={copy.language}>
+                {LANGUAGES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select>
+              <ChevronDown aria-hidden="true" />
+            </label>
+            <button
+              type="button"
+              className="landing-hero-theme-toggle"
+              onClick={() => setSceneMode((current) => current === 'day' ? 'night' : 'day')}
+              aria-pressed={sceneMode === 'night'}
+              aria-label={sceneMode === 'night' ? sceneCopy.dayLabel : sceneCopy.nightLabel}
+              title={sceneMode === 'night' ? sceneCopy.dayLabel : sceneCopy.nightLabel}
+            >
+              {sceneMode === 'night' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+              <span>{sceneMode === 'night' ? sceneCopy.nightLabel : sceneCopy.dayLabel}</span>
+            </button>
+          </div>
+        </div>
+        <div className="landing-hero-atmosphere" aria-hidden="true">
+          <div className="landing-hero-cloud landing-hero-cloud-a" />
+          <div className="landing-hero-cloud landing-hero-cloud-b" />
+          <div className="landing-hero-cloud landing-hero-cloud-c" />
+          <div className="landing-hero-orbit landing-hero-orbit-a" />
+          <div className="landing-hero-orbit landing-hero-orbit-b" />
+          <div className="landing-hero-flight-path" />
+          <div className="landing-hero-plane-wrap">
+            <div className="landing-hero-plane"><Plane strokeWidth={0.75} /></div>
+            <span className="landing-hero-plane-glow" />
+          </div>
+          <div className="landing-hero-coordinate landing-hero-coordinate-a">37° 27′ N&nbsp; / &nbsp;126° 26′ E<br /><b>ICN · DEPARTURE</b></div>
+          <div className="landing-hero-coordinate landing-hero-coordinate-b">01 / 04<br /><b>THE WORLD IS OPEN</b></div>
+        </div>
+        <div className="landing-hero-copy">
+          <span className="landing-hero-overline"><i /> V.ROUTE · {sceneMode === 'night' ? sceneCopy.nightEyebrow : sceneCopy.dayEyebrow}</span>
+          <h2>{sceneMode === 'night' ? sceneCopy.nightHeadline : sceneCopy.dayHeadline}</h2>
+          <p>{sceneMode === 'night' ? sceneCopy.nightMessage : sceneCopy.dayMessage}</p>
+          <button
+            type="button"
+            className="landing-hero-cta"
+            onClick={() => document.getElementById('landing-destinations')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          >
+            <span>EXPLORE DESTINATIONS</span><span className="landing-hero-cta-icon">↘</span>
+          </button>
+          <div className="landing-hero-index"><b>01</b><span /> THE DEPARTURE</div>
+        </div>
+        <div className="landing-hero-bottomline" aria-hidden="true"><span>CURATED FOR THE CURIOUS</span><span>SCROLL TO BEGIN ↓</span><span>EST. V.ROUTE</span></div>
+      </section>
+
       <motion.div
+        id="landing-destinations"
         initial={{ y: 28, opacity: 0, scale: 0.975 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{
@@ -1659,6 +1737,30 @@ export function LandingPortal({
           </div>
         </section>
       </motion.div>
+
+      <section className="landing-night-window-scene" data-testid="landing-night-window-scene" aria-label="Night Window travel scene">
+        <div className="landing-night-window-copy">
+          <span className="landing-hero-overline"><i /> 02 · {sceneCopy.nightEyebrow}</span>
+          <h2>{sceneCopy.nightHeadline}</h2>
+          <p>{sceneCopy.nightMessage}</p>
+          <div className="landing-night-window-meta"><span>WINDOW SEAT</span><i /><span>YOUR NEXT DESTINATION</span></div>
+          <button type="button" className="landing-hero-cta landing-hero-cta-light" onClick={handleExploreSelected} disabled={isExiting}>
+            <span>{buttonLabel}</span><span className="landing-hero-cta-icon">↗</span>
+          </button>
+        </div>
+        <div className="landing-night-window-frame" aria-hidden="true">
+          <div className="landing-night-window-glass">
+            <div className="landing-night-moon" />
+            <div className="landing-night-skyline">
+              <i /><i /><i /><i /><i /><i /><i /><i /><i /><i />
+            </div>
+            <div className="landing-night-reflection" />
+          </div>
+          <div className="landing-window-rim" />
+          <div className="landing-window-label"><span>V.ROUTE</span><b>35° 10′ N · 129° 04′ E</b></div>
+        </div>
+        <div className="landing-night-footer"><span>THE WORLD, THROUGH YOUR WINDOW.</span><span>V.ROUTE © 2026</span></div>
+      </section>
     </main>
   );
 }
