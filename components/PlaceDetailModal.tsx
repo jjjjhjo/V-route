@@ -44,6 +44,7 @@ import {
 } from '../utils/placePhoto';
 import { formatTravelDuration } from '../utils/travelTime';
 import type { LanguageCode, PlaceItem, RouteDay } from '../types/kroute';
+import { NightWindowExperience } from './NightWindowExperience';
 
 interface PlaceDetailModalProps {
   lang: LanguageCode;
@@ -92,6 +93,7 @@ function PlaceDetailSheet({
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [nightWindowOpen, setNightWindowOpen] = useState(false);
   const [closeTargetY, setCloseTargetY] = useState<number | null>(null);
   const isClosing = closeTargetY !== null;
   const copyTimerRef = useRef<number | null>(null);
@@ -197,6 +199,7 @@ function PlaceDetailSheet({
   const isTaiwan = countryCode === 'TW';
   const isThailand = countryCode === 'TH';
   const isVietnam = countryCode === 'VN';
+  const isPhilippines = countryCode === 'PH';
   const isCafe = isCafePlace(place);
   const singleCityName = lang === 'ko' ? place.cityKo : place.cityEn;
   const resolvedImageUrl = normalizeHttpsUrl(
@@ -544,6 +547,12 @@ function PlaceDetailSheet({
             </motion.button>
           </div>
 
+          <button type="button" className="night-window-launch" onClick={() => setNightWindowOpen(true)} aria-label={lang === 'ko' ? 'Night Window 여행 장면 열기' : 'Open Night Window journey preview'}>
+            <span className="night-window-launch-art"><span className="night-window-launch-moon"/><span className="night-window-launch-horizon"/></span>
+            <span className="night-window-launch-copy"><small>V.ROUTE · INTERACTIVE JOURNEY</small><strong>{lang === 'ko' ? '창가에서 여행 미리보기' : 'See the journey from your window'}</strong><em>{lang === 'ko' ? '드래그해서 시간과 풍경을 바꿔보세요' : 'Drag through the changing scenery'}</em></span>
+            <span className="night-window-launch-arrow">↗</span>
+          </button>
+
           {/* 3. Full Description, Address & Multi-Day Pill Bar */}
           <div className="acrylic-3d-recessed rounded-[20px] p-3.5 space-y-3">
             <div>
@@ -672,7 +681,7 @@ function PlaceDetailSheet({
                   <ExternalLink className="h-3 w-3 shrink-0" />
                 </a>
               </div>
-            ) : isJapan || isSingapore || isHongKong || isMacau || isTaiwan || isThailand || isVietnam ? (
+            ) : isJapan || isSingapore || isHongKong || isMacau || isTaiwan || isThailand || isVietnam || isPhilippines ? (
               <div className="grid grid-cols-3 gap-2">
                 <a
                   href={buildExternalMapUrl('google', place, lang)}
@@ -766,7 +775,7 @@ function PlaceDetailSheet({
                   </span>
                   <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
                 </a>
-              ) : isJapan || isSingapore || isHongKong || isMacau || isTaiwan || isThailand || isVietnam ? (
+              ) : isJapan || isSingapore || isHongKong || isMacau || isTaiwan || isThailand || isVietnam || isPhilippines ? (
                 <a
                   href={buildExternalSocialUrl(
                     lang === 'ko' ? 'naverBlog' : 'googleReview',
@@ -824,6 +833,17 @@ function PlaceDetailSheet({
             </div>
           </div>
         </div>
+        {nightWindowOpen && (
+          <NightWindowExperience
+            lang={lang}
+            place={place}
+            onClose={() => setNightWindowOpen(false)}
+            onAddToTrip={() => {
+              onAddPlaceToDay(place.id, 0);
+              setNightWindowOpen(false);
+            }}
+          />
+        )}
       </motion.div>
     </motion.div>
   );

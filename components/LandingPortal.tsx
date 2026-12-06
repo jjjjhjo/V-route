@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, ChevronDown, Compass, Globe2, Map, MapPin } from 'lucide-react';
+import { ArrowDown, Check, ChevronDown, Compass, Globe2, Map, MapPin } from 'lucide-react';
 import { COPY, LANGUAGES } from '../data/copy';
 import { CONTINENT_COUNTRY_ORDER } from '../data/countryRegistry';
 import type { ContinentGroup, CountryCode, LanguageCode } from '../types/kroute';
 import { IOS_SPRING, IOS_TAP_SCALE } from '../utils/motionConfig';
 import { COUNTRY_CATALOG } from '../utils/multilingualSearch';
 import { GlobalSearchBar } from './GlobalSearchBar';
+import { SternaScene } from './SternaScene';
 import { LiquidSegmentedControl } from './LiquidSegmentedControl';
 
 type PortalMapMode = 'globe' | 'map';
@@ -744,6 +745,21 @@ export function LandingPortal({
       data-testid="landing-portal"
       aria-label="V.ROUTE"
     >
+      <section className="sterna-hero" aria-label="V-Route cinematic travel introduction">
+        <SternaScene />
+        <div className="sterna-hero-noise" />
+        <div className="sterna-flight-path" aria-hidden="true" />
+        <div className="sterna-hero-nav"><span className="sterna-mark"><img src="/icon.svg" alt=""/> V.ROUTE</span><span>THE ART OF GETTING THERE</span><span>EST. 2026</span></div>
+        <div className="sterna-hero-copy">
+          <span className="sterna-eyebrow">A JOURNEY BEYOND THE MAP</span>
+          <h2>{lang === 'ko' ? <>세상 위를 날아,<br/><em>나만의 장면으로.</em></> : <>Travel beyond<br/><em>the ordinary.</em></>}</h2>
+          <p>{lang === 'ko' ? '장소를 고르는 순간부터 여행은 시작됩니다.' : 'Your next journey begins long before arrival.'}</p>
+          <button type="button" onClick={() => document.getElementById('portal-explorer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+            {lang === 'ko' ? '여행 시작하기' : 'Begin your journey'} <ArrowDown size={16}/>
+          </button>
+        </div>
+        <div className="sterna-hero-meta"><span>01 / DISCOVER</span><span>SCROLL TO EXPLORE</span><span>35° 41′ N — 139° 41′ E</span></div>
+      </section>
       <div aria-hidden="true" className="landing-mesh landing-mesh-sky" />
       <div aria-hidden="true" className="landing-mesh landing-mesh-indigo" />
       <div aria-hidden="true" className="landing-globe-wrap">
@@ -796,7 +812,7 @@ export function LandingPortal({
           delay: 0.6,
           ...IOS_SPRING,
         }}
-        className="relative z-10 mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 sm:gap-3.5 pb-6"
+        id="portal-explorer" className="relative z-10 mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 sm:gap-3.5 pb-6 portal-explorer-content"
       >
         {/* Compact Brand Header + 6-Language Dropdown */}
         <header className="relative z-50 flex h-14 shrink-0 items-center justify-between gap-2 overflow-visible">
