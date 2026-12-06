@@ -3946,3 +3946,304 @@
   .landing-night-window-frame { animation: none !important; transition: none !important; }
   .landing-portal.landing-scroll-story { scroll-snap-type: none; scroll-behavior: auto; }
 }
+
+/* --------------------------------------------------------------------------
+   V.ROUTE 2026 — visible cinematic departure and destination atlas overhaul
+   The generated flight artwork is an original project asset. All existing
+   country selection, search, and route callbacks remain in the React tree.
+   -------------------------------------------------------------------------- */
+.landing-portal.landing-scroll-story {
+  scroll-padding-top: 0;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(111, 171, 217, .5) rgba(4, 17, 31, .6);
+}
+.landing-portal .landing-cinematic-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  grid-template-rows: auto 1fr auto;
+  width: 100%;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding: clamp(22px, 3.5vw, 54px) clamp(22px, 6.2vw, 100px) clamp(24px, 3vw, 46px);
+  background:
+    radial-gradient(70% 70% at 78% 53%, rgba(56, 140, 205, .17), transparent 72%),
+    linear-gradient(115deg, #061525 0%, #0a2440 55%, #123a5b 100%);
+  color: #f3f8ff;
+}
+.landing-portal .landing-cinematic-hero::before {
+  z-index: 0;
+  opacity: .16;
+  background-size: 72px 72px;
+  mask-image: linear-gradient(90deg, transparent, #000 58%, transparent);
+}
+.landing-portal .landing-cinematic-hero::after {
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(4, 17, 31, .94) 0%, rgba(5, 22, 39, .86) 31%, rgba(5, 22, 39, .18) 64%, rgba(5, 22, 39, .06) 100%),
+    linear-gradient(0deg, rgba(4, 17, 31, .58), transparent 26%, transparent 80%, rgba(4,17,31,.16));
+}
+.landing-hero-art {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  width: min(76%, 1380px);
+  height: 100%;
+  object-fit: cover;
+  object-position: center 38%;
+  opacity: .98;
+  filter: saturate(1.12) contrast(1.035);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.28) 13%, #000 37%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.28) 13%, #000 37%);
+  animation: vr-flight-art-enter 1.4s cubic-bezier(.18,.68,.25,1) both;
+}
+.landing-portal .landing-hero-topbar,
+.landing-portal .landing-hero-copy,
+.landing-portal .landing-hero-bottomline {
+  z-index: 4;
+}
+.landing-portal .landing-hero-brand,
+.landing-portal .landing-hero-brand > span {
+  color: #f4f9ff !important;
+}
+.landing-portal .landing-hero-brand small { color: rgba(211,232,250,.66); border-color: rgba(211,232,250,.26); }
+.landing-portal .landing-hero-language,
+.landing-portal .landing-hero-theme-toggle {
+  color: #edf7ff;
+  border-color: rgba(210,234,252,.27);
+  background: rgba(8, 30, 52, .42);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 12px 28px rgba(0,0,0,.16);
+}
+.landing-portal .landing-hero-language select { color: #f4f9ff; }
+.landing-portal .landing-hero-language select option { color: #0d243a; }
+.landing-portal .landing-hero-copy {
+  grid-column: 1;
+  max-width: 650px;
+  padding: 0 0 clamp(50px, 9vh, 100px);
+  transform: translate3d(calc(var(--pointer-x) * -5px), calc(var(--pointer-y) * -4px), 0);
+}
+.landing-portal .landing-hero-overline { color: rgba(197,226,248,.76); }
+.landing-portal .landing-hero-overline i { background: #82d6ff; box-shadow: 0 0 0 5px rgba(130,214,255,.13), 0 0 20px rgba(130,214,255,.65); }
+.landing-portal .landing-hero-copy h2 {
+  max-width: 660px;
+  color: #f6fbff;
+  font-size: clamp(54px, 6.2vw, 102px);
+  font-weight: 680;
+  line-height: .99;
+  letter-spacing: -.075em;
+  text-shadow: 0 10px 42px rgba(0,0,0,.22);
+}
+.landing-portal .landing-hero-copy h2 em { color: #a9ddff; }
+.landing-portal .landing-hero-copy p { color: rgba(215,234,250,.78); font-size: clamp(14px, 1.2vw, 18px); }
+.landing-portal .landing-hero-cta {
+  min-height: 60px;
+  margin-top: 34px;
+  border: 1px solid rgba(185,225,251,.3);
+  background: linear-gradient(110deg, #126ca5, #2458b5 65%, #4e51bd);
+  box-shadow: 0 16px 42px rgba(0,72,137,.34), inset 0 1px 0 rgba(255,255,255,.24);
+}
+.landing-portal .landing-hero-index,
+.landing-portal .landing-hero-bottomline { color: rgba(196,222,244,.56); }
+.landing-portal .landing-hero-index b { color: #9cddff; }
+.landing-portal .landing-hero-index span { background: rgba(159,210,242,.35); }
+.landing-portal .landing-hero-bottomline { border-color: rgba(184,219,245,.17); }
+.landing-portal .landing-hero-atmosphere { z-index: 2; opacity: .42; pointer-events: none; }
+.landing-portal .landing-hero-plane-wrap { display: none; }
+.landing-portal .landing-hero-cloud { opacity: .16; filter: blur(30px); }
+.landing-portal .landing-hero-coordinate { color: rgba(213,237,255,.6); }
+.landing-portal .landing-hero-coordinate b { color: rgba(213,237,255,.76); }
+
+/* Atlas chapter: the globe is a large navigation instrument, not the old small card. */
+.landing-portal .landing-experience-shell {
+  width: min(100%, 1480px) !important;
+  max-width: 1480px !important;
+  min-height: 100svh;
+  grid-template-columns: minmax(330px, .78fr) minmax(570px, 1.22fr);
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 18px 42px !important;
+  padding: clamp(48px, 7vh, 86px) clamp(18px, 4.8vw, 72px) !important;
+}
+.landing-portal .landing-experience-shell > header {
+  padding-bottom: 20px;
+  border-bottom-color: rgba(191,223,246,.12);
+}
+.landing-portal .landing-story-intro { grid-column: 1; grid-row: 2; }
+.landing-portal .landing-story-headline {
+  max-width: 570px;
+  margin-top: 16px;
+  font-size: clamp(40px, 4.5vw, 66px);
+  letter-spacing: -.07em;
+}
+.landing-portal .landing-story-intro p { max-width: 470px; font-size: 15px; color: #b5cadd; }
+.landing-portal .landing-search-wrap { grid-column: 1; grid-row: 3; align-self: start; }
+.landing-portal .landing-mode-toggle { grid-column: 1; grid-row: 4; }
+.landing-portal .landing-glass-card.ios-glass-dock {
+  grid-column: 2;
+  grid-row: 2 / 5;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.22fr) minmax(230px, .78fr);
+  grid-template-rows: 12px 1fr auto;
+  align-content: stretch;
+  align-items: stretch;
+  gap: 14px 18px;
+  min-height: 650px;
+  padding: 22px !important;
+  overflow: visible;
+}
+.landing-portal .landing-glass-card .glass-drag-handle { grid-column: 1 / -1; grid-row: 1; }
+.landing-portal .landing-glass-card .squircle-inner-16 { grid-row: 2; }
+.landing-portal .landing-glass-card .landing-continent-picker { grid-row: 2; }
+.landing-portal .landing-glass-card > div:last-child { grid-row: 3; }
+.landing-portal .landing-glass-card .squircle-inner-16 {
+  grid-column: 1;
+  grid-row: 2;
+  height: 100% !important;
+  min-height: 510px;
+  align-self: stretch;
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse at 50% 47%, rgba(22,111,164,.26), transparent 62%),
+    linear-gradient(145deg, #061a2d, #0a2944 58%, #07182b) !important;
+}
+.landing-portal .landing-glass-card .squircle-inner-16 canvas { filter: drop-shadow(0 0 30px rgba(64,177,238,.16)); }
+.landing-portal .landing-glass-card .landing-continent-picker {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: stretch;
+  margin: 0 !important;
+  padding: 18px 16px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid rgba(180,218,245,.16) !important;
+  border-radius: 23px;
+  background: rgba(3,17,31,.48) !important;
+}
+.landing-portal .landing-continent-picker > div { align-items: flex-start; gap: 8px 6px; }
+.landing-portal .landing-continent-picker > div > span { min-width: 100%; padding-bottom: 4px; color: #82b4d7 !important; font-size: 9px; }
+.landing-portal .landing-continent-picker button {
+  padding: 7px 10px !important;
+  font-size: 11px !important;
+  border-radius: 999px !important;
+}
+.landing-portal .landing-glass-card > div:last-child {
+  grid-column: 2;
+  grid-row: 3;
+  justify-content: stretch;
+  padding-top: 0;
+}
+.landing-portal .landing-primary-button { width: 100%; max-width: none; }
+.landing-portal .landing-mode-toggle { width: min(100%, 360px); }
+
+/* Night Window gets an independent night-time scene, with layered reflections. */
+.landing-portal .landing-night-window-scene {
+  min-height: 100svh;
+  background:
+    radial-gradient(60% 75% at 78% 50%, rgba(44,99,160,.29), transparent 70%),
+    radial-gradient(38% 55% at 16% 85%, rgba(15,53,87,.28), transparent 68%),
+    linear-gradient(145deg, #020711 0%, #08162b 45%, #10253d 100%);
+}
+.landing-portal .landing-night-window-frame {
+  width: min(100%, 840px);
+  aspect-ratio: 1.25 / 1;
+  border-radius: 42% 42% 30% 30% / 37% 37% 26% 26%;
+  box-shadow: inset 0 3px 3px rgba(255,255,255,.38), inset 0 -26px 50px rgba(0,0,0,.48), 0 48px 120px rgba(0,0,0,.52), 0 0 90px rgba(62,141,210,.14);
+}
+.landing-portal .landing-night-window-glass {
+  background:
+    radial-gradient(circle at 70% 22%, rgba(232,242,255,.95) 0 1.1%, rgba(136,184,230,.22) 1.7% 8%, transparent 9%),
+    radial-gradient(ellipse at 50% 75%, rgba(39,109,173,.62), transparent 68%),
+    linear-gradient(180deg, #061329 0%, #0a2142 48%, #152945 100%);
+}
+.landing-portal .landing-night-window-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(108deg, transparent 0 22%, rgba(255,255,255,.035) 23%, transparent 25%), linear-gradient(180deg, rgba(255,255,255,.1), transparent 30%, rgba(0,0,0,.14));
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+@keyframes vr-flight-art-enter {
+  from { opacity: 0; transform: translate3d(5%, 1%, 0) scale(1.06); }
+  to { opacity: .98; transform: translate3d(0,0,0) scale(1); }
+}
+@media (max-width: 1024px) {
+  .landing-portal .landing-experience-shell {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto;
+    min-height: auto;
+    gap: 16px !important;
+    padding: 54px 20px 74px !important;
+  }
+  .landing-portal .landing-experience-shell > header,
+  .landing-portal .landing-story-intro,
+  .landing-portal .landing-search-wrap,
+  .landing-portal .landing-mode-toggle,
+  .landing-portal .landing-glass-card.ios-glass-dock {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .landing-portal .landing-glass-card.ios-glass-dock {
+    display: grid !important;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(320px, 1fr) auto auto;
+    min-height: 0;
+  }
+  .landing-portal .landing-glass-card .glass-drag-handle { grid-column: 1; grid-row: 1; }
+  .landing-portal .landing-glass-card .squircle-inner-16 { grid-column: 1; grid-row: 2; min-height: 330px; height: clamp(330px, 48vh, 440px) !important; }
+  .landing-portal .landing-glass-card .landing-continent-picker { grid-column: 1; grid-row: 3; }
+  .landing-portal .landing-glass-card > div:last-child { grid-column: 1; grid-row: 4; }
+}
+@media (max-width: 900px) {
+  .landing-portal .landing-cinematic-hero {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    padding: 20px 20px 24px;
+  }
+  .landing-hero-art {
+    width: 100%;
+    height: 64%;
+    top: 6%;
+    object-position: 50% 34%;
+    opacity: .78;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.9) 55%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.9) 55%, transparent 100%);
+  }
+  .landing-portal .landing-cinematic-hero::after {
+    background: linear-gradient(180deg, rgba(3,13,25,.13) 0%, rgba(3,13,25,.06) 28%, rgba(3,13,25,.84) 70%, #061525 100%);
+  }
+  .landing-portal .landing-hero-copy { grid-column: 1; grid-row: 2; align-self: end; max-width: 680px; padding: 0 0 7vh; }
+  .landing-portal .landing-hero-copy h2 { font-size: clamp(46px, 10vw, 76px); }
+  .landing-hero-atmosphere { display: none; }
+}
+@media (max-width: 600px) {
+  .landing-portal .landing-hero-copy { padding-bottom: 4vh; }
+  .landing-portal .landing-hero-copy h2 { font-size: clamp(42px, 12vw, 59px); }
+  .landing-portal .landing-hero-bottomline span:first-child { display: none; }
+  .landing-portal .landing-hero-bottomline { justify-content: space-between; }
+  .landing-portal .landing-experience-shell { padding-inline: 15px !important; }
+  .landing-portal .landing-glass-card.ios-glass-dock { padding: 13px !important; border-radius: 25px; }
+  .landing-portal .landing-night-window-scene { padding: 68px 18px 22px; }
+}
+
+.landing-portal.is-night-window .landing-cinematic-hero {
+  background:
+    radial-gradient(60% 70% at 77% 48%, rgba(41,74,126,.25), transparent 72%),
+    linear-gradient(118deg, #020710 0%, #08162a 55%, #111e35 100%);
+}
+.landing-portal.is-night-window .landing-hero-art {
+  filter: brightness(.56) saturate(.72) contrast(1.08);
+  opacity: .7;
+}
+.landing-portal.is-night-window .landing-cinematic-hero::after {
+  background:
+    linear-gradient(90deg, rgba(1,7,17,.97) 0%, rgba(2,11,24,.86) 35%, rgba(3,12,27,.46) 70%, rgba(3,12,27,.2) 100%),
+    linear-gradient(0deg, rgba(1,7,17,.65), transparent 45%);
+}
+.landing-portal.is-night-window .landing-hero-copy h2 em { color: #a9c9ed; }
