@@ -33,8 +33,8 @@ export default defineConfig(() => {
           short_name: 'V.ROUTE',
           description:
             '한국·일본·러시아·싱가포르·홍콩·마카오의 명소·맛집·카페를 탐색하고 나만의 동선을 완성하는 6개 국어 여행 플래너',
-          theme_color: '#EFF6FF',
-          background_color: '#EFF6FF',
+          theme_color: '#061525',
+          background_color: '#061525',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -61,7 +61,7 @@ export default defineConfig(() => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,json}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2,json}'],
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {

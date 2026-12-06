@@ -22,29 +22,26 @@ npm run build
 npm run preview
 ```
 
-`npm run build` creates the deployable client bundle in `dist/`. The existing Vercel configuration is retained in this repository.
+`npm run build` creates the deployable client bundle in `dist/`. The existing Vercel configuration and server/API routes are retained.
 
 ## Environment variables
 
-Copy `.env.example` to `.env.local` and fill only the environment variables required by the services you enable. Never commit `.env`, `.env.local`, API tokens, private keys, or credentials. `.gitignore` excludes local environment files by default.
+Copy `.env.example` to `.env.local` and fill only the environment variables required by the services you enable. Never commit `.env`, `.env.local`, API tokens, private keys, or credentials. `.gitignore` excludes local environment files, build outputs, and AI Studio temporary artifacts.
 
 ## GitHub update
 
-When updating an existing repository, copy the contents of this project directory into the root of the existing repository. Do not upload `node_modules/`, `dist/`, or local `.env` files. Keep the existing repository's visibility and branch settings unchanged. Review the changed-file list before committing and pushing.
+When updating an existing repository, copy the contents of this project directory into the root of the existing repository. Keep the existing `.git` directory. Do not upload `node_modules/`, `dist/`, `dev-dist/`, `.aistudio/`, or local `.env` files. Review the changed-file list before committing and pushing.
 
-## Product and design notes
+## Design implementation
 
-The presentation layer has been redesigned around a cinematic travel narrative:
+The landing experience is composed as three distinct, vertically scrollable chapters:
 
-- Departure: full-screen sky, aircraft silhouette, layered clouds, flight path, pointer parallax, and a day/night atmosphere switch.
-- Destination Atlas: interactive country globe and flat-map picker, multilingual search, country selector, and existing country entry handlers.
-- Night Window: a dedicated night-city/window scene that continues into the destination experience.
-- Explore: destination atlas and city/place details use a dark, framed map/window visual language.
-- Journey: itinerary editor is styled as a journey log and boarding pass.
-- Share: route sharing and curated travel routes use a ticket-like presentation.
+1. **Departure** — a full-viewport aircraft-and-cloud hero with a dedicated generated flight image, day/night scene control, pointer response, and a scroll-to-destinations action.
+2. **Destination Atlas** — a wide two-column exploration cockpit: multilingual search and story copy on the left, a larger interactive dark globe/flat map on the right, and a separate country selector panel. The existing country selection callbacks are retained.
+3. **Night Window** — a separate dark window-seat scene with a night skyline, moonlight, glass reflections, and a route-entry action.
 
-The redesign is implemented in the existing React components and CSS. The application state, country data, place search, itinerary editing, route optimisation, calendar export, and share handlers remain in the existing feature components.
+The post-landing application also uses the cinematic dark material system for the existing explore, place detail, itinerary, and share surfaces. The rework changes the presentation layer; it does not replace the country catalogue, place data, search algorithms, itinerary state, route optimisation, calendar export, or share handlers.
 
-## Supported countries and data
+## Countries and data
 
-Country data and the country registry remain the source of truth. The Philippines data repair includes country entry wiring, search/overview integration, and unique Bohol place IDs. Use the existing automated test scripts after installing dependencies to validate the current project.
+Country data and the country registry remain the source of truth. The Philippines repair includes country entry wiring, search/overview integration, unique Bohol place IDs, and country data tests. Run the test commands above after installing dependencies to validate the complete project in the target environment.
