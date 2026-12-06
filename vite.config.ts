@@ -69,12 +69,12 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
-              urlPattern: /^https:\/\/upload\.wikimedia\.org\/.*/i,
+              urlPattern: /^https:\/\/(?:upload|thumb)\.wikimedia\.org\/.*/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'wikimedia-photos-cache',
                 expiration: {
-                  maxEntries: 80,
+                  maxEntries: 160,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
@@ -83,13 +83,13 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /^https:\/\/(?:ko|en|ru)\.wikipedia\.org\/w\/api\.php.*/i,
+              urlPattern: /^https:\/\/(?:ko|en|ja|ru)\.wikipedia\.org\/(?:w\/api\.php|api\/rest_v1\/page\/summary\/).*/i,
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'wikipedia-api-cache',
                 networkTimeoutSeconds: 4,
                 expiration: {
-                  maxEntries: 80,
+                  maxEntries: 120,
                   maxAgeSeconds: 60 * 60 * 24 * 14,
                 },
                 cacheableResponse: {
@@ -106,20 +106,6 @@ export default defineConfig(() => {
                 expiration: {
                   maxEntries: 80,
                   maxAgeSeconds: 60 * 60 * 24 * 14,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/tong\.visitkorea\.or\.kr\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'tourapi-photos-cache',
-                expiration: {
-                  maxEntries: 120,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

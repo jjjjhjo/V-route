@@ -5,7 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkIpRateLimit } from './api/_security.ts';
 import { handleAiPlannerRequest } from './api/ai-planner.ts';
-import { handleTourRequest } from './api/tour.ts';
 import { loadRussiaGeometry } from './api/russia-geometry.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -31,7 +30,7 @@ async function startServer() {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ko.wikipedia.org https://en.wikipedia.org https://ru.wikipedia.org https://commons.wikimedia.org; base-uri 'self'; form-action 'self' https://calendar.google.com; object-src 'none'; upgrade-insecure-requests"
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ko.wikipedia.org https://en.wikipedia.org https://ja.wikipedia.org https://ru.wikipedia.org https://commons.wikimedia.org; base-uri 'self'; form-action 'self' https://calendar.google.com; object-src 'none'; upgrade-insecure-requests"
     );
     if (_req.secure) res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
     res.setHeader(
@@ -90,40 +89,6 @@ Sitemap: https://vroute.ai.studio/sitemap.xml
       return res.status(result.status).json(result.body);
     } catch {
       return res.status(500).json({ error: 'PLANNER_ERROR', message: 'Unable to process request.' });
-    }
-  });
-
-  app.all('/api/tour', async (req, res) => {
-    if (req.method !== 'GET') {
-      res.setHeader('Allow', 'GET');
-      return res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'Only GET requests are allowed.' });
-    }
-    const limit = checkIpRateLimit(req.ip || 'unknown');
-    if (!limit.allowed) {
-      res.setHeader('Retry-After', String(limit.retryAfterSec));
-      return res.status(429).json({
-        error: 'RATE_LIMIT_EXCEEDED',
-        message: 'Too many requests. Please try again shortly.',
-      });
-    }
-    try {
-      const result = await handleTourRequest({
-        endpoint: req.query.endpoint,
-        keyword: req.query.keyword,
-        areaCode: req.query.areaCode,
-        sigunguCode: req.query.sigunguCode,
-        contentId: req.query.contentId,
-        contentTypeId: req.query.contentTypeId,
-        arrange: req.query.arrange,
-        numOfRows: req.query.numOfRows,
-        pageNo: req.query.pageNo,
-        mapX: req.query.mapX,
-        mapY: req.query.mapY,
-        radius: req.query.radius,
-      });
-      return res.status(result.status).json(result.body);
-    } catch {
-      return res.status(500).json({ error: 'TOUR_PROXY_ERROR', message: 'Unable to process request.' });
     }
   });
 

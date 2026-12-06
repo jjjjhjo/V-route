@@ -40,7 +40,7 @@ The in-memory rate limiter has a hard 5,000-address cap and periodic expiry clea
 
 The country overview and region-detail map use the same custom SVG vector-map presentation for Korea and Russia. Russia no longer falls back to street-map tiles in either of those exploration stages. Its country outline and 86 administrative areas are loaded through the same-origin `/api/russia-geometry` endpoint, cached at the server/CDN, and drawn in the app's vector atlas. The four curated Russian hubs are joined to Natural Earth administrative areas by ISO 3166-2 codes. The source geography is Natural Earth (1:50m country outline and 1:10m admin-1 divisions), distributed in the public domain; boundaries are generalized for map display, not for legal or cadastral use. The route-planning and place-detail mini-maps remain shared interactive street maps for both countries.
 
-The exploration UI uses a spatial dashboard treatment: warm neutral ambient canvas, translucent floating panels, crisp high-contrast reading areas, pale map stages, and restrained blue/coral accents. The landing portal keeps the V.ROUTE globe and language selector while using a warmer layered-glass finish.
+The exploration UI now uses a cinematic night-sky visual system: deep navy ambient layers, translucent window-like panels, soft atmospheric lighting, and restrained icy-blue highlights. The landing portal combines the interactive V.ROUTE globe, six-language selector, destination search, airplane/cloud motifs, and Day Sky / Night Window scene switching. The explore, itinerary, and share workspaces use the same glass surface language while retaining the existing country catalogs and travel workflows.
 
 
 ## Video-reference dashboard and map parity (2026-12-02)
@@ -50,3 +50,34 @@ The explore dashboard now follows the uploaded visual reference: warm ivory map 
 Russia's country and region exploration maps use a custom SVG vector rendering path rather than a Russia-only street-tile map. The country overview uses the Russia outline; the regional view uses the selected administrative polygon and the same 360×250 viewBox, visual pin treatment, hover selection, active-place connector, and card flow as South Korea. Russia's active-place connector now follows the selected/hovered SVG pin just like Korea. The route-planner and place-detail street maps remain shared across countries and are not part of the country/region vector atlas.
 
 Russia boundary geometry is requested server-side from PiSpace's Natural Earth GeoJSON download endpoints and cached for 24 hours. The data provider describes the country outline as Natural Earth 1:50m and 86 administrative areas as 1:10m, WGS84, public domain, and generalized for mapping rather than legal/survey use: https://maps.pispace.eu/data/russia/. The map data is not bundled locally, so an upstream outage can temporarily prevent the Russia vector atlas from loading; the UI shows a retry state rather than silently falling back to a different map style.
+
+
+## Cinematic interface update (2026-12-06)
+
+The current interface refresh is a presentation-layer update inspired by the scroll-led travel storytelling of Sterna and the Night Window card reference. It does not replace the existing travel data model or booking, map, search, itinerary, sharing, calendar-export, and external-link handlers.
+
+- Landing: bilingual/multilingual scene copy, Day Sky / Night Window toggle, flight and cloud motifs, globe selection, country search, and responsive desktop/mobile layouts.
+- Destination exploration: dark glass map frames and scene labels for country overview and region detail.
+- Journey planner: Boarding Pass-inspired glass surfaces and a Journey Log scene marker.
+- Share: ticket-inspired surface treatment and a Boarding Pass scene marker.
+- Accessibility: visible keyboard focus styles and reduced-motion handling for relevant effects.
+
+The current cinematic animation layer uses CSS and Motion. It is not a one-to-one reproduction of Sterna's Three.js/WebGL volumetric cloud and camera sequence.
+
+### Philippines integration repair
+
+The Philippines catalog is connected to the country registry, landing globe/map and country picker, global search, header country label, map overview and region geometry, desktop travel guide, and itinerary presets. Eighteen Bohol place IDs that collided with Cebu IDs were changed from the `ph-ceb-*` namespace to `ph-boh-*`. A dedicated data test checks the five region catalogs and 100 place IDs for duplicates.
+
+### Final handoff verification
+
+Run these commands after installing dependencies on a machine with npm registry access:
+
+```bash
+npm install
+npm test
+npm run lint
+npm run build
+npm run dev
+```
+
+In the preparation environment, all 163 TypeScript/TSX source files passed syntax transpilation and `src/index.css` parsed without CSS syntax errors. A fallback Node test run with a temporary React import shim reported 88/98 passing; eight failures are existing travel-guide count assertions (the guide data currently has two entries where those tests expect four or five), and two utility test files could not be resolved by the fallback Node/ts-node ESM runner because the project uses extensionless imports and normally runs tests with `tsx`. The official `npm test`, `npm run lint`, production Vite build, and browser runtime were not verified here because package installation could not reach the npm registry. These checks should be run after `npm install` in a network-enabled development environment.
