@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ChevronDown, Compass, Globe2, Map, MapPin, Moon, Plane, Sun } from 'lucide-react';
 import { COPY, LANGUAGES } from '../data/copy';
@@ -253,7 +253,7 @@ function drawGlobePin(
 
     ctx.beginPath();
     ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#1D4ED8';
+    ctx.fillStyle = '#a9e4ff';
     ctx.fill();
     ctx.lineWidth = 2.2;
     ctx.strokeStyle = '#ffffff';
@@ -261,7 +261,7 @@ function drawGlobePin(
 
     ctx.font = '700 11.5px Pretendard, Inter, system-ui, sans-serif';
     ctx.lineWidth = 3.5;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.strokeStyle = 'rgba(3, 17, 31, 0.92)';
     ctx.fillStyle = '#1D4ED8';
   } else {
     ctx.beginPath();
@@ -279,8 +279,8 @@ function drawGlobePin(
 
     ctx.font = '600 10.5px Pretendard, Inter, system-ui, sans-serif';
     ctx.lineWidth = 3.0;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.strokeStyle = 'rgba(3, 17, 31, 0.96)';
+    ctx.fillStyle = 'rgba(231, 246, 255, 0.98)';
   }
 
   let lx = pt.x;
@@ -332,6 +332,17 @@ export function LandingPortal({
   const [mode, setMode] = useState<PortalMapMode>('globe');
   const [sceneMode, setSceneMode] = useState<PortalSceneMode>('day');
   const [isExiting, setIsExiting] = useState(false);
+  const portalRootRef = useRef<HTMLElement | null>(null);
+
+  // Always start the landing story at its opening scene. Embedded previews and
+  // browsers can restore the previous scroll position of a fixed scroll pane.
+  useLayoutEffect(() => {
+    const root = portalRootRef.current;
+    if (!root) return;
+    // Reset before paint so an embedded preview cannot open on the old atlas panel.
+    root.scrollTop = 0;
+    root.scrollLeft = 0;
+  }, []);
 
   useEffect(() => {
     selectedCountryRef.current = selectedCountry;
@@ -573,16 +584,16 @@ export function LandingPortal({
         cy,
         radius
       );
-      sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
-      sphereGrad.addColorStop(0.55, 'rgba(186, 230, 253, 0.44)');
-      sphereGrad.addColorStop(1, 'rgba(56, 189, 248, 0.24)');
+      sphereGrad.addColorStop(0, 'rgba(118, 205, 247, 0.34)');
+      sphereGrad.addColorStop(0.55, 'rgba(31, 116, 164, 0.42)');
+      sphereGrad.addColorStop(1, 'rgba(2, 19, 35, 0.96)');
 
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.fillStyle = sphereGrad;
       ctx.fill();
       ctx.lineWidth = 1.4;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.strokeStyle = 'rgba(142, 218, 255, 0.58)';
       ctx.stroke();
 
       // Clip inside globe
@@ -592,7 +603,7 @@ export function LandingPortal({
       ctx.clip();
 
       // Subtle latitude / longitude wireframe
-      ctx.strokeStyle = 'rgba(2, 132, 199, 0.16)';
+      ctx.strokeStyle = 'rgba(114, 205, 249, 0.24)';
       ctx.lineWidth = 0.8;
       for (let lat = -60; lat <= 60; lat += 30) {
         ctx.beginPath();
@@ -648,8 +659,8 @@ export function LandingPortal({
             started = false;
           }
         }
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
-        ctx.strokeStyle = 'rgba(14, 165, 233, 0.50)';
+        ctx.fillStyle = 'rgba(21, 93, 137, 0.32)';
+        ctx.strokeStyle = 'rgba(98, 198, 244, 0.68)';
         ctx.lineWidth = 1.1;
         ctx.fill();
         ctx.stroke();
@@ -801,6 +812,7 @@ export function LandingPortal({
 
   return (
     <main
+      ref={portalRootRef}
       className={`landing-portal landing-scroll-story fixed inset-0 z-[70] flex h-[100dvh] w-full flex-col overflow-y-auto overflow-x-hidden px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 ${
         sceneMode === 'night' ? 'is-night-window' : 'is-day-sky'
       } ${isExiting ? 'is-exiting' : ''}`}
@@ -876,6 +888,13 @@ export function LandingPortal({
           event.currentTarget.style.setProperty('--pointer-y', '0');
         }}
       >
+        <img
+          className="landing-hero-art"
+          src="/assets/vroute-flight-hero.webp"
+          alt=""
+          aria-hidden="true"
+          fetchPriority="high"
+        />
         <div className="landing-hero-topbar">
           <a className="landing-hero-brand" href="#landing-destinations" onClick={(event) => {
             event.preventDefault();
@@ -1266,11 +1285,11 @@ export function LandingPortal({
                   data-testid="country-flat-map"
                   viewBox="0 0 640 300"
                   preserveAspectRatio="xMidYMid meet"
-                  className="h-full w-full rounded-2xl bg-slate-100/45 select-none"
+                  className="h-full w-full rounded-2xl bg-transparent select-none"
                 >
                   <g
-                    fill="rgba(255, 255, 255, 0.72)"
-                    stroke="rgba(0, 122, 255, 0.42)"
+                    fill="rgba(23, 92, 135, 0.48)"
+                    stroke="rgba(113, 205, 249, 0.62)"
                     strokeWidth="1.2"
                     strokeLinejoin="round"
                   >
@@ -1317,8 +1336,8 @@ export function LandingPortal({
                           textAnchor="middle"
                           fontSize="11.5"
                           fontWeight="700"
-                          fill="#1D4ED8"
-                          stroke="rgba(255,255,255,0.92)"
+                          fill="#a9e4ff"
+                          stroke="rgba(3,17,31,0.96)"
                           strokeWidth="3.2"
                           paintOrder="stroke"
                         >
@@ -1335,8 +1354,8 @@ export function LandingPortal({
                           textAnchor="middle"
                           fontSize="10.5"
                           fontWeight="600"
-                          fill="rgba(15, 23, 42, 0.82)"
-                          stroke="rgba(255,255,255,0.90)"
+                          fill="rgba(231, 246, 255, 0.98)"
+                          stroke="rgba(3,17,31,0.96)"
                           strokeWidth="2.8"
                           paintOrder="stroke"
                         >
@@ -1375,8 +1394,8 @@ export function LandingPortal({
                           textAnchor="start"
                           fontSize="11.5"
                           fontWeight="700"
-                          fill="#1D4ED8"
-                          stroke="rgba(255,255,255,0.92)"
+                          fill="#a9e4ff"
+                          stroke="rgba(3,17,31,0.96)"
                           strokeWidth="3.2"
                           paintOrder="stroke"
                         >
@@ -1393,8 +1412,8 @@ export function LandingPortal({
                           textAnchor="start"
                           fontSize="10.5"
                           fontWeight="600"
-                          fill="rgba(15, 23, 42, 0.82)"
-                          stroke="rgba(255,255,255,0.90)"
+                          fill="rgba(231, 246, 255, 0.98)"
+                          stroke="rgba(3,17,31,0.96)"
                           strokeWidth="2.8"
                           paintOrder="stroke"
                         >
@@ -1433,8 +1452,8 @@ export function LandingPortal({
                           textAnchor="middle"
                           fontSize="11.5"
                           fontWeight="700"
-                          fill="#1D4ED8"
-                          stroke="rgba(255,255,255,0.92)"
+                          fill="#a9e4ff"
+                          stroke="rgba(3,17,31,0.96)"
                           strokeWidth="3.2"
                           paintOrder="stroke"
                         >
@@ -1451,8 +1470,8 @@ export function LandingPortal({
                           textAnchor="middle"
                           fontSize="10.5"
                           fontWeight="600"
-                          fill="rgba(15, 23, 42, 0.82)"
-                          stroke="rgba(255,255,255,0.90)"
+                          fill="rgba(231, 246, 255, 0.98)"
+                          stroke="rgba(3,17,31,0.96)"
                           strokeWidth="2.8"
                           paintOrder="stroke"
                         >
@@ -1481,13 +1500,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="0" y="16" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryHongKong}</text>
+                        <text x="0" y="16" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryHongKong}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="0" y="15" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryHongKong}</text>
+                        <text x="0" y="15" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryHongKong}</text>
                       </>
                     )}
                   </g>
@@ -1511,13 +1530,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="-10" y="4" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryMacau}</text>
+                        <text x="-10" y="4" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryMacau}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="-9" y="3.5" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryMacau}</text>
+                        <text x="-9" y="3.5" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryMacau}</text>
                       </>
                     )}
                   </g>
@@ -1541,13 +1560,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="0" y="18" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countrySingapore}</text>
+                        <text x="0" y="18" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countrySingapore}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="0" y="16" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countrySingapore}</text>
+                        <text x="0" y="16" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countrySingapore}</text>
                       </>
                     )}
                   </g>
@@ -1570,13 +1589,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="10" y="3.5" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryTaiwan}</text>
+                        <text x="10" y="3.5" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryTaiwan}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="9" y="3" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryTaiwan}</text>
+                        <text x="9" y="3" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryTaiwan}</text>
                       </>
                     )}
                   </g>
@@ -1599,13 +1618,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="-10" y="3.5" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryThailand}</text>
+                        <text x="-10" y="3.5" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryThailand}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="-9" y="3" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryThailand}</text>
+                        <text x="-9" y="3" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryThailand}</text>
                       </>
                     )}
                   </g>
@@ -1628,13 +1647,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="9" y="11" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryVietnam}</text>
+                        <text x="9" y="11" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryVietnam}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="8" y="10" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryVietnam}</text>
+                        <text x="8" y="10" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryVietnam}</text>
                       </>
                     )}
                   </g>
@@ -1657,13 +1676,13 @@ export function LandingPortal({
                       <>
                         <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
                         <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="9" y="11" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryPhilippines}</text>
+                        <text x="9" y="11" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#a9e4ff" stroke="rgba(3,17,31,0.96)" strokeWidth="3.2" paintOrder="stroke">{copy.countryPhilippines}</text>
                       </>
                     ) : (
                       <>
                         <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
                         <circle r="2.2" fill="#1D4ED8" />
-                        <text x="8" y="10" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryPhilippines}</text>
+                        <text x="8" y="10" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(231, 246, 255, 0.98)" stroke="rgba(3,17,31,0.96)" strokeWidth="2.8" paintOrder="stroke">{copy.countryPhilippines}</text>
                       </>
                     )}
                   </g>
