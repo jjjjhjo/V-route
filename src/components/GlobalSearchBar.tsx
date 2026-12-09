@@ -30,7 +30,6 @@ export function GlobalSearchBar({
   const copy = COPY[lang];
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
-  const [comingSoonCountry, setComingSoonCountry] = useState<string | null>(null);
   const [singaporeIndex, setSingaporeIndex] = useState<{
     places: SearchIndexPlace[];
     provinces: SearchIndexProvince[];
@@ -43,9 +42,44 @@ export function GlobalSearchBar({
     places: SearchIndexPlace[];
     provinces: SearchIndexProvince[];
   } | null>(null);
+  const [taiwanIndex, setTaiwanIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
+  const [thailandIndex, setThailandIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
+  const [vietnamIndex, setVietnamIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
+  const [philippinesIndex, setPhilippinesIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
+  const [australiaIndex, setAustraliaIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
+  const [franceIndex, setFranceIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
+  const [italyIndex, setItalyIndex] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  } | null>(null);
   const shouldLoadSingaporeIndex = activeCountry === 'SG' || query.trim().length >= 2;
   const shouldLoadHongKongIndex = activeCountry === 'HK' || query.trim().length >= 2;
   const shouldLoadMacauIndex = activeCountry === 'MO' || query.trim().length >= 2;
+  const shouldLoadTaiwanIndex = activeCountry === 'TW' || query.trim().length >= 2;
+  const shouldLoadThailandIndex = activeCountry === 'TH' || query.trim().length >= 2;
+  const shouldLoadVietnamIndex = activeCountry === 'VN' || query.trim().length >= 2;
+  const shouldLoadPhilippinesIndex = activeCountry === 'PH' || query.trim().length >= 2;
+  const shouldLoadAustraliaIndex = activeCountry === 'AU' || query.trim().length >= 2;
+  const shouldLoadFranceIndex = activeCountry === 'FR' || query.trim().length >= 2;
+  const shouldLoadItalyIndex = activeCountry === 'IT' || query.trim().length >= 2;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -139,14 +173,165 @@ export function GlobalSearchBar({
     };
   }, [shouldLoadMacauIndex, macauIndex]);
 
+  useEffect(() => {
+    if (!shouldLoadTaiwanIndex || taiwanIndex) return;
+    let active = true;
+    void import('../data/countries/twSearchIndex')
+      .then(({ TW_SEARCH_INDEX_PLACES, TW_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setTaiwanIndex({
+          places: TW_SEARCH_INDEX_PLACES,
+          provinces: TW_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // Keep search functional if chunk loading fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadTaiwanIndex, taiwanIndex]);
+
+  useEffect(() => {
+    if (!shouldLoadThailandIndex || thailandIndex) return;
+    let active = true;
+    void import('../data/countries/thSearchIndex')
+      .then(({ TH_SEARCH_INDEX_PLACES, TH_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setThailandIndex({
+          places: TH_SEARCH_INDEX_PLACES,
+          provinces: TH_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // Keep search functional if chunk loading fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadThailandIndex, thailandIndex]);
+
+  useEffect(() => {
+    if (!shouldLoadVietnamIndex || vietnamIndex) return;
+    let active = true;
+    void import('../data/countries/vnSearchIndex')
+      .then(({ VN_SEARCH_INDEX_PLACES, VN_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setVietnamIndex({
+          places: VN_SEARCH_INDEX_PLACES,
+          provinces: VN_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // Keep search functional if chunk loading fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadVietnamIndex, vietnamIndex]);
+
+  useEffect(() => {
+    if (!shouldLoadPhilippinesIndex || philippinesIndex) return;
+    let active = true;
+    void import('../data/countries/phSearchIndex')
+      .then(({ PH_SEARCH_INDEX_PLACES, PH_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setPhilippinesIndex({
+          places: PH_SEARCH_INDEX_PLACES,
+          provinces: PH_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // Keep search functional if chunk loading fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadPhilippinesIndex, philippinesIndex]);
+
+  useEffect(() => {
+    if (!shouldLoadAustraliaIndex || australiaIndex) return;
+    let active = true;
+    void import('../data/countries/auSearchIndex')
+      .then(({ AU_SEARCH_INDEX_PLACES, AU_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setAustraliaIndex({
+          places: AU_SEARCH_INDEX_PLACES,
+          provinces: AU_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // Keep search functional if chunk loading fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadAustraliaIndex, australiaIndex]);
+
+  useEffect(() => {
+    if (!shouldLoadFranceIndex || franceIndex) return;
+    let active = true;
+    void import('../data/countries/frSearchIndex')
+      .then(({ FR_SEARCH_INDEX_PLACES, FR_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setFranceIndex({
+          places: FR_SEARCH_INDEX_PLACES,
+          provinces: FR_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // Keep search functional if chunk loading fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadFranceIndex, franceIndex]);
+
+  useEffect(() => {
+    if (!shouldLoadItalyIndex || italyIndex) return;
+    let active = true;
+    void import('../data/countries/itSearchIndex')
+      .then(({ IT_SEARCH_INDEX_PLACES, IT_PROVINCE_SEARCH_SUMMARIES }) => {
+        if (!active) return;
+        setItalyIndex({
+          places: IT_SEARCH_INDEX_PLACES,
+          provinces: IT_PROVINCE_SEARCH_SUMMARIES,
+        });
+      })
+      .catch(() => {
+        // Keep search functional if chunk loading fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [shouldLoadItalyIndex, italyIndex]);
+
   const searchablePlaces = useMemo(
     () => [
       ...SEARCH_INDEX_PLACES,
       ...(singaporeIndex?.places ?? []),
       ...(hongKongIndex?.places ?? []),
       ...(macauIndex?.places ?? []),
+      ...(taiwanIndex?.places ?? []),
+      ...(thailandIndex?.places ?? []),
+      ...(vietnamIndex?.places ?? []),
+      ...(philippinesIndex?.places ?? []),
+      ...(australiaIndex?.places ?? []),
+      ...(franceIndex?.places ?? []),
+      ...(italyIndex?.places ?? []),
     ],
-    [singaporeIndex, hongKongIndex, macauIndex]
+    [
+      singaporeIndex,
+      hongKongIndex,
+      macauIndex,
+      taiwanIndex,
+      thailandIndex,
+      vietnamIndex,
+      philippinesIndex,
+      australiaIndex,
+      franceIndex,
+      italyIndex,
+    ]
   );
   const searchableProvinces = useMemo(
     () => [
@@ -154,8 +339,26 @@ export function GlobalSearchBar({
       ...(singaporeIndex?.provinces ?? []),
       ...(hongKongIndex?.provinces ?? []),
       ...(macauIndex?.provinces ?? []),
+      ...(taiwanIndex?.provinces ?? []),
+      ...(thailandIndex?.provinces ?? []),
+      ...(vietnamIndex?.provinces ?? []),
+      ...(philippinesIndex?.provinces ?? []),
+      ...(australiaIndex?.provinces ?? []),
+      ...(franceIndex?.provinces ?? []),
+      ...(italyIndex?.provinces ?? []),
     ],
-    [singaporeIndex, hongKongIndex, macauIndex]
+    [
+      singaporeIndex,
+      hongKongIndex,
+      macauIndex,
+      taiwanIndex,
+      thailandIndex,
+      vietnamIndex,
+      philippinesIndex,
+      australiaIndex,
+      franceIndex,
+      italyIndex,
+    ]
   );
   const results = useMemo(
     () => searchGlobalIndex(query, searchablePlaces, searchableProvinces, lang, 10),
@@ -169,7 +372,6 @@ export function GlobalSearchBar({
 
   const handleClear = () => {
     setQuery('');
-    setComingSoonCountry(null);
     setIsOpen(false);
     inputRef.current?.focus();
   };
@@ -196,7 +398,6 @@ export function GlobalSearchBar({
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
-            setComingSoonCountry(null);
             setIsOpen(true);
           }}
           onFocus={() => {
@@ -263,8 +464,6 @@ export function GlobalSearchBar({
                             } else if (country.id === 'KR') {
                               onSelectKorea?.();
                             }
-                          } else {
-                            setComingSoonCountry(country.title);
                           }
                         }}
                         className="glass-pastel-blue glass-elastic w-full min-h-[44px] flex items-center justify-between gap-2 rounded-[14px] px-3.5 py-2 text-left"
@@ -279,21 +478,14 @@ export function GlobalSearchBar({
                             {country.title}
                           </span>
                         </div>
-                        <span
-                          className={`shrink-0 text-[11px] font-semibold ${
-                            country.active ? 'text-[#2563EB]' : 'text-slate-500'
-                          }`}
-                        >
-                          {country.active ? copy.countryActiveBadge : copy.globalComingSoon}
-                        </span>
+                        {country.active && (
+                          <span className="shrink-0 text-[11px] font-semibold text-[#2563EB]">
+                            {copy.countryActiveBadge}
+                          </span>
+                        )}
                       </button>
                     ))}
                   </div>
-                  {comingSoonCountry && (
-                    <div className="mt-1.5 rounded-[12px] glass-pastel-blue px-3 py-2 text-[11px] font-semibold text-sky-900">
-                      {comingSoonCountry} · {copy.globalComingSoon}
-                    </div>
-                  )}
                 </div>
               )}
 

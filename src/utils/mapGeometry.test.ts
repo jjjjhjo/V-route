@@ -184,13 +184,37 @@ test('buildExternalMapUrl and buildExternalSocialUrl support Russia Yandex and J
   assert.ok(stPaul);
   assert.ok(buildExternalMapUrl('apple', stPaul, 'en').startsWith(`https://maps.apple.com/?ll=${stPaul.lat},${stPaul.lng}`));
   assert.ok(buildExternalSocialUrl('googleReview', stPaul, 'en').includes('review'));
+
+  const taipei101 = getPlace('tw-tpe-01')!;
+  assert.ok(taipei101);
+  assert.ok(buildExternalMapUrl('google', taipei101, 'en').startsWith('https://www.google.com/maps/'));
+  assert.ok(buildExternalMapUrl('apple', taipei101, 'en').startsWith(`https://maps.apple.com/?ll=${taipei101.lat},${taipei101.lng}`));
+  assert.ok(buildExternalSocialUrl('naverBlog', taipei101, 'ko').includes('where=blog'));
+  assert.ok(buildExternalSocialUrl('googleReview', taipei101, 'en').includes('review'));
+
+  const grandPalace = getPlace('th-bkk-01')!;
+  assert.ok(grandPalace);
+  assert.ok(buildExternalMapUrl('google', grandPalace, 'en').startsWith('https://www.google.com/maps/'));
+  assert.ok(buildExternalMapUrl('apple', grandPalace, 'en').startsWith(`https://maps.apple.com/?ll=${grandPalace.lat},${grandPalace.lng}`));
+  assert.ok(buildExternalSocialUrl('naverBlog', grandPalace, 'ko').includes('where=blog'));
+  assert.ok(buildExternalSocialUrl('googleReview', grandPalace, 'en').includes('review'));
+
+  const goldenBridge = getPlace('vn-dad-01')!;
+  assert.ok(goldenBridge);
+  assert.ok(buildExternalMapUrl('google', goldenBridge, 'en').startsWith('https://www.google.com/maps/'));
+  assert.ok(buildExternalMapUrl('apple', goldenBridge, 'en').startsWith(`https://maps.apple.com/?ll=${goldenBridge.lat},${goldenBridge.lng}`));
+  assert.ok(buildExternalSocialUrl('naverBlog', goldenBridge, 'ko').includes('where=blog'));
+  assert.ok(buildExternalSocialUrl('googleReview', goldenBridge, 'en').includes('review'));
 });
 
-test('Hong Kong and Macau vector region shapes project all regional place pins inside bounds', async () => {
+test('Hong Kong, Macau, Taiwan, Thailand, and Vietnam vector region shapes project all regional place pins inside bounds', async () => {
   await ensureAllCountriesLoaded();
-  const [{ buildHongKongRegionShape }, { buildMacauRegionShape }] = await Promise.all([
+  const [{ buildHongKongRegionShape }, { buildMacauRegionShape }, { buildTaiwanRegionShape }, { buildThailandRegionShape }, { buildVietnamRegionShape }] = await Promise.all([
     import('../data/hongKongGeo.ts'),
     import('../data/macauGeo.ts'),
+    import('../data/taiwanGeo.ts'),
+    import('../data/thailandGeo.ts'),
+    import('../data/vietnamGeo.ts'),
   ]);
 
   const hkProvinces = getProvincesByCountry('HK');
@@ -209,6 +233,36 @@ test('Hong Kong and Macau vector region shapes project all regional place pins i
     const regional = moPlaces.filter((p) => p.city === province.id);
     const shape = buildMacauRegionShape(regional);
     assert.ok(shape, `Missing MO shape for ${province.id}`);
+    const projected = getProvincePlacePositions(province.id, regional, { [province.id]: shape });
+    assert.equal(projected.length, regional.length);
+  }
+
+  const twProvinces = getProvincesByCountry('TW');
+  const twPlaces = getPlacesByCountry('TW');
+  for (const province of twProvinces) {
+    const regional = twPlaces.filter((p) => p.city === province.id);
+    const shape = buildTaiwanRegionShape(regional);
+    assert.ok(shape, `Missing TW shape for ${province.id}`);
+    const projected = getProvincePlacePositions(province.id, regional, { [province.id]: shape });
+    assert.equal(projected.length, regional.length);
+  }
+
+  const thProvinces = getProvincesByCountry('TH');
+  const thPlaces = getPlacesByCountry('TH');
+  for (const province of thProvinces) {
+    const regional = thPlaces.filter((p) => p.city === province.id);
+    const shape = buildThailandRegionShape(regional);
+    assert.ok(shape, `Missing TH shape for ${province.id}`);
+    const projected = getProvincePlacePositions(province.id, regional, { [province.id]: shape });
+    assert.equal(projected.length, regional.length);
+  }
+
+  const vnProvinces = getProvincesByCountry('VN');
+  const vnPlaces = getPlacesByCountry('VN');
+  for (const province of vnProvinces) {
+    const regional = vnPlaces.filter((p) => p.city === province.id);
+    const shape = buildVietnamRegionShape(regional);
+    assert.ok(shape, `Missing VN shape for ${province.id}`);
     const projected = getProvincePlacePositions(province.id, regional, { [province.id]: shape });
     assert.equal(projected.length, regional.length);
   }

@@ -28,6 +28,20 @@ export const HONG_KONG_PROVINCES: ProvinceItem[] = [];
 export const HONG_KONG_PLACES: PlaceItem[] = [];
 export const MACAU_PROVINCES: ProvinceItem[] = [];
 export const MACAU_PLACES: PlaceItem[] = [];
+export const TAIWAN_PROVINCES: ProvinceItem[] = [];
+export const TAIWAN_PLACES: PlaceItem[] = [];
+export const THAILAND_PROVINCES: ProvinceItem[] = [];
+export const THAILAND_PLACES: PlaceItem[] = [];
+export const VIETNAM_PROVINCES: ProvinceItem[] = [];
+export const VIETNAM_PLACES: PlaceItem[] = [];
+export const PHILIPPINES_PROVINCES: ProvinceItem[] = [];
+export const PHILIPPINES_PLACES: PlaceItem[] = [];
+export const AUSTRALIA_PROVINCES: ProvinceItem[] = [];
+export const AUSTRALIA_PLACES: PlaceItem[] = [];
+export const FRANCE_PROVINCES: ProvinceItem[] = [];
+export const FRANCE_PLACES: PlaceItem[] = [];
+export const ITALY_PROVINCES: ProvinceItem[] = [];
+export const ITALY_PLACES: PlaceItem[] = [];
 export const ALL_PROVINCES: ProvinceItem[] = [];
 export const ALL_PLACES: PlaceItem[] = [];
 
@@ -44,6 +58,20 @@ function syncExportedArrays() {
   HONG_KONG_PLACES.splice(0, HONG_KONG_PLACES.length, ...COUNTRY_REGISTRY.HK.places);
   MACAU_PROVINCES.splice(0, MACAU_PROVINCES.length, ...COUNTRY_REGISTRY.MO.provinces);
   MACAU_PLACES.splice(0, MACAU_PLACES.length, ...COUNTRY_REGISTRY.MO.places);
+  TAIWAN_PROVINCES.splice(0, TAIWAN_PROVINCES.length, ...COUNTRY_REGISTRY.TW.provinces);
+  TAIWAN_PLACES.splice(0, TAIWAN_PLACES.length, ...COUNTRY_REGISTRY.TW.places);
+  THAILAND_PROVINCES.splice(0, THAILAND_PROVINCES.length, ...COUNTRY_REGISTRY.TH.provinces);
+  THAILAND_PLACES.splice(0, THAILAND_PLACES.length, ...COUNTRY_REGISTRY.TH.places);
+  VIETNAM_PROVINCES.splice(0, VIETNAM_PROVINCES.length, ...COUNTRY_REGISTRY.VN.provinces);
+  VIETNAM_PLACES.splice(0, VIETNAM_PLACES.length, ...COUNTRY_REGISTRY.VN.places);
+  PHILIPPINES_PROVINCES.splice(0, PHILIPPINES_PROVINCES.length, ...COUNTRY_REGISTRY.PH.provinces);
+  PHILIPPINES_PLACES.splice(0, PHILIPPINES_PLACES.length, ...COUNTRY_REGISTRY.PH.places);
+  AUSTRALIA_PROVINCES.splice(0, AUSTRALIA_PROVINCES.length, ...COUNTRY_REGISTRY.AU.provinces);
+  AUSTRALIA_PLACES.splice(0, AUSTRALIA_PLACES.length, ...COUNTRY_REGISTRY.AU.places);
+  FRANCE_PROVINCES.splice(0, FRANCE_PROVINCES.length, ...COUNTRY_REGISTRY.FR.provinces);
+  FRANCE_PLACES.splice(0, FRANCE_PLACES.length, ...COUNTRY_REGISTRY.FR.places);
+  ITALY_PROVINCES.splice(0, ITALY_PROVINCES.length, ...COUNTRY_REGISTRY.IT.provinces);
+  ITALY_PLACES.splice(0, ITALY_PLACES.length, ...COUNTRY_REGISTRY.IT.places);
   ALL_PROVINCES.splice(
     0,
     ALL_PROVINCES.length,
@@ -52,7 +80,14 @@ function syncExportedArrays() {
     ...COUNTRY_REGISTRY.JP.provinces,
     ...COUNTRY_REGISTRY.SG.provinces,
     ...COUNTRY_REGISTRY.HK.provinces,
-    ...COUNTRY_REGISTRY.MO.provinces
+    ...COUNTRY_REGISTRY.MO.provinces,
+    ...COUNTRY_REGISTRY.TW.provinces,
+    ...COUNTRY_REGISTRY.TH.provinces,
+    ...COUNTRY_REGISTRY.VN.provinces,
+    ...COUNTRY_REGISTRY.PH.provinces,
+    ...COUNTRY_REGISTRY.AU.provinces,
+    ...COUNTRY_REGISTRY.FR.provinces,
+    ...COUNTRY_REGISTRY.IT.provinces
   );
   ALL_PLACES.splice(
     0,
@@ -62,7 +97,14 @@ function syncExportedArrays() {
     ...COUNTRY_REGISTRY.JP.places,
     ...COUNTRY_REGISTRY.SG.places,
     ...COUNTRY_REGISTRY.HK.places,
-    ...COUNTRY_REGISTRY.MO.places
+    ...COUNTRY_REGISTRY.MO.places,
+    ...COUNTRY_REGISTRY.TW.places,
+    ...COUNTRY_REGISTRY.TH.places,
+    ...COUNTRY_REGISTRY.VN.places,
+    ...COUNTRY_REGISTRY.PH.places,
+    ...COUNTRY_REGISTRY.AU.places,
+    ...COUNTRY_REGISTRY.FR.places,
+    ...COUNTRY_REGISTRY.IT.places
   );
 }
 
@@ -76,6 +118,13 @@ export function inferCountryCodeFromId(id: string): CountryCode {
   if (id.startsWith('SG_') || id.startsWith('sg-')) return 'SG';
   if (id.startsWith('HK_') || id.startsWith('hk-')) return 'HK';
   if (id.startsWith('MO_') || id.startsWith('mo-')) return 'MO';
+  if (id.startsWith('TW_') || id.startsWith('tw-')) return 'TW';
+  if (id.startsWith('TH_') || id.startsWith('th-')) return 'TH';
+  if (id.startsWith('VN_') || id.startsWith('vn-')) return 'VN';
+  if (id.startsWith('PH_') || id.startsWith('ph-')) return 'PH';
+  if (id.startsWith('AU_') || id.startsWith('au-')) return 'AU';
+  if (id.startsWith('FR_') || id.startsWith('fr-')) return 'FR';
+  if (id.startsWith('IT_') || id.startsWith('it-')) return 'IT';
   return 'KR';
 }
 

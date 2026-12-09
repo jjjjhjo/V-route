@@ -32,10 +32,12 @@ import type {
   TabName,
 } from './types/kroute';
 import { buildRouteShareUrl } from './utils/aiPlanner';
+import { getWindowCityForCountry, resolveCountrySkyTheme } from './utils/aircraftWindowSolar';
 import { resolveDirectEntry } from './utils/deepLink';
 import { resolveSafeCountryCode, shouldUseDesktopWorkspace } from './utils/desktopWorkspace';
 import { initGlassPointerPhysics } from './utils/glassPhysics';
 import { getSlideTrackTransform, resolveSwipeTargetTab } from './utils/navigation';
+import { DEFAULT_WEATHER_STATE, fetchCityWeather, type CityWeatherState } from './utils/openMeteoWeather';
 import { optimizeDayStops } from './utils/routeOptimizer';
 import {
   buildShareClipboardText,
@@ -111,7 +113,21 @@ export default function App() {
             ? 'HK_CENTRAL'
             : planner.country === 'MO'
               ? 'MO_OLDTOWN'
-              : 'SEOUL'
+              : planner.country === 'TW'
+                ? 'TW_TAIPEI'
+                : planner.country === 'TH'
+                  ? 'TH_BANGKOK'
+                  : planner.country === 'VN'
+                    ? 'VN_DANANG'
+                    : planner.country === 'PH'
+                      ? 'PH_CEBU'
+                      : planner.country === 'AU'
+                        ? 'AU_SYDNEY'
+                        : planner.country === 'FR'
+                          ? 'FR_PARIS'
+                          : planner.country === 'IT'
+                            ? 'IT_ROME'
+                            : 'SEOUL'
   );
   const [citySelectionLocked, setCitySelectionLocked] = useState<boolean>(() =>
     hasDirectEntryIntent()
@@ -128,7 +144,21 @@ export default function App() {
             ? 'hk-cnt-01'
             : planner.country === 'MO'
               ? 'mo-old-01'
-              : 'sl-001'
+              : planner.country === 'TW'
+                ? 'tw-tpe-01'
+                : planner.country === 'TH'
+                  ? 'th-bkk-01'
+                  : planner.country === 'VN'
+                    ? 'vn-dad-01'
+                    : planner.country === 'PH'
+                      ? 'ph-ceb-01'
+                      : planner.country === 'AU'
+                        ? 'au-syd-01'
+                        : planner.country === 'FR'
+                          ? 'fr-par-01'
+                          : planner.country === 'IT'
+                            ? 'it-rom-01'
+                            : 'sl-001'
   );
   const [placeSelectionLocked, setPlaceSelectionLocked] = useState<boolean>(() =>
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('place')
@@ -157,6 +187,36 @@ export default function App() {
 
   const { lang, days, activeDayIdx, tripStartDate } = planner;
   const activeCountry: CountryCode = resolveSafeCountryCode(planner.country);
+
+  const [workspaceWeather, setWorkspaceWeather] = useState<CityWeatherState>(DEFAULT_WEATHER_STATE);
+  const [skyMinuteTick, setSkyMinuteTick] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setSkyMinuteTick((t) => t + 1), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const city = getWindowCityForCountry(activeCountry);
+    const controller = new AbortController();
+    let active = true;
+    fetchCityWeather(city.lat, city.lng, { signal: controller.signal })
+      .then((next) => {
+        if (active) setWorkspaceWeather(next);
+      })
+      .catch(() => {
+        if (active) setWorkspaceWeather(DEFAULT_WEATHER_STATE);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [activeCountry]);
+
+  const activeCountrySkyTheme = useMemo(
+    () => resolveCountrySkyTheme(activeCountry, new Date()),
+    [activeCountry, showLanding, skyMinuteTick]
+  );
 
   const skipNextPersistRef = useRef(false);
 
@@ -263,6 +323,9 @@ export default function App() {
         ...getPlacesByCountry('SG'),
         ...getPlacesByCountry('HK'),
         ...getPlacesByCountry('MO'),
+        ...getPlacesByCountry('TW'),
+        ...getPlacesByCountry('TH'),
+        ...getPlacesByCountry('VN'),
       ];
       const entry = resolveDirectEntry(
         window.location.search,
@@ -431,7 +494,21 @@ export default function App() {
               ? 'HK_CENTRAL'
               : safeCountry === 'MO'
                 ? 'MO_OLDTOWN'
-                : 'SEOUL';
+                : safeCountry === 'TW'
+                  ? 'TW_TAIPEI'
+                  : safeCountry === 'TH'
+                    ? 'TH_BANGKOK'
+                    : safeCountry === 'VN'
+                      ? 'VN_DANANG'
+                      : safeCountry === 'PH'
+                        ? 'PH_CEBU'
+                        : safeCountry === 'AU'
+                          ? 'AU_SYDNEY'
+                          : safeCountry === 'FR'
+                            ? 'FR_PARIS'
+                            : safeCountry === 'IT'
+                              ? 'IT_ROME'
+                              : 'SEOUL';
     const fallbackPlaceId =
       safeCountry === 'RU'
         ? 'ru-msk-01'
@@ -443,7 +520,21 @@ export default function App() {
               ? 'hk-cnt-01'
               : safeCountry === 'MO'
                 ? 'mo-old-01'
-                : 'sl-001';
+                : safeCountry === 'TW'
+                  ? 'tw-tpe-01'
+                  : safeCountry === 'TH'
+                    ? 'th-bkk-01'
+                    : safeCountry === 'VN'
+                      ? 'vn-dad-01'
+                      : safeCountry === 'PH'
+                        ? 'ph-ceb-01'
+                        : safeCountry === 'AU'
+                          ? 'au-syd-01'
+                          : safeCountry === 'FR'
+                            ? 'fr-par-01'
+                            : safeCountry === 'IT'
+                              ? 'it-rom-01'
+                              : 'sl-001';
     const defaultProvs = getProvincesByCountry(safeCountry);
     const defaultPlaces = getPlacesByCountry(safeCountry);
     const defaultCityId = defaultProvs[0]?.id ?? fallbackCityId;
@@ -930,6 +1021,8 @@ export default function App() {
           isActiveTab={isDesktopWorkspace || activeTab === 'explore'}
           isStageActive={exploreStage === 'city'}
           placeSelectionLocked={placeSelectionLocked}
+          skyTheme={activeCountrySkyTheme}
+          weatherKind={workspaceWeather.kind}
           onBackOverview={() => setExploreStage('overview')}
           onSelectDistrict={handleSelectDistrict}
           onSelectPlace={(placeId) => {
@@ -1000,7 +1093,7 @@ export default function App() {
   if (showLanding) {
     return (
       <MotionConfig reducedMotion="user">
-        <Suspense fallback={<div className="h-dvh w-full bg-[#eef2f6]" aria-label="Loading V.ROUTE" />}>
+        <Suspense fallback={<div className="h-dvh w-full bg-[#e6effa]" aria-label="Loading V.ROUTE" />}>
         <LandingPortal
           lang={lang}
           activeCountry={activeCountry}
@@ -1012,6 +1105,13 @@ export default function App() {
           onExploreSingapore={() => handleSelectCountry('SG')}
           onExploreHongKong={() => handleSelectCountry('HK')}
           onExploreMacau={() => handleSelectCountry('MO')}
+          onExploreTaiwan={() => handleSelectCountry('TW')}
+          onExploreThailand={() => handleSelectCountry('TH')}
+          onExploreVietnam={() => handleSelectCountry('VN')}
+          onExplorePhilippines={() => handleSelectCountry('PH')}
+          onExploreAustralia={() => handleSelectCountry('AU')}
+          onExploreFrance={() => handleSelectCountry('FR')}
+          onExploreItaly={() => handleSelectCountry('IT')}
           onSelectPlace={(provinceId, placeId) => {
             setShowLanding(false);
             handleSelectPlaceFromSearch(provinceId, placeId);
@@ -1029,6 +1129,8 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
     <div
+      data-sky-theme={activeCountrySkyTheme}
+      data-weather-theme={workspaceWeather.kind}
       className={`app-shell app-reveal h-dvh flex flex-col overflow-clip ${
         isDesktopWorkspace ? 'is-desktop-workspace' : 'is-mobile-layout'
       }`}
@@ -1050,7 +1152,6 @@ export default function App() {
           setAppInfoFocus(null);
           setAppInfoOpen(true);
         }}
-        onNotify={showToast}
       />
 
       <GlobalSearchBar
@@ -1077,6 +1178,8 @@ export default function App() {
             activeDayIdx={activeDayIdx}
             canUndoOptimize={Boolean(activeDay && undoOrders[activeDay.id])}
             tripStartDate={tripStartDate}
+            skyTheme={activeCountrySkyTheme}
+            weatherKind={workspaceWeather.kind}
             onSelectProvince={handleSelectProvince}
             onSelectDistrict={handleSelectDistrict}
             onSelectPlace={(placeId) => {

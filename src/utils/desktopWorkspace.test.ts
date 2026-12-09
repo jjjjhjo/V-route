@@ -36,14 +36,14 @@ test('shouldUseDesktopWorkspace enables 3-column layout only on desktop non-stan
   assert.equal(shouldUseDesktopWorkspace(mockWin(true, false, true)), false);
 });
 
-test('country lock guard rejects unsupported countries and preserves the 6 active ones', () => {
-  for (const code of ['KR', 'JP', 'RU', 'SG', 'HK', 'MO']) {
+test('country lock guard rejects unsupported countries and preserves all 13 active ones', () => {
+  for (const code of ['KR', 'JP', 'RU', 'SG', 'HK', 'MO', 'TW', 'TH', 'VN', 'PH', 'AU', 'FR', 'IT']) {
     assert.equal(isSupportedCountryCode(code), true);
     assert.equal(resolveSafeCountryCode(code), code);
   }
-  assert.equal(isSupportedCountryCode('FR'), false);
+  assert.equal(isSupportedCountryCode('BR'), false);
   assert.equal(isSupportedCountryCode('US'), false);
-  assert.equal(resolveSafeCountryCode('FR'), 'KR');
+  assert.equal(resolveSafeCountryCode('BR'), 'KR');
   assert.equal(resolveSafeCountryCode(undefined), 'KR');
 });
 

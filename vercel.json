@@ -6,7 +6,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ko.wikipedia.org https://en.wikipedia.org https://ru.wikipedia.org https://commons.wikimedia.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://calendar.google.com; object-src 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ko.wikipedia.org https://en.wikipedia.org https://ja.wikipedia.org https://zh.wikipedia.org https://vi.wikipedia.org https://ru.wikipedia.org https://commons.wikimedia.org https://api.open-meteo.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://calendar.google.com; object-src 'none'; upgrade-insecure-requests"
         },
         {
           "key": "Strict-Transport-Security",

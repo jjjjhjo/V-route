@@ -69,20 +69,6 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
-              urlPattern: /^https:\/\/(?:upload|thumb)\.wikimedia\.org\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'wikimedia-photos-cache',
-                expiration: {
-                  maxEntries: 160,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
               urlPattern: /^https:\/\/(?:ko|en|ja|ru)\.wikipedia\.org\/(?:w\/api\.php|api\/rest_v1\/page\/summary\/).*/i,
               handler: 'NetworkFirst',
               options: {

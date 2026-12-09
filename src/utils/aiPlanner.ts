@@ -244,7 +244,7 @@ const REGION_KEYWORDS: { provinceId: string; keywords: string[] }[] = [
   {
     provinceId: 'HK_MONGKOK',
     keywords: [
-      '몽콕', '야우마테이', '삼수이포', '구룡동', '레이디스마켓', '야시장', '황대선', '난리안',
+      '몽콕', '야우마테이', '삼수이포', '구룡동', '레이디스마켓', '템플스트리트 야시장', '몽콕 야시장', '황대선', '난리안',
       'mong kok', 'yau ma tei', 'sham shui po', 'ladies market', 'wong tai sin', 'nan lian',
       '旺角', '油麻地', '深水埗', '黄大仙', 'монгкок',
     ],
@@ -297,6 +297,166 @@ const REGION_KEYWORDS: { provinceId: string; keywords: string[] }[] = [
       'コタイ', 'コロアン', '路氹', '威尼斯人', '路环', '黑沙', 'котай', 'колоан',
     ],
   },
+  {
+    provinceId: 'TW_TAIPEI',
+    keywords: [
+      '타이베이', '타이페이', '타이베이101', '시먼딩', '중정기념당', '용산사', '디화제', '다다오청', '국립고궁박물원', '스린', '라오허제', '딘타이펑', '융캉제', '상산',
+      'taipei', 'taipei 101', 'ximending', 'chiang kai-shek', 'lungshan', 'dihua', 'dadaocheng', 'palace museum', 'shilin', 'raohe', 'din tai fung', 'yongkang', 'xiangshan',
+      '台北', '西門町', '中正紀念堂', '龍山寺', '迪化街', '大稲埕', '士林夜市', '饒河街', '永康街', 'тайбэй', 'симэньдин',
+    ],
+  },
+  {
+    provinceId: 'TW_NEWTAIPEI',
+    keywords: [
+      '신베이', '지우펀', '스펀', '예류', '진과스', '단수이', '베이터우', '양명산', '지룽', '허핑다오', '정빈어항', '천등',
+      'new taipei', 'jiufen', 'shifen', 'yehliu', 'jinguashi', 'tamsui', 'beitou', 'yangmingshan', 'keelung', 'heping island', 'zhengbin',
+      '新北', '九份', '十分', '野柳', '金瓜石', '淡水', '北投', '陽明山', '基隆', 'цзюфэнь', 'шифэнь', 'даньшуй', 'бэйтоу',
+    ],
+  },
+  {
+    provinceId: 'TW_TAICHUNG',
+    keywords: [
+      '타이중', '난터우', '궁원안과', '일월담', '르웨탄', '칭징', '칭징농장', '가오메이', '가오메이습지', '펑자', '심계신촌', '춘수당', '무지개마을',
+      'taichung', 'nantou', 'miyahara', 'sun moon lake', 'cingjing', 'gaomei', 'fengjia', 'shenji', 'chun shui tang', 'rainbow village',
+      '台中', '南投', '宮原眼科', '日月潭', '清境', '高美湿地', '高美濕地', '逢甲', '審計新村', '春水堂', 'тайчжун', 'наньтоу', 'жиюэтань',
+    ],
+  },
+  {
+    provinceId: 'TW_TAINAN',
+    keywords: [
+      '타이난', '자이', '아리산', '안평', '안평고보', '선농제', '치메이', '츠칸러우', '쓰차오', '하야시', '펀치후', '단자이멘',
+      'tainan', 'chiayi', 'alishan', 'anping', 'shennong', 'chimei', 'chihkan', 'sicao', 'hayashi', 'fenqihu', 'du hsiao yueh',
+      '台南', '嘉義', '嘉义', '阿里山', '安平', '神農街', '奇美', '赤崁樓', '四草', '林百貨', '奮起湖', 'тайнань', 'цзяи', 'алишань',
+    ],
+  },
+  {
+    provinceId: 'TW_KAOHSIUNG',
+    keywords: [
+      '가오슝', '컨딩', '화롄', '타이루거', '타이둥', '보얼', '치진', '연지담', '용호탑', '불광산', '미려도', '류허', '루이펑', '어롼비', '칠성담', '동대문야시장',
+      'kaohsiung', 'kenting', 'hualien', 'taroko', 'taitung', 'pier-2', 'cijin', 'lotus pond', 'fo guang shan', 'formosa boulevard', 'liuhe', 'ruifeng', 'eluanbi', 'qixingtan',
+      '高雄', '墾丁', '垦丁', '花蓮', '花莲', '太魯閣', '太鲁阁', '台東', '駁二', '旗津', '蓮池潭', '佛光山', '美麗島', '六合夜市', '七星潭', 'гаосюн', 'кэньдин', 'хуалянь', 'тароко',
+    ],
+  },
+  {
+    provinceId: 'TH_BANGKOK',
+    keywords: [
+      '방콕', '왕궁', '왓아룬', '왓포', '아이콘시암', '짜뚜짝', '아시아티크', '룸피니', '카오산', '딸랏너이', '마하나콘', '야오와랏', '팁싸마이', '째오출라',
+      'bangkok', 'grand palace', 'wat arun', 'wat pho', 'iconsiam', 'chatuchak', 'asiatique', 'lumphini', 'khao san', 'talat noi', 'mahanakhon', 'yaowarat',
+      'バンコク', '王宮', 'ワットアルン', 'チャトゥチャック', '曼谷', '大皇宫', '郑王庙', '暹罗天地', 'бангкок', 'ват арун', 'чатучак',
+    ],
+  },
+  {
+    provinceId: 'TH_CHIANGMAI',
+    keywords: [
+      '치앙마이', '치앙라이', '도이수텝', '타패', '님만해민', '원님만', '반캉왓', '몬쨈', '백색사원', '청색사원', '도이인타논', '카오소이',
+      'chiang mai', 'chiang rai', 'doi suthep', 'tha phae', 'nimman', 'baan kang wat', 'mon jam', 'white temple', 'blue temple', 'doi inthanon',
+      'チェンマイ', 'チェンライ', 'ドイステープ', 'ニマンヘミン', '清迈', '清莱', '素贴寺', '宁曼路', '白庙', '蓝庙', 'чиангмай', 'чианграй', 'дои сутхеп',
+    ],
+  },
+  {
+    provinceId: 'TH_PHUKET',
+    keywords: [
+      '푸껫', '푸켓', '올드푸껫', '빠통', '카론', '카타', '프롬텝', '빅부다', '왓찰롱', '제임스본드섬', '팡아만', '마야베이', '피피섬', '사멧낭셰', '방라로드',
+      'phuket', 'patong', 'karon', 'kata', 'promthep', 'wat chalong', 'phang nga', 'james bond island', 'maya bay', 'phi phi', 'samet nangshe', 'bangla',
+      'プーケット', 'パトン', 'ピピ島', 'パンガー湾', '普吉岛', '芭东', '攀牙湾', '皮皮岛', 'пхукет', 'патонг', 'пхипхи', 'пхангнга',
+    ],
+  },
+  {
+    provinceId: 'TH_PATTAYA',
+    keywords: [
+      '파타야', '아유타야', '촌부리', '진리의성전', '농눅', '꼬란', '산호섬', '방파인', '왓마하탓', '왓차이왓타나람', '방센', '프라탐낙',
+      'pattaya', 'ayutthaya', 'chonburi', 'sanctuary of truth', 'nong nooch', 'koh larn', 'bang pa-in', 'wat chaiwatthanaram', 'bang saen',
+      'パタヤ', 'アユタヤ', 'ラン島', 'サンクチュアリ', '芭堤雅', '大城', '真理寺', '格兰岛', '挽巴茵', 'паттайя', 'аюттхая', 'ко лан',
+    ],
+  },
+  {
+    provinceId: 'TH_KRABI',
+    keywords: [
+      '끄라비', '크라비', '라일레이', '아오낭', '에메랄드풀', '호랑이동굴사원', '꼬사무이', '사무이', '차웽', '보풋', '앙통', '후아힌', '시카다마켓', '프라야나콘',
+      'krabi', 'railay', 'ao nang', 'emerald pool', 'tiger cave', 'koh samui', 'samui', 'chaweng', 'bophut', 'ang thong', 'hua hin', 'cicada market', 'phraya nakhon',
+      'クラビ', 'ライレイ', 'サムイ島', 'ホアヒン', '甲米', '莱利', '苏梅岛', '安通', '华欣', 'краби', 'рейли', 'самуи', 'хуахин',
+    ],
+  },
+  {
+    provinceId: 'VN_DANANG',
+    keywords: [
+      '다낭', '호이안', '바나힐', '골든브릿지', '미케비치', '오행산', '용다리', '선짜', '한시장', '올드타운', '바구니배', '안방비치', '콩카페',
+      'da nang', 'danang', 'hoi an', 'ba na hills', 'golden bridge', 'my khe', 'marble mountains', 'dragon bridge', 'han market', 'linh ung', 'an bang',
+      'ダナン', 'ホイアン', 'バーナーヒルズ', 'ミーケービーチ', '五行山', '岘港', '会安', '巴拿山', '美溪海滩', '佛手金桥', 'дананг', 'хойан', 'ба на хиллс', 'ми кхе',
+    ],
+  },
+  {
+    provinceId: 'VN_HANOI',
+    keywords: [
+      '하노이', '사파', '호안끼엠', '성요셉성당', '기찻길마을', '문묘', '호치민묘소', '탕롱황성', '동쑤언', '서호', '판시판', '깟깟마을', '에그커피',
+      'hanoi', 'sapa', 'hoan kiem', 'train street', 'temple of literature', 'ho chi minh mausoleum', 'fansipan', 'cat cat', 'egg coffee',
+      'ハノイ', 'サパ', 'ホアンキエム湖', 'ファンシーパン', '河内', '沙巴', '还剑湖', '火车街', '番西邦峰', 'ханой', 'сапа', 'хоанкьем', 'фаншипан',
+    ],
+  },
+  {
+    provinceId: 'VN_HOCHIMINH',
+    keywords: [
+      '호치민', '사이공', '무이네', '벤탄시장', '노트르담성당', '중앙우체국', '통일궁', '전쟁잔존물박물관', '부이비엔', '카페아파트', '랜드마크81', '비텍스코', '화이트샌드듄', '요정의샘',
+      'ho chi minh', 'saigon', 'mui ne', 'ben thanh', 'independence palace', 'war remnants', 'bui vien', 'cafe apartment', 'landmark 81', 'sand dunes', 'fairy stream',
+      'ホーチミン', 'サイゴン', 'ムイネー', 'ベンタイン市場', '胡志明市', '西贡', '美奈', '滨城市场', '红白沙丘', 'хошимин', 'сайгон', 'муйне', 'бен тхань',
+    ],
+  },
+  {
+    provinceId: 'VN_NHATRANG',
+    keywords: [
+      '나트랑', '냐짱', '달랏', '포나가르', '롱선사', '빈원더스', '혼총', '담시장', '크레이지하우스', '달랏기차역', '다딴라폭포', '랑비앙', '쑤언흐엉',
+      'nha trang', 'nhatrang', 'da lat', 'dalat', 'po nagar', 'long son', 'vinwonders', 'hon chong', 'crazy house', 'datanla', 'langbiang',
+      'ニャチャン', 'ダラット', 'ポーナガル', 'クレイジーハウス', '芽庄', '大叻', '占婆塔', '疯狂屋', '다딴라', 'нячанг', 'далат', 'по нагар',
+    ],
+  },
+  {
+    provinceId: 'VN_PHUQUOC',
+    keywords: [
+      '푸꾸옥', '하롱베이', '닌빈', '그랜드월드', '사파리', '혼똔섬', '사오비치', '선셋타운', '키스브릿지', '즈엉동', '승솟동굴', '티톱섬', '짱안', '항무아', '바이딘',
+      'phu quoc', 'ha long', 'halong bay', 'ninh binh', 'grand world', 'hon thom', 'sao beach', 'sunset town', 'kiss bridge', 'sung sot', 'ti top', 'trang an', 'hang mua', 'bai dinh',
+      'フーコック', 'ハロン湾', 'ニンビン', 'チャンアン', '富国岛', '下龙湾', '宁平', '长安', '舞洞', 'фукуок', 'халонг', 'ниньбинь', 'чанг ан',
+    ],
+  },
+  {
+    provinceId: 'PH_CEBU',
+    keywords: [
+      '세부', '막탄', '오슬롭', '가와산', '캐녀닝', '산페드로', '마젤란', '탑스힐', '부사이', '시라오', '라푸라푸', '모알보알', '페스카도르', '고래상어', '아얄라몰', 'sm몰',
+      'cebu', 'mactan', 'oslob', 'kawasan', 'magellan', 'san pedro', 'tops lookout', 'sirao', 'moalboal', 'pescador', 'whale shark', 'lapu-lapu',
+      'セブ', 'マクタン', 'オスロブ', 'カワサン', 'モアルボアル', '宿务', '麦克坦', '奥斯洛布', '嘉华山', '墨宝', 'себу', 'мактан', 'ослоб', 'кавасан',
+    ],
+  },
+  {
+    provinceId: 'PH_BOHOL',
+    keywords: [
+      '보홀', '팡라오', '초콜릿힐', '초콜렛힐', '타르시어', '안경원숭이', '로복강', '발리카삭', '버진아일랜드', '알로나비치', '알로나', '히낙다난', '바클레욘', '보홀비팜', '돌핀왓칭',
+      'bohol', 'panglao', 'chocolate hills', 'tarsier', 'loboc', 'balicasag', 'virgin island', 'alona beach', 'hinagdanan', 'baclayon', 'bee farm',
+      'ボホール', 'パングラオ', 'チョコレートヒルズ', 'メガネザル', '薄荷岛', '邦劳', '巧克力山', '眼镜猴', '罗博河', '巴里卡萨', 'бохол', 'панглао', 'шоколадные холмы',
+    ],
+  },
+  {
+    provinceId: 'PH_MANILA',
+    keywords: [
+      '마닐라', '따가이따이', '인트람로스', '산티아고요새', '산아구스틴', '리잘공원', '마닐라베이', 'bgc', '보니파시오', '마카티', '몰오브아시아', '딸화산', '따알화산', '피플스파크', '소피텔선셋',
+      'manila', 'tagaytay', 'intramuros', 'fort santiago', 'san agustin', 'rizal park', 'manila bay', 'bgc', 'bonifacio', 'makati', 'mall of asia', 'taal', 'taal volcano',
+      'マニラ', 'タガイタイ', 'イントラムロス', '马尼拉', '大雅台', '市中市', '圣地亚哥城堡', '黎刹公园', '塔尔火山', 'манила', 'тагайтай', 'интрамурос',
+    ],
+  },
+  {
+    provinceId: 'PH_BORACAY',
+    keywords: [
+      '보라카이', '화이트비치', '푸카비치', '푸카쉘', '블라복', '디몰', '디탤리파파', '윌리스락', '스테이션1', '스테이션2', '스테이션3', '선셋세일링', '패러세일링', '크리스탈코브', '루호산',
+      'boracay', 'white beach', 'puka beach', 'bulabog', 'd mall', 'dmall', 'willys rock', 'station 1', 'station 2', 'station 3', 'sunset sailing', 'crystal cove', 'mount luho',
+      'ボラカイ', 'ホワイトビーチ', 'プカシェル', '长滩岛', '白沙滩', '普卡海滩', '波罗客', 'боракай', 'белый пляж', 'пляж пука',
+    ],
+  },
+  {
+    provinceId: 'PH_PALAWAN',
+    keywords: [
+      '팔라완', '엘니도', '코론', '푸에르토프린세사', '지하강', '빅라군', '스몰라군', '시크릿라군', '낙판비치', '시미즈섬', '카양안호수', '트윈라군', '바라쿠다호수', '말카푸야', '라스카바냐스',
+      'palawan', 'el nido', 'coron', 'puerto princesa', 'underground river', 'big lagoon', 'small lagoon', 'secret lagoon', 'nacpan beach', 'kayangan lake', 'twin lagoon', 'barracuda', 'malcapuya',
+      'パラワン', 'エルニド', 'コロン', '地下河川', '巴拉望', '爱妮岛', '科隆', '地下河', '大泻湖', '凯央根湖', 'палаван', 'эль-нидо', 'корон', 'подземная река',
+    ],
+  },
 ];
 
 export function detectPlannerCountry(prompt: string, fallbackCountry: CountryCode = 'KR'): CountryCode {
@@ -329,6 +489,52 @@ export function detectPlannerCountry(prompt: string, fallbackCountry: CountryCod
     );
   if (hasSingaporeHint) return 'SG';
 
+  const hasTaiwanHint =
+    /대만|타이완|taiwan|taiwan|taiwán|台湾|臺灣|тайвань/.test(lower) ||
+    REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('TW_')).some((item) =>
+      item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+    );
+  if (hasTaiwanHint) return 'TW';
+
+  const hasThailandHint =
+    /태국|타이|thailand|tailandia|タイ|泰国|таиланд/.test(lower) ||
+    REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('TH_')).some((item) =>
+      item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+    );
+  if (hasThailandHint) return 'TH';
+
+  const hasVietnamHint =
+    /베트남|vietnam|ベトナム|越南|вьетнам/.test(lower) ||
+    REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('VN_')).some((item) =>
+      item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+    );
+  if (hasVietnamHint) return 'VN';
+
+  const hasPhilippinesHint =
+    /필리핀|philippines|filipinas|フィリピン|菲律宾|филиппин/.test(lower) ||
+    REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('PH_')).some((item) =>
+      item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+    );
+  if (hasPhilippinesHint) return 'PH';
+
+  const hasAustraliaHint =
+    /호주|오스트레일리아|시드니|멜버른|브리즈번|골드코스트|퍼스|australia|sydney|melbourne|brisbane|gold coast|perth|オーストラリア|シドニー|メルボルン|澳大利亚|悉尼|墨尔本|австрали|сидне|мельбурн/.test(
+      lower
+    );
+  if (hasAustraliaHint) return 'AU';
+
+  const hasFranceHint =
+    /프랑스|파리|니스|리옹|스트라스부르|노르망디|몽생미셸|베르사유|france|paris|nice|lyon|strasbourg|normandy|mont-saint-michel|francia|フランス|パリ|ニース|法国|巴黎|尼斯|франци|париж|ницц/.test(
+      lower
+    );
+  if (hasFranceHint) return 'FR';
+
+  const hasItalyHint =
+    /이탈리아|로마|바티칸|피렌체|밀라노|베네치아|베니스|나폴리|아말피|포지타노|italy|italia|rome|roma|florence|milan|venice|naples|amalfi|イタリア|ローマ|フィレンツェ|ヴェネツィア|意大利|罗马|佛罗伦萨|威尼斯|итали|рим|флоренц|венеци/.test(
+      lower
+    );
+  if (hasItalyHint) return 'IT';
+
   const hasJapanHint =
     /일본|japan|japon|日本|япони/.test(lower) ||
     REGION_KEYWORDS.filter((r) => r.provinceId.startsWith('JP_')).some((item) =>
@@ -344,7 +550,14 @@ export function detectPlannerCountry(prompt: string, fallbackCountry: CountryCod
         !r.provinceId.startsWith('JP_') &&
         !r.provinceId.startsWith('SG_') &&
         !r.provinceId.startsWith('HK_') &&
-        !r.provinceId.startsWith('MO_')
+        !r.provinceId.startsWith('MO_') &&
+        !r.provinceId.startsWith('TW_') &&
+        !r.provinceId.startsWith('TH_') &&
+        !r.provinceId.startsWith('VN_') &&
+        !r.provinceId.startsWith('PH_') &&
+        !r.provinceId.startsWith('AU_') &&
+        !r.provinceId.startsWith('FR_') &&
+        !r.provinceId.startsWith('IT_')
     ).some((item) =>
       item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
     );
@@ -366,9 +579,27 @@ export function generateSmartOfflineItinerary(
   const lower = (prompt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const activeCountry = detectPlannerCountry(prompt, preferredCountry ?? 'KR');
 
-  const matchedProvinces = REGION_KEYWORDS.filter((item) =>
-    item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
-  ).map((item) => item.provinceId);
+  const matchedProvinces = REGION_KEYWORDS.filter((item) => {
+    const belongsToActive =
+      activeCountry === 'KR'
+        ? !item.provinceId.startsWith('RU_') &&
+          !item.provinceId.startsWith('JP_') &&
+          !item.provinceId.startsWith('SG_') &&
+          !item.provinceId.startsWith('HK_') &&
+          !item.provinceId.startsWith('MO_') &&
+          !item.provinceId.startsWith('TW_') &&
+          !item.provinceId.startsWith('TH_') &&
+          !item.provinceId.startsWith('VN_') &&
+          !item.provinceId.startsWith('PH_') &&
+          !item.provinceId.startsWith('AU_') &&
+          !item.provinceId.startsWith('FR_') &&
+          !item.provinceId.startsWith('IT_')
+        : item.provinceId.startsWith(`${activeCountry}_`);
+    return (
+      belongsToActive &&
+      item.keywords.some((kw) => lower.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+    );
+  }).map((item) => item.provinceId);
 
   const cafeOnlyIntent =
     /카페|디저트|베이커리|빵|커피|맛집|레스토랑|cafe|coffee|bakery|dessert|restaurant|food|カフェ|スイーツ|café|咖啡|甜点|кафе|десерт|ресторан/i.test(
@@ -401,6 +632,34 @@ export function generateSmartOfflineItinerary(
       ? safeDays <= 2
         ? ['MO_OLDTOWN', 'MO_TAIPA']
         : ['MO_OLDTOWN', 'MO_TAIPA', 'MO_COTAI'].slice(0, Math.min(3, safeDays))
+      : activeCountry === 'TW'
+      ? safeDays <= 2
+        ? ['TW_TAIPEI', 'TW_NEWTAIPEI']
+        : ['TW_TAIPEI', 'TW_NEWTAIPEI', 'TW_TAICHUNG', 'TW_KAOHSIUNG'].slice(0, Math.min(4, safeDays))
+      : activeCountry === 'TH'
+      ? safeDays <= 2
+        ? ['TH_BANGKOK']
+        : ['TH_BANGKOK', 'TH_CHIANGMAI', 'TH_PHUKET', 'TH_PATTAYA'].slice(0, Math.min(4, safeDays))
+      : activeCountry === 'VN'
+      ? safeDays <= 2
+        ? ['VN_DANANG']
+        : ['VN_DANANG', 'VN_HANOI', 'VN_HOCHIMINH', 'VN_PHUQUOC'].slice(0, Math.min(4, safeDays))
+      : activeCountry === 'PH'
+      ? safeDays <= 2
+        ? ['PH_CEBU']
+        : ['PH_CEBU', 'PH_BOHOL', 'PH_BORACAY', 'PH_PALAWAN'].slice(0, Math.min(4, safeDays))
+      : activeCountry === 'AU'
+      ? safeDays <= 2
+        ? ['AU_SYDNEY']
+        : ['AU_SYDNEY', 'AU_MELBOURNE', 'AU_GOLDCOAST', 'AU_PERTH'].slice(0, Math.min(4, safeDays))
+      : activeCountry === 'FR'
+      ? safeDays <= 2
+        ? ['FR_PARIS']
+        : ['FR_PARIS', 'FR_NICE', 'FR_LYON', 'FR_NORMANDY'].slice(0, Math.min(4, safeDays))
+      : activeCountry === 'IT'
+      ? safeDays <= 2
+        ? ['IT_ROME']
+        : ['IT_ROME', 'IT_FLORENCE', 'IT_VENICE', 'IT_NAPLES'].slice(0, Math.min(4, safeDays))
       : safeDays <= 2
       ? ['SEOUL']
       : ['SEOUL', 'BUSAN', 'JEJU'].slice(0, Math.min(3, safeDays));
@@ -418,11 +677,32 @@ export function generateSmartOfflineItinerary(
         ? p.provinceCode.startsWith('HK_')
         : activeCountry === 'MO'
         ? p.provinceCode.startsWith('MO_')
+        : activeCountry === 'TW'
+        ? p.provinceCode.startsWith('TW_')
+        : activeCountry === 'TH'
+        ? p.provinceCode.startsWith('TH_')
+        : activeCountry === 'VN'
+        ? p.provinceCode.startsWith('VN_')
+        : activeCountry === 'PH'
+        ? p.provinceCode.startsWith('PH_')
+        : activeCountry === 'AU'
+        ? p.provinceCode.startsWith('AU_')
+        : activeCountry === 'FR'
+        ? p.provinceCode.startsWith('FR_')
+        : activeCountry === 'IT'
+        ? p.provinceCode.startsWith('IT_')
         : !p.provinceCode.startsWith('RU_') &&
           !p.provinceCode.startsWith('JP_') &&
           !p.provinceCode.startsWith('SG_') &&
           !p.provinceCode.startsWith('HK_') &&
-          !p.provinceCode.startsWith('MO_')
+          !p.provinceCode.startsWith('MO_') &&
+          !p.provinceCode.startsWith('TW_') &&
+          !p.provinceCode.startsWith('TH_') &&
+          !p.provinceCode.startsWith('VN_') &&
+          !p.provinceCode.startsWith('PH_') &&
+          !p.provinceCode.startsWith('AU_') &&
+          !p.provinceCode.startsWith('FR_') &&
+          !p.provinceCode.startsWith('IT_')
     );
     pool = countryPool.length > 0 ? countryPool : allPlaces;
   }
@@ -515,6 +795,26 @@ export function generateSmartOfflineItinerary(
     MO_HARBOUR: { ko: '마카오 타워·남만', en: 'Macau Tower & Waterfront', ja: 'マカオタワー・南湾', es: 'Torre de Macao', zh: '旅游塔·南湾', ru: 'Башня Макао' },
     MO_TAIPA: { ko: '타이파 빌리지', en: 'Taipa Village', ja: 'タイパ・ビレッジ', es: 'Villa de Taipa', zh: '氹仔旧城区', ru: 'Деревня Тайпа' },
     MO_COTAI: { ko: '코타이·콜로안', en: 'Cotai & Coloane', ja: 'コタイ・コロアン', es: 'Cotai y Coloane', zh: '路氹·路环', ru: 'Котай и Колоан' },
+    TW_TAIPEI: { ko: '타이베이 시내', en: 'Taipei City', ja: '台北市内', es: 'Taipéi', zh: '台北市区', ru: 'Тайбэй' },
+    TW_NEWTAIPEI: { ko: '신베이·지우펀·단수이', en: 'New Taipei & Coast', ja: '新北・九份・淡水', es: 'Nuevo Taipéi', zh: '新北·九份·淡水', ru: 'Синьбэй и Цзюфэнь' },
+    TW_TAICHUNG: { ko: '타이중·일월담', en: 'Taichung & Nantou', ja: '台中・日月潭', es: 'Taichung y Nantou', zh: '台中·日月潭', ru: 'Тайчжун и Наньтоу' },
+    TW_TAINAN: { ko: '타이난·자이·아리산', en: 'Tainan & Alishan', ja: '台南・阿里山', es: 'Tainan y Alishan', zh: '台南·阿里山', ru: 'Тайнань и Алишань' },
+    TW_KAOHSIUNG: { ko: '가오슝·컨딩·화롄', en: 'Kaohsiung, Kenting & Hualien', ja: '高雄・墾丁・花蓮', es: 'Kaohsiung y Este', zh: '高雄·垦丁·花莲', ru: 'Гаосюн и Восток' },
+    TH_BANGKOK: { ko: '방콕 시내', en: 'Bangkok', ja: 'バンコク', es: 'Bangkok', zh: '曼谷市区', ru: 'Бангкок' },
+    TH_CHIANGMAI: { ko: '치앙마이·치앙라이', en: 'Chiang Mai & Chiang Rai', ja: 'チェンマイ・チェンライ', es: 'Chiang Mai y Chiang Rai', zh: '清迈·清莱', ru: 'Чиангмай и Чианграй' },
+    TH_PHUKET: { ko: '푸껫·팡아만', en: 'Phuket & Phang Nga', ja: 'プーケット・パンガー湾', es: 'Phuket y Phang Nga', zh: '普吉岛·攀牙湾', ru: 'Пхукет и Пханг-Нга' },
+    TH_PATTAYA: { ko: '파타야·아유타야·촌부리', en: 'Pattaya & Ayutthaya', ja: 'パタヤ・アユタヤ', es: 'Pattaya y Ayutthaya', zh: '芭堤雅·大城', ru: 'Паттайя и Аюттхая' },
+    TH_KRABI: { ko: '끄라비·꼬사무이·후아힌', en: 'Krabi, Koh Samui & Hua Hin', ja: 'クラビ・サムイ・ホアヒン', es: 'Krabi, Samui y Hua Hin', zh: '甲米·苏梅岛·华欣', ru: 'Краби, Самуи и Хуахин' },
+    VN_DANANG: { ko: '다낭·호이안', en: 'Da Nang & Hoi An', ja: 'ダナン・ホイアン', es: 'Da Nang y Hoi An', zh: '岘港·会安', ru: 'Дананг и Хойан' },
+    VN_HANOI: { ko: '하노이·사파', en: 'Hanoi & Sapa', ja: 'ハノイ・サパ', es: 'Hanói y Sapa', zh: '河内·沙巴', ru: 'Ханой и Сапа' },
+    VN_HOCHIMINH: { ko: '호치민·무이네', en: 'Ho Chi Minh City & Mui Ne', ja: 'ホーチミン・ムイネー', es: 'Ho Chi Minh y Mui Ne', zh: '胡志明市·美奈', ru: 'Хошимин и Муйне' },
+    VN_NHATRANG: { ko: '나트랑·달랏', en: 'Nha Trang & Da Lat', ja: 'ニャチャン・ダラット', es: 'Nha Trang y Da Lat', zh: '芽庄·大叻', ru: 'Нячанг и Далат' },
+    VN_PHUQUOC: { ko: '푸꾸옥·하롱베이·닌빈', en: 'Phu Quoc, Ha Long Bay & Ninh Binh', ja: 'フーコック・ハロン湾・ニンビン', es: 'Phu Quoc, Ha Long y Ninh Binh', zh: '富国岛·下龙湾·宁平', ru: 'Фукуок, Халонг и Ниньбинь' },
+    PH_CEBU: { ko: '세부·막탄', en: 'Cebu & Mactan', ja: 'セブ・マクタン', es: 'Cebú y Mactán', zh: '宿务·麦克坦', ru: 'Себу и Мактан' },
+    PH_BOHOL: { ko: '보홀·팡라오', en: 'Bohol & Panglao', ja: 'ボホール・パングラオ', es: 'Bohol y Panglao', zh: '薄荷岛·邦劳', ru: 'Бохол и Панглао' },
+    PH_MANILA: { ko: '마닐라·따가이따이', en: 'Manila & Tagaytay', ja: 'マニラ・タガイタイ', es: 'Manila y Tagaytay', zh: '马尼拉·大雅台', ru: 'Манила и Тагайтай' },
+    PH_BORACAY: { ko: '보라카이', en: 'Boracay', ja: 'ボラカイ', es: 'Borácay', zh: '长滩岛', ru: 'Боракай' },
+    PH_PALAWAN: { ko: '팔라완·엘니도·코론', en: 'Palawan, El Nido & Coron', ja: 'パラワン・エルニド・コロン', es: 'Palawan, El Nido y Corón', zh: '巴拉望·爱妮岛·科隆', ru: 'Палаван, Эль-Нидо и Корон' },
   };
 
   const provinceLabels = targetProvinces.map((provId) => {

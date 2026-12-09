@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Check, Coffee, Compass, LoaderCircle, MapPin, Plus } from 'lucide-react';
+import { ArrowLeft, Check, Coffee, Compass, LoaderCircle, MapPin, Plus, Sparkles } from 'lucide-react';
 import { COPY, formatCopy, formatDayLabel } from '../data/copy';
 import {
   getPlaceCategory,
@@ -13,13 +13,22 @@ import { polygonToPath, type ProvinceGeoShape } from '../utils/geoProjector';
 import { buildSingaporeRegionShape } from '../data/singaporeGeo';
 import { buildHongKongRegionShape } from '../data/hongKongGeo';
 import { buildMacauRegionShape } from '../data/macauGeo';
+import { buildTaiwanRegionShape } from '../data/taiwanGeo';
+import { buildThailandRegionShape } from '../data/thailandGeo';
+import { buildVietnamRegionShape } from '../data/vietnamGeo';
+import { buildPhilippinesRegionShape } from '../data/philippinesGeo';
 import { isCafePlace } from '../utils/aiPlanner';
+import {
+  isPlaceRecommendedForAtmosphere,
+  type SkyThemeBucket,
+} from '../utils/aircraftWindowSolar';
 import {
   computeBridgePaths,
   computePinRatioX,
   getProvincePlacePositions,
 } from '../utils/mapGeometry';
 import { IOS_SPRING } from '../utils/motionConfig';
+import type { WeatherKind } from '../utils/openMeteoWeather';
 import { RussiaVectorMap } from './RussiaVectorMap';
 import type { LanguageCode, PlaceItem, ProvinceItem, RouteDay } from '../types/kroute';
 
@@ -37,6 +46,8 @@ interface ExploreCityStageProps {
   isActiveTab?: boolean;
   isStageActive?: boolean;
   placeSelectionLocked?: boolean;
+  skyTheme?: SkyThemeBucket;
+  weatherKind?: WeatherKind;
   onBackOverview: () => void;
   onSelectDistrict: (districtId: string) => void;
   onSelectPlace: (placeId: string) => void;
@@ -95,6 +106,8 @@ export function ExploreCityStage({
   isActiveTab = true,
   isStageActive = true,
   placeSelectionLocked = false,
+  skyTheme = 'day',
+  weatherKind = 'clear',
   onBackOverview,
   onSelectDistrict,
   onSelectPlace,
@@ -107,6 +120,13 @@ export function ExploreCityStage({
   const isSingapore = province.countryCode === 'SG' || province.id.startsWith('SG_');
   const isHongKong = province.countryCode === 'HK' || province.id.startsWith('HK_');
   const isMacau = province.countryCode === 'MO' || province.id.startsWith('MO_');
+  const isTaiwan = province.countryCode === 'TW' || province.id.startsWith('TW_');
+  const isThailand = province.countryCode === 'TH' || province.id.startsWith('TH_');
+  const isVietnam = province.countryCode === 'VN' || province.id.startsWith('VN_');
+  const isPhilippines = province.countryCode === 'PH' || province.id.startsWith('PH_');
+  const isAustralia = province.countryCode === 'AU' || province.id.startsWith('AU_');
+  const isFrance = province.countryCode === 'FR' || province.id.startsWith('FR_');
+  const isItaly = province.countryCode === 'IT' || province.id.startsWith('IT_');
   const dayLabel = formatDayLabel(lang, activeDayIdx + 1);
   const addedInDaySet = useMemo(() => new Set(activeDay.stops.map((s) => s.placeId)), [activeDay]);
 
@@ -116,10 +136,22 @@ export function ExploreCityStage({
   const [krShapes, setKrShapes] = useState<Record<string, ProvinceGeoShape> | null>(null);
   const [jpShapes, setJpShapes] = useState<Record<string, ProvinceGeoShape> | null>(null);
 
-  // Dynamically load administrative boundary polygons only when inspecting that country's stage
   useEffect(() => {
     let active = true;
-    if (!isRussia && !isJapan && !isSingapore && !isHongKong && !isMacau && !krShapes) {
+    const isKorea =
+      !isRussia &&
+      !isJapan &&
+      !isSingapore &&
+      !isHongKong &&
+      !isMacau &&
+      !isTaiwan &&
+      !isThailand &&
+      !isVietnam &&
+      !isPhilippines &&
+      !isAustralia &&
+      !isFrance &&
+      !isItaly;
+    if (isKorea && !krShapes) {
       void import('../data/provinceGeo').then((mod) => {
         if (active) setKrShapes(mod.PROVINCE_GEO_SHAPES);
       });
@@ -131,7 +163,22 @@ export function ExploreCityStage({
     return () => {
       active = false;
     };
-  }, [isRussia, isJapan, isSingapore, isHongKong, isMacau, krShapes, jpShapes]);
+  }, [
+    isRussia,
+    isJapan,
+    isSingapore,
+    isHongKong,
+    isMacau,
+    isTaiwan,
+    isThailand,
+    isVietnam,
+    isPhilippines,
+    isAustralia,
+    isFrance,
+    isItaly,
+    krShapes,
+    jpShapes,
+  ]);
 
   useEffect(() => {
     setCategoryFilter('ALL');
@@ -142,7 +189,6 @@ export function ExploreCityStage({
     setHasLockedPlace(placeSelectionLocked);
   }, [province.id, placeSelectionLocked]);
 
-  // If global search selects a specific place filtered out by category, reveal All automatically
   useEffect(() => {
     if (!selectedPlaceId || categoryFilter === 'ALL') return;
     const picked = provincePlaces.find((p) => p.id === selectedPlaceId);
@@ -217,6 +263,26 @@ export function ExploreCityStage({
     const shape = isMacau ? buildMacauRegionShape(provincePlaces) : undefined;
     return shape ? { [province.id]: shape } : null;
   }, [isMacau, province.id, provincePlaces]);
+  const taiwanShapes = useMemo(() => {
+    const shape = isTaiwan ? buildTaiwanRegionShape(provincePlaces) : undefined;
+    return shape ? { [province.id]: shape } : null;
+  }, [isTaiwan, province.id, provincePlaces]);
+  const thailandShapes = useMemo(() => {
+    const shape = isThailand ? buildThailandRegionShape(provincePlaces) : undefined;
+    return shape ? { [province.id]: shape } : null;
+  }, [isThailand, province.id, provincePlaces]);
+  const vietnamShapes = useMemo(() => {
+    const shape = isVietnam ? buildVietnamRegionShape(provincePlaces) : undefined;
+    return shape ? { [province.id]: shape } : null;
+  }, [isVietnam, province.id, provincePlaces]);
+  const philippinesShapes = useMemo(() => {
+    const shape =
+      isPhilippines || isAustralia || isFrance || isItaly
+        ? buildPhilippinesRegionShape(provincePlaces)
+        : undefined;
+    return shape ? { [province.id]: shape } : null;
+  }, [isPhilippines, isAustralia, isFrance, isItaly, province.id, provincePlaces]);
+
   const activeShapesMap = isRussia
     ? undefined
     : isJapan
@@ -227,7 +293,16 @@ export function ExploreCityStage({
           ? hongKongShapes
           : isMacau
             ? macauShapes
-            : krShapes;
+            : isTaiwan
+              ? taiwanShapes
+              : isThailand
+                ? thailandShapes
+                : isVietnam
+                  ? vietnamShapes
+                  : isPhilippines || isAustralia || isFrance || isItaly
+                    ? philippinesShapes
+                    : krShapes;
+
   const projectedPins = useMemo(
     () =>
       isRussia || !activeShapesMap
@@ -271,7 +346,6 @@ export function ExploreCityStage({
     };
   }, [shape]);
 
-  // Compute collision-free placements for full untruncated micro-labels
   const labelPlacements = useMemo(() => {
     const visiblePins = projectedPins.filter(
       (pin) =>
@@ -427,7 +501,6 @@ export function ExploreCityStage({
     return placements;
   }, [projectedPins, activeDistrict, matchesCategory, activePlace?.id, lang]);
 
-  // Dynamic Connector Bridge refs & smooth animated X tracking
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const pinRefsMap = useRef<Map<string, SVGGElement>>(new Map());
   const animatedStartXRef = useRef<number>(180);
@@ -548,6 +621,8 @@ export function ExploreCityStage({
 
   const activePlaceIsAdded = activePlace ? addedInDaySet.has(activePlace.id) : false;
   const activePlaceIsCafe = activePlace ? isCafePlace(activePlace) : false;
+  const bridgeAccent = activePlaceIsCafe ? '#EA580C' : '#2563EB';
+  const bridgeGlow = activePlaceIsCafe ? 'rgba(234, 88, 12, 0.24)' : 'rgba(37, 99, 235, 0.24)';
 
   const backOverviewLabel = isRussia
     ? copy.russiaMap
@@ -559,39 +634,65 @@ export function ExploreCityStage({
           ? copy.hongKongMap
           : isMacau
             ? copy.macauMap
-            : copy.koreaMap;
+            : isTaiwan
+              ? copy.taiwanMap
+              : isThailand
+                ? copy.thailandMap
+                : isVietnam
+                  ? copy.vietnamMap
+                  : isPhilippines
+                    ? copy.philippinesMap
+                    : isAustralia
+                      ? copy.australiaMap
+                      : isFrance
+                        ? copy.franceMap
+                        : isItaly
+                          ? copy.italyMap
+                          : copy.koreaMap;
 
   return (
-    <section className="spatial-dashboard space-y-5">
-      {/* Unified Static Frosted Acrylic Atlas Header */}
-      <div className="atlas-card lg-card glass-dashboard-panel rounded-[24px] p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/75">
+    <section className="space-y-5">
+      <div className="glass-frosted-panel rounded-[24px] p-4 sm:p-6 text-slate-900">
+        {/* Top Region Header + Map Legend */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               id="back-to-overview-btn"
               onClick={onBackOverview}
-              className="map-pill glass-elastic min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-slate-900 hover:text-blue-700"
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/85 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-sky-300 hover:text-[#0284C7] transition-colors cursor-pointer shadow-xs"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-3.5 w-3.5 text-[#0284C7]" />
               <span>{backOverviewLabel}</span>
             </button>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+              <h1 className="font-serif text-xl sm:text-2xl font-semibold text-slate-900 leading-snug">
                 {getProvinceLabel(province, lang)}
               </h1>
             </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-full border border-white/90 bg-white/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-700 shadow-xs">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
+              <span>{copy.categoryAttractions}</span>
+            </span>
+            <span className="text-slate-300">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#EA580C]" />
+              <span>{copy.categoryCafes}</span>
+            </span>
           </div>
         </div>
 
         {/* Main 2-column responsive layout */}
         <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Region Vector Atlas + Connector Bridge + Active Place Card */}
+          {/* Left: Cartographic Liquid Glass Vector Stage + Connector Bridge + Tooltip Card */}
           <div className="lg:col-span-7 flex flex-col">
             <div
               ref={mapContainerRef}
               id="province-map-container"
-              className="relative overflow-hidden rounded-[18px] map-stage-surface lg-card glass-map-surface"
+              className="relative overflow-hidden rounded-[18px] border border-white/90 bg-[#eef2f6] shadow-inner"
             >
               {isRussia ? (
                 <RussiaVectorMap
@@ -610,9 +711,9 @@ export function ExploreCityStage({
                   className="w-full"
                 />
               ) : !activeShapesMap ? (
-                <div className="russia-vector-loading h-[255px] sm:h-[295px] lg:h-[325px]">
-                  <LoaderCircle className="h-5 w-5 animate-spin" />
-                  <span>{copy.loadingRegionLabel}</span>
+                <div className="russia-vector-loading h-[255px] sm:h-[295px] lg:h-[325px] text-slate-600">
+                  <LoaderCircle className="h-5 w-5 animate-spin text-[#0284C7]" />
+                  <span className="font-mono text-xs">{copy.loadingRegionLabel}</span>
                 </div>
               ) : (
                 <svg
@@ -622,8 +723,8 @@ export function ExploreCityStage({
                   role="img"
                   aria-label={getProvinceLabel(province, lang)}
                 >
-                  {/* Subtle cartographic grid */}
-                  <g stroke="rgba(148, 163, 184, 0.16)" strokeWidth="0.7" strokeDasharray="3 4">
+                  {/* Cartographic coordinate grid */}
+                  <g stroke="rgba(100, 116, 139, 0.16)" strokeWidth="0.7" strokeDasharray="3 4">
                     <line x1="0" y1="62" x2="360" y2="62" />
                     <line x1="0" y1="125" x2="360" y2="125" />
                     <line x1="0" y1="188" x2="360" y2="188" />
@@ -632,15 +733,15 @@ export function ExploreCityStage({
                     <line x1="270" y1="0" x2="270" y2="250" />
                   </g>
 
-                  {/* Administrative Province Polygons */}
+                  {/* Administrative Polygons */}
                   <g>
                     {geoPaths.polygons.map((d, idx) => (
                       <path
                         key={`poly-${idx}`}
                         d={d}
-                        fill="rgba(255, 255, 255, 0.38)"
-                        stroke="rgba(0, 122, 255, 0.52)"
-                        strokeWidth="1.5"
+                        fill="rgba(255, 255, 255, 0.9)"
+                        stroke="rgba(37, 99, 235, 0.52)"
+                        strokeWidth="1.4"
                         strokeLinejoin="round"
                       />
                     ))}
@@ -648,8 +749,8 @@ export function ExploreCityStage({
                       <path
                         key={`cutout-${idx}`}
                         d={d}
-                        fill="rgba(219, 234, 254, 0.28)"
-                        stroke="rgba(148, 163, 184, 0.5)"
+                        fill="rgba(238, 242, 246, 0.92)"
+                        stroke="rgba(100, 116, 139, 0.35)"
                         strokeWidth="1"
                         strokeDasharray="2.5 2.5"
                         strokeLinejoin="round"
@@ -661,7 +762,7 @@ export function ExploreCityStage({
                   <g
                     fill="none"
                     stroke="rgba(56, 189, 248, 0.45)"
-                    strokeWidth="2.2"
+                    strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >
@@ -670,7 +771,7 @@ export function ExploreCityStage({
                     ))}
                   </g>
 
-                  {/* Optional East Sea Inset (Gyeongbuk: Ulleungdo & Dokdo) */}
+                  {/* East Sea Inset (Gyeongbuk: Ulleungdo & Dokdo) */}
                   {shape?.eastSeaInset && (
                     <g>
                       <rect
@@ -679,8 +780,8 @@ export function ExploreCityStage({
                         width={shape.eastSeaInset.box.w}
                         height={shape.eastSeaInset.box.h}
                         rx="10"
-                        fill="rgba(255, 255, 255, 0.26)"
-                        stroke="rgba(0, 122, 255, 0.42)"
+                        fill="rgba(255, 255, 255, 0.78)"
+                        stroke="rgba(37, 99, 235, 0.44)"
                         strokeWidth="1"
                         strokeDasharray="3 2"
                       />
@@ -690,15 +791,15 @@ export function ExploreCityStage({
                           cx={isl.x}
                           cy={isl.y}
                           r={isl.r}
-                          fill="rgba(255, 255, 255, 0.35)"
-                          stroke="rgba(0, 122, 255, 0.56)"
+                          fill="rgba(255, 255, 255, 0.96)"
+                          stroke="rgba(37, 99, 235, 0.62)"
                           strokeWidth="1.1"
                         />
                       ))}
                     </g>
                   )}
 
-                  {/* Real-Coordinate Place Pins */}
+                  {/* Semantic Blue (Attractions) & Orange (Cafes) Pins */}
                   {projectedPins.map((pin) => {
                     const isInFilter =
                       (activeDistrict === 'ALL' ||
@@ -707,6 +808,7 @@ export function ExploreCityStage({
                       matchesCategory(pin.place);
                     const isSelected = activePlace?.id === pin.place.id;
                     const cafePin = isCafePlace(pin.place);
+                    const pinColor = cafePin ? '#EA580C' : '#2563EB';
                     const placement = labelPlacements.get(pin.place.id);
                     const showLabel = Boolean(placement);
                     const fullLabel =
@@ -761,7 +863,7 @@ export function ExploreCityStage({
                           <circle
                             r="10.5"
                             fill={
-                              cafePin ? 'rgba(249, 115, 22, 0.24)' : 'rgba(0, 122, 255, 0.24)'
+                              cafePin ? 'rgba(234, 88, 12, 0.24)' : 'rgba(37, 99, 235, 0.24)'
                             }
                             className="pin-active-halo"
                           />
@@ -772,24 +874,18 @@ export function ExploreCityStage({
                             key={`ring-${pin.place.id}`}
                             r="7.8"
                             fill="none"
-                            stroke={cafePin ? '#F97316' : '#007AFF'}
+                            stroke={pinColor}
                             strokeWidth="1.25"
-                            strokeOpacity="0.54"
+                            strokeOpacity="0.62"
                             className="pin-ring-pop"
                           />
                         )}
 
                         <circle
                           r={isSelected ? 5.2 : 3.6}
-                          fill={
-                            isSelected
-                              ? cafePin
-                                ? '#EA580C'
-                                : '#007AFF'
-                              : '#ffffff'
-                          }
-                          stroke={isSelected ? '#ffffff' : cafePin ? '#EA580C' : '#007AFF'}
-                          strokeWidth={isSelected ? 1.9 : 1.5}
+                          fill={isSelected ? pinColor : '#ffffff'}
+                          stroke={isSelected ? '#ffffff' : pinColor}
+                          strokeWidth={isSelected ? 1.8 : 1.5}
                         />
 
                         {showLabel && placement && (
@@ -804,9 +900,9 @@ export function ExploreCityStage({
                                 ? cafePin
                                   ? '#C2410C'
                                   : '#1D4ED8'
-                                : '#334155'
+                                : '#0f172a'
                             }
-                            stroke="rgba(255, 255, 255, 0.96)"
+                            stroke="rgba(255, 255, 255, 0.95)"
                             strokeWidth="2.8"
                             paintOrder="stroke"
                           >
@@ -820,7 +916,7 @@ export function ExploreCityStage({
               )}
             </div>
 
-            {/* Shared connector bridge links the selected vector-map pin to the active place card. */}
+            {/* Connector bridge links active map pin to tooltip summary card */}
             <svg
               id="connector-bridge-svg"
               viewBox="0 0 360 33"
@@ -833,7 +929,7 @@ export function ExploreCityStage({
                 id="bridge-glow-path"
                 d={bridge.glowPath}
                 fill="none"
-                stroke="rgba(37, 99, 235, 0.28)"
+                stroke={bridgeGlow}
                 strokeWidth="5"
                 strokeLinecap="round"
               />
@@ -841,8 +937,8 @@ export function ExploreCityStage({
                 id="bridge-main-path"
                 d={bridge.mainPath}
                 fill="none"
-                stroke="#007AFF"
-                strokeWidth="2.1"
+                stroke={bridgeAccent}
+                strokeWidth="2"
                 strokeLinecap="round"
               />
               <circle
@@ -850,7 +946,7 @@ export function ExploreCityStage({
                 cx={bridge.startX}
                 cy="2"
                 r="4"
-                fill="#007AFF"
+                fill={bridgeAccent}
                 stroke="#ffffff"
                 strokeWidth="1.5"
               />
@@ -859,38 +955,43 @@ export function ExploreCityStage({
                 cx="180"
                 cy="31"
                 r="3.4"
-                fill="#007AFF"
+                fill={bridgeAccent}
                 stroke="#ffffff"
                 strokeWidth="1.5"
               />
             </svg>
 
-            {/* Active Place Card directly anchored under connector bridge */}
+            {/* Liquid Glass Map Tooltip Card */}
             {activePlace && (
               <div
                 id="active-place-card"
                 data-place-id={activePlace.id}
-                className="acrylic-3d-pill rounded-[20px] p-4 sm:p-5"
+                className="rounded-[18px] border border-white/95 bg-white/85 p-4 sm:p-5 shadow-sm backdrop-blur-md"
               >
                 <div id="active-place-panel" key={activePlace.id} className="active-panel-swap">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5 mb-1 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-2 mb-1.5 font-mono text-[10px] uppercase tracking-[0.14em]">
                       <span
-                        className={`font-semibold ${
-                          activePlaceIsCafe ? 'text-[#EA580C]' : 'text-[#007AFF]'
+                        className={`inline-flex items-center gap-1.5 font-semibold ${
+                          activePlaceIsCafe ? 'text-[#EA580C]' : 'text-[#2563EB]'
                         }`}
                       >
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            activePlaceIsCafe ? 'bg-[#FB923C]' : 'bg-[#38BDF8]'
+                          }`}
+                        />
                         {getPlaceCategory(activePlace, lang)}
                       </span>
-                      <span className="text-slate-400" aria-hidden="true">·</span>
-                      <span className="font-medium text-slate-700">
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                      <span className="text-slate-600">
                         {lang === 'ko' ? activePlace.cityKo : activePlace.cityEn}
                       </span>
                     </div>
-                    <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                    <h2 className="font-serif text-xl sm:text-2xl font-semibold text-slate-900 leading-snug">
                       {getPlaceName(activePlace, lang)}
                     </h2>
-                    <p className="text-xs font-medium text-slate-600 mt-0.5">
+                    <p className="font-mono text-[11px] text-slate-500 mt-0.5">
                       {getPlaceSecondaryName(activePlace, lang)}
                     </p>
                   </div>
@@ -899,13 +1000,15 @@ export function ExploreCityStage({
                     {getPlaceHighlight(activePlace, lang)}
                   </p>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       data-action="add-active-to-day"
                       onClick={() => onAddPlaceToDay(activePlace.id, activeDayIdx)}
-                      className={`glass-elastic min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs sm:text-[13px] font-semibold ${
-                        activePlaceIsAdded ? 'glass-pastel-mint text-[#047857]' : 'lg-cta-sky'
+                      className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer ${
+                        activePlaceIsAdded
+                          ? 'lg-pill-added border'
+                          : 'lg-cta-sky'
                       }`}
                     >
                       {activePlaceIsAdded ? (
@@ -935,9 +1038,9 @@ export function ExploreCityStage({
                       type="button"
                       data-action="open-active-detail"
                       onClick={() => onOpenDetail(activePlace.id)}
-                      className="acrylic-3d-pill glass-elastic min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs sm:text-[13px] font-semibold text-slate-800 hover:text-blue-700"
+                      className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/90 px-4 py-2 text-xs sm:text-[13px] font-semibold text-slate-800 hover:border-sky-300 hover:text-[#0284C7] transition-colors cursor-pointer"
                     >
-                      <Compass className="h-3.5 w-3.5 text-[#007AFF]" />
+                      <Compass className="h-3.5 w-3.5 text-[#0284C7]" />
                       <span>{copy.details}</span>
                     </button>
                   </div>
@@ -946,11 +1049,10 @@ export function ExploreCityStage({
             )}
           </div>
 
-          {/* Right: Connected 3D Folder Tabs (All / Attractions / Cafes) + City Filter Strip & List */}
+          {/* Right: Semantic Category Tabs (All / Attractions / Cafes) + City Filter + Place List */}
           <div className="lg:col-span-5">
-            {/* Folder Tab Bar seamlessly attached to content container below */}
             <div
-              className="folder-tab-bar w-full"
+              className="grid grid-cols-3 gap-1.5 rounded-t-[16px] border border-b-0 border-white/90 bg-white/75 p-1.5"
               role="tablist"
               aria-label={copy.categoryAttractions}
             >
@@ -962,12 +1064,6 @@ export function ExploreCityStage({
                 ] as const
               ).map((catTab) => {
                 const active = categoryFilter === catTab.id;
-                const tabToneClass =
-                  catTab.id === 'CAFES'
-                    ? 'is-cafe-tab'
-                    : catTab.id === 'ATTRACTIONS'
-                      ? 'is-sky-tab'
-                      : '';
                 return (
                   <button
                     key={catTab.id}
@@ -991,33 +1087,34 @@ export function ExploreCityStage({
                         onSelectPlace(nextList[0].id);
                       }
                     }}
-                    className={`folder-tab-btn justify-center whitespace-nowrap ${
-                      catTab.id === 'ALL' ? 'flex-none px-3' : 'min-w-0 flex-1 px-1.5'
-                    } ${tabToneClass} ${active ? 'is-active' : ''}`}
+                    className={`flex items-center justify-center gap-1.5 rounded-[12px] min-h-[38px] px-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#2563EB] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    }`}
                   >
                     {catTab.id === 'CAFES' && (
-                      <Coffee className="h-3 w-3 shrink-0 text-[#F97316]" />
+                      <Coffee className={`h-3 w-3 shrink-0 ${active ? 'text-white' : 'text-[#EA580C]'}`} />
                     )}
                     {catTab.id === 'ATTRACTIONS' && (
-                      <Compass className="h-3 w-3 shrink-0 text-[#007AFF]" />
+                      <Compass className={`h-3 w-3 shrink-0 ${active ? 'text-white' : 'text-[#2563EB]'}`} />
                     )}
-                    <span>{catTab.label}</span>
+                    <span className="truncate">{catTab.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Folder Content Container with Smooth Horizontal Slide Transition */}
-            <div className="folder-tab-content p-3 sm:p-3.5 space-y-3 overflow-hidden">
+            <div className="rounded-b-[18px] border border-white/90 bg-white/65 p-3 sm:p-3.5 space-y-3 overflow-hidden">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                 <button
                   type="button"
                   data-hub-filter="ALL"
                   onClick={() => onSelectDistrict('ALL')}
-                  className={`glass-elastic shrink-0 min-h-[44px] rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap ${
+                  className={`shrink-0 min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     activeDistrict === 'ALL'
-                      ? 'glass-pastel-blue font-bold text-[#1D4ED8]'
-                      : 'acrylic-3d-pill text-slate-700 hover:text-slate-950'
+                      ? 'bg-[#2563EB] text-white shadow-xs'
+                      : 'border border-slate-200/80 bg-white/85 text-slate-700 hover:border-sky-300 hover:text-[#0284C7]'
                   }`}
                 >
                   {copy.all}
@@ -1030,10 +1127,10 @@ export function ExploreCityStage({
                       type="button"
                       data-hub-filter={cityFilter.key}
                       onClick={() => onSelectDistrict(cityFilter.key)}
-                      className={`glass-elastic shrink-0 min-h-[44px] rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap ${
+                      className={`shrink-0 min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                         isActive
-                          ? 'glass-pastel-blue font-bold text-[#1D4ED8]'
-                          : 'acrylic-3d-pill text-slate-700 hover:text-slate-950'
+                          ? 'bg-[#2563EB] text-white shadow-xs'
+                          : 'border border-slate-200/80 bg-white/85 text-slate-700 hover:border-sky-300 hover:text-[#0284C7]'
                       }`}
                     >
                       {cityFilter.label}
@@ -1049,9 +1146,9 @@ export function ExploreCityStage({
                 transition={IOS_SPRING}
               >
                 {filteredPlaces.length === 0 ? (
-                  <div className="acrylic-3d-recessed rounded-[16px] p-6 text-center">
+                  <div className="rounded-[16px] border border-slate-200/80 bg-white/80 p-6 text-center">
                     <p className="text-sm font-semibold text-slate-800">{copy.noPlaces}</p>
-                    <p className="mt-1 text-xs text-slate-600">{copy.noPlacesHelp}</p>
+                    <p className="mt-1 text-xs text-slate-500">{copy.noPlacesHelp}</p>
                   </div>
                 ) : (
                   <div className="space-y-2.5 lg:max-h-[540px] lg:overflow-y-auto lg:pr-1 no-scrollbar">
@@ -1059,6 +1156,12 @@ export function ExploreCityStage({
                       const isSelected = activePlace?.id === place.id;
                       const isAdded = addedInDaySet.has(place.id);
                       const isCafe = isCafePlace(place);
+                      const isRecommended = isPlaceRecommendedForAtmosphere(
+                        place,
+                        skyTheme,
+                        weatherKind
+                      );
+                      const isWarmHighlight = skyTheme === 'night' || skyTheme === 'twilight';
                       const singleCityName = lang === 'ko' ? place.cityKo : place.cityEn;
 
                       return (
@@ -1083,46 +1186,50 @@ export function ExploreCityStage({
                           }}
                           role="button"
                           tabIndex={0}
-                          className={`place-list-card stagger-card-enter rounded-[18px] p-3.5 cursor-pointer transition-colors ${
+                          className={`rounded-[16px] border p-3.5 cursor-pointer transition-colors ${
                             isSelected
                               ? isCafe
-                                ? 'glass-pastel-peach !border-[#F97316]/45'
-                                : 'glass-pastel-blue !border-[#007AFF]/45'
-                              : 'acrylic-3d-pill hover:bg-white/80'
+                                ? 'border-[#FB923C] bg-[#FFF7ED] shadow-xs'
+                                : 'border-[#38BDF8] bg-[#EFF6FF] shadow-xs'
+                              : isRecommended
+                                ? isWarmHighlight
+                                  ? 'border-amber-300/80 bg-amber-50/45 shadow-[0_0_18px_-5px_rgba(251,191,36,0.34)] hover:border-amber-400'
+                                  : 'border-sky-300/80 bg-sky-50/45 shadow-[0_0_18px_-5px_rgba(56,189,248,0.28)] hover:border-sky-400'
+                                : 'border-slate-200/80 bg-white/85 hover:border-sky-300'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2.5">
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 {isCafe ? (
-                                  <Coffee
-                                    className={`h-3.5 w-3.5 shrink-0 ${
-                                      isSelected ? 'text-[#EA580C]' : 'text-[#F97316]'
-                                    }`}
-                                  />
+                                  <Coffee className="h-3.5 w-3.5 shrink-0 text-[#EA580C]" />
                                 ) : (
-                                  <MapPin
-                                    className={`h-3.5 w-3.5 shrink-0 ${
-                                      isSelected ? 'text-[#007AFF]' : 'text-slate-500'
-                                    }`}
-                                  />
+                                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
                                 )}
-                                <h3 className="text-[14px] font-bold leading-snug text-slate-900">
+                                <h3 className="text-[14px] font-semibold leading-snug text-slate-900">
                                   {getPlaceName(place, lang)}
                                 </h3>
+                                {isRecommended && (
+                                  <Sparkles
+                                    className={`h-3.5 w-3.5 shrink-0 ${
+                                      isWarmHighlight ? 'text-amber-500' : 'text-sky-500'
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                )}
                               </div>
-                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em]">
                                 <span
                                   className={`font-semibold ${
-                                    isCafe ? 'text-[#EA580C]' : 'text-[#007AFF]'
+                                    isCafe ? 'text-[#EA580C]' : 'text-[#2563EB]'
                                   }`}
                                 >
                                   {getPlaceCategory(place, lang)}
                                 </span>
-                                <span className="text-slate-400" aria-hidden="true">·</span>
-                                <span className="text-slate-600">{singleCityName}</span>
+                                <span className="text-slate-300" aria-hidden="true">·</span>
+                                <span className="text-slate-500">{singleCityName}</span>
                               </div>
-                              <p className="mt-1.5 line-clamp-2 text-xs text-slate-700 leading-relaxed">
+                              <p className="mt-1.5 line-clamp-2 text-xs text-slate-600 leading-relaxed">
                                 {getPlaceHighlight(place, lang)}
                               </p>
                             </div>
@@ -1135,9 +1242,9 @@ export function ExploreCityStage({
                                 type="button"
                                 data-add-place={place.id}
                                 onClick={() => onAddPlaceToDay(place.id, activeDayIdx)}
-                                className={`glass-elastic min-h-[44px] min-w-[72px] whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold ${
+                                className={`min-h-[36px] min-w-[68px] whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                                   isAdded
-                                    ? 'glass-pastel-mint text-[#047857] font-bold'
+                                    ? 'lg-pill-added border'
                                     : 'lg-cta-sky'
                                 }`}
                               >
@@ -1148,7 +1255,7 @@ export function ExploreCityStage({
                                 type="button"
                                 data-open-detail={place.id}
                                 onClick={() => onOpenDetail(place.id)}
-                                className="acrylic-3d-pill glass-elastic min-h-[44px] min-w-[72px] whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold text-slate-800 hover:text-blue-700"
+                                className="min-h-[36px] min-w-[68px] whitespace-nowrap rounded-full border border-slate-200/80 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-[#0284C7] transition-colors cursor-pointer"
                               >
                                 {copy.detailsShort}
                               </button>

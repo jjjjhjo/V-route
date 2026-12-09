@@ -32,10 +32,10 @@ test('6-language search finds places across Japanese, Chinese, Russian, and Kore
   assert.ok(ruHit.places.some((p) => p.place.id === 'sl-007'));
 });
 
-test('Country catalog exposes all six active destinations and the lightweight index searches them', () => {
+test('Country catalog exposes all active destinations and the lightweight index searches them', () => {
   assert.deepEqual(
     COUNTRY_CATALOG.map((c) => c.id),
-    ['KR', 'JP', 'SG', 'HK', 'MO', 'RU']
+    ['KR', 'JP', 'SG', 'HK', 'MO', 'TW', 'RU', 'TH', 'VN', 'PH', 'AU', 'FR', 'IT']
   );
 
   const jpCountry = searchGlobalIndex('Japan', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
@@ -56,6 +56,15 @@ test('Country catalog exposes all six active destinations and the lightweight in
 
   const moCountry = searchGlobalIndex('Macau', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'en');
   assert.ok(moCountry.countries.some((c) => c.id === 'MO' && c.active === true));
+
+  const twCountry = searchGlobalIndex('대만', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
+  assert.ok(twCountry.countries.some((c) => c.id === 'TW' && c.active === true));
+
+  const thCountry = searchGlobalIndex('태국', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
+  assert.ok(thCountry.countries.some((c) => c.id === 'TH' && c.active === true));
+
+  const vnCountry = searchGlobalIndex('베트남', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'ko');
+  assert.ok(vnCountry.countries.some((c) => c.id === 'VN' && c.active === true));
 
   const krCountry = searchGlobalIndex('대한민국', SEARCH_INDEX_PLACES, PROVINCE_SEARCH_SUMMARIES, 'en');
   assert.ok(krCountry.countries.some((c) => c.id === 'KR' && c.active === true));
@@ -109,6 +118,72 @@ test('Hong Kong and Macau lazy search projections find regions and places in 6-l
     'ko'
   );
   assert.ok(moHit.places.some((hit) => hit.place.id === 'mo-old-02'));
+});
+
+test('Taiwan lazy search projection finds 5 regions and 100 places in 6-language search', async () => {
+  const { TW_SEARCH_INDEX_PLACES, TW_PROVINCE_SEARCH_SUMMARIES } = await import('../data/countries/twSearchIndex.ts');
+  assert.equal(TW_PROVINCE_SEARCH_SUMMARIES.length, 5);
+  assert.equal(TW_SEARCH_INDEX_PLACES.length, 100);
+
+  const taipeiHit = searchGlobalIndex(
+    'Taipei 101',
+    [...SEARCH_INDEX_PLACES, ...TW_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...TW_PROVINCE_SEARCH_SUMMARIES],
+    'en'
+  );
+  assert.ok(taipeiHit.places.some((hit) => hit.place.id === 'tw-tpe-01'));
+
+  const jiufenHit = searchGlobalIndex(
+    '지우펀',
+    [...SEARCH_INDEX_PLACES, ...TW_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...TW_PROVINCE_SEARCH_SUMMARIES],
+    'ko'
+  );
+  assert.ok(jiufenHit.places.some((hit) => hit.place.id === 'tw-ntp-01'));
+});
+
+test('Thailand lazy search projection finds 5 regions and 100 places in 6-language search', async () => {
+  const { TH_SEARCH_INDEX_PLACES, TH_PROVINCE_SEARCH_SUMMARIES } = await import('../data/countries/thSearchIndex.ts');
+  assert.equal(TH_PROVINCE_SEARCH_SUMMARIES.length, 5);
+  assert.equal(TH_SEARCH_INDEX_PLACES.length, 100);
+
+  const bangkokHit = searchGlobalIndex(
+    'Grand Palace',
+    [...SEARCH_INDEX_PLACES, ...TH_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...TH_PROVINCE_SEARCH_SUMMARIES],
+    'en'
+  );
+  assert.ok(bangkokHit.places.some((hit) => hit.place.id === 'th-bkk-01'));
+
+  const chiangMaiHit = searchGlobalIndex(
+    '치앙마이',
+    [...SEARCH_INDEX_PLACES, ...TH_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...TH_PROVINCE_SEARCH_SUMMARIES],
+    'ko'
+  );
+  assert.ok(chiangMaiHit.provinces.some((hit) => hit.province.id === 'TH_CHIANGMAI'));
+});
+
+test('Vietnam lazy search projection finds 5 regions and 100 places in 6-language search', async () => {
+  const { VN_SEARCH_INDEX_PLACES, VN_PROVINCE_SEARCH_SUMMARIES } = await import('../data/countries/vnSearchIndex.ts');
+  assert.equal(VN_PROVINCE_SEARCH_SUMMARIES.length, 5);
+  assert.equal(VN_SEARCH_INDEX_PLACES.length, 100);
+
+  const danangHit = searchGlobalIndex(
+    'Golden Bridge',
+    [...SEARCH_INDEX_PLACES, ...VN_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...VN_PROVINCE_SEARCH_SUMMARIES],
+    'en'
+  );
+  assert.ok(danangHit.places.some((hit) => hit.place.id === 'vn-dad-01'));
+
+  const hanoiHit = searchGlobalIndex(
+    '하노이',
+    [...SEARCH_INDEX_PLACES, ...VN_SEARCH_INDEX_PLACES],
+    [...PROVINCE_SEARCH_SUMMARIES, ...VN_PROVINCE_SEARCH_SUMMARIES],
+    'ko'
+  );
+  assert.ok(hanoiHit.provinces.some((hit) => hit.province.id === 'VN_HANOI'));
 });
 
 test('all 6 search placeholders show Seoul, ヌデイク, Кёнбоккун', () => {

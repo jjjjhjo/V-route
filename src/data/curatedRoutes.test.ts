@@ -7,14 +7,21 @@ import type { LanguageCode } from '../types/kroute.ts';
 
 const ALL_LANGS: LanguageCode[] = ['ko', 'en', 'ja', 'es', 'zh', 'ru'];
 
-test('CURATED_ROUTES defines 54 complete multi-language courses (16 KR + 8 JP + 8 RU + 8 SG + 8 HK + 6 MO) with valid place ids', async () => {
+test('CURATED_ROUTES defines 78 complete multi-language courses (16 KR + 8 JP + 8 RU + 8 SG + 8 HK + 6 MO + 6 TW + 4 TH + 4 VN + 4 PH + 2 AU + 2 FR + 2 IT) with valid place ids', async () => {
   await ensureAllCountriesLoaded();
-  assert.equal(CURATED_ROUTES.length, 54);
+  assert.equal(CURATED_ROUTES.length, 78);
   assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'JP').length, 8);
   assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'RU').length, 8);
   assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'SG').length, 8);
   assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'HK').length, 8);
   assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'MO').length, 6);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'TW').length, 6);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'TH').length, 4);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'VN').length, 4);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'PH').length, 4);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'AU').length, 2);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'FR').length, 2);
+  assert.equal(CURATED_ROUTES.filter((r) => r.countryCode === 'IT').length, 2);
 
   const ids = new Set<string>();
   for (const route of CURATED_ROUTES) {

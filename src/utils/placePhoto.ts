@@ -1,21 +1,43 @@
 import type { CountryCode, LanguageCode, PlaceItem } from '../types/kroute';
-import { haversineDistanceKm } from './travelTime';
 
-export const PHOTO_CACHE_KEY = 'k_route_photo_cache_v2';
+export const PHOTO_CACHE_KEY = 'k_route_photo_cache_v5';
 
-
-export type PhotoSourceType = 'tourapi' | 'local' | 'wikimedia';
+export type PhotoSourceType = 'local' | 'wikimedia';
 
 export interface PlacePhotoInfo {
   imageUrl: string;
+  rawImageUrl: string;
+  fullUrl?: string;
+  rawFullUrl?: string;
   sourceType: PhotoSourceType;
   attributionText: string;
   sourceUrl: string;
 }
 
+function makePhotoInfo(
+  thumb: string,
+  full: string | undefined,
+  sourceType: PhotoSourceType,
+  attributionText: string,
+  sourceUrl: string
+): PlacePhotoInfo {
+  const normThumb = normalizeHttpsUrl(thumb);
+  const normFull = full ? normalizeHttpsUrl(full) : undefined;
+  return {
+    imageUrl: toProxyUrl(normThumb),
+    rawImageUrl: normThumb,
+    fullUrl: normFull ? toProxyUrl(normFull) : undefined,
+    rawFullUrl: normFull,
+    sourceType,
+    attributionText,
+    sourceUrl,
+  };
+}
+
 interface CachedPhotoEntry {
   status: 'ok' | 'none';
   imageUrl?: string;
+  fullUrl?: string;
   sourceType?: PhotoSourceType;
   attributionText?: string;
   sourceUrl?: string;
@@ -26,16 +48,76 @@ export type CachedPhotoLookup =
   | { hit: true; data: PlacePhotoInfo | null }
   | { hit: false };
 
+const memoryPhotoCache = new Map<string, PlacePhotoInfo | null>();
 const inFlightRequests = new Map<string, Promise<PlacePhotoInfo | null>>();
 
+export function clearMemoryPhotoCache(): void {
+  memoryPhotoCache.clear();
+}
+
+export const WIKIMEDIA_HEADERS: Record<string, string> = {};
 
 export function normalizeHttpsUrl(url: string): string {
   const trimmed = (url || '').trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('http://')) {
-    return `https://${trimmed.slice('http://'.length)}`;
+  if (trimmed.startsWith('//')) {
+    return `https:${trimmed}`;
   }
-  return trimmed;
+  return trimmed.replace(/^http:\/\//i, 'https://');
+}
+
+export function toProxyUrl(url: string): string {
+  const normalized = normalizeHttpsUrl(url);
+  if (!normalized) return '';
+  if (normalized.startsWith('/')) return normalized;
+  try {
+    const parsed = new URL(normalized);
+    if (parsed.hostname === 'upload.wikimedia.org' || parsed.hostname === 'thumb.wikimedia.org') {
+      return `/api/photo?u=${encodeURIComponent(normalized)}`;
+    }
+  } catch {
+    // ignore
+  }
+  return normalized;
+}
+
+async function fetchWithTimeout(
+  fetchImpl: typeof fetch,
+  url: string,
+  timeoutMs = 6000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(url, { signal: controller.signal });
+    if (res.status === 429 || res.status >= 500 || !res.ok) {
+      throw new Error(`Transient or non-ok HTTP ${res.status}`);
+    }
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function resolvePlaceStaticPhotoUrl(place: {
+  photos?: readonly string[];
+  image?: string;
+  imageUrl?: string;
+  photo?: string;
+  thumbnail?: string;
+}): string {
+  const candidates = [
+    place.photos?.[0],
+    place.image,
+    place.imageUrl,
+    place.photo,
+    place.thumbnail,
+  ];
+  for (const candidate of candidates) {
+    const normalized = normalizeHttpsUrl(typeof candidate === 'string' ? candidate : '');
+    if (normalized) return normalized;
+  }
+  return '';
 }
 
 export function cleanWikiKeyword(raw: string): string {
@@ -60,6 +142,26 @@ export function stripHtmlTags(raw: string): string {
     .trim();
 }
 
+const NON_PHOTO_EXT_REGEX = /\.(?:svg|pdf|ogg|ogv|webm|wav|mp3|flac|mid|midi|djvu)(?:$|\?)/i;
+const NON_PHOTO_TOKEN_REGEX =
+  /(?:^|[^a-z0-9])(?:logo|logos|icon|icons|flag|flags|map|maps|locator|coat_?of_?arms|emblem|diagram|chart)(?:$|[^a-z0-9])/i;
+
+export function isValidPhotoFileCandidate(titleOrUrl: string): boolean {
+  const raw = (titleOrUrl || '').trim();
+  if (!raw) return false;
+  if (NON_PHOTO_EXT_REGEX.test(raw)) return false;
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  })();
+  if (NON_PHOTO_EXT_REGEX.test(decoded)) return false;
+  if (NON_PHOTO_TOKEN_REGEX.test(decoded)) return false;
+  return true;
+}
+
 export function isAllowedFreeLicense(licenseShortName: string): boolean {
   const normalized = stripHtmlTags(licenseShortName);
   if (!normalized) return false;
@@ -75,17 +177,6 @@ export function isAllowedFreeLicense(licenseShortName: string): boolean {
   return /\bcc[\s-]?by(?:[\s-]?sa)?\b|\bcc0\b|\bpublic[\s-]?domain\b|\bpd(?:-[a-z0-9]+)?\b|\bkogl[\s-]*(?:type[\s-]*)?1\b|공공누리\s*제?\s*1\s*유형/i.test(
     normalized
   );
-}
-
-export function getTourApiAttribution(cpyrhtDivCd?: string): string | null {
-  const code = (cpyrhtDivCd || '').trim().toLowerCase();
-  if (code === 'type1') {
-    return '자료제공: 한국관광공사 TourAPI · 공공누리 제1유형';
-  }
-  if (code === 'type3') {
-    return '자료제공: 한국관광공사 TourAPI · 공공누리 제3유형(변경금지)';
-  }
-  return null;
 }
 
 function readCacheStore(
@@ -128,6 +219,10 @@ export function getCachedPlacePhoto(
   placeId: string,
   storage?: Pick<Storage, 'getItem'> | null
 ): CachedPhotoLookup {
+  if (!storage && memoryPhotoCache.has(placeId)) {
+    return { hit: true, data: memoryPhotoCache.get(placeId) ?? null };
+  }
+
   const store = readCacheStore(storage);
   const entry = store[placeId];
   if (!entry) return { hit: false };
@@ -136,279 +231,216 @@ export function getCachedPlacePhoto(
     entry.status === 'ok' &&
     typeof entry.imageUrl === 'string' &&
     entry.imageUrl &&
-    (entry.sourceType === 'tourapi' ||
-      entry.sourceType === 'local' ||
-      entry.sourceType === 'wikimedia') &&
+    (entry.sourceType === 'local' || entry.sourceType === 'wikimedia') &&
     typeof entry.attributionText === 'string' &&
     typeof entry.sourceUrl === 'string'
   ) {
-    return {
-      hit: true,
-      data: {
-        imageUrl: entry.imageUrl,
-        sourceType: entry.sourceType,
-        attributionText: entry.attributionText,
-        sourceUrl: entry.sourceUrl,
-      },
-    };
+    const data = makePhotoInfo(
+      entry.imageUrl,
+      entry.fullUrl,
+      entry.sourceType,
+      entry.attributionText,
+      entry.sourceUrl
+    );
+    if (!storage) {
+      memoryPhotoCache.set(placeId, data);
+    }
+    return { hit: true, data };
   }
 
   if (entry.status === 'none') {
+    if (!storage) {
+      memoryPhotoCache.set(placeId, null);
+    }
     return { hit: true, data: null };
   }
 
   return { hit: false };
 }
 
-interface TourApiItem {
+interface CommonsSearchImageInfo {
+  thumburl?: string;
+  url?: string;
+  descriptionurl?: string;
+  descriptionshorturl?: string;
+  extmetadata?: {
+    Artist?: { value?: string };
+    LicenseShortName?: { value?: string };
+  };
+}
+
+interface CommonsSearchPage {
+  index?: number;
   title?: string;
-  contenttypeid?: string | number;
-  firstimage?: string;
-  firstimage2?: string;
-  cpyrhtDivCd?: string;
-  mapx?: string | number;
-  mapy?: string | number;
+  missing?: string;
+  imageinfo?: CommonsSearchImageInfo[];
 }
 
-function normalizeMatchText(raw: string): string {
-  return cleanWikiKeyword(raw)
-    .replace(/\[[^\]]*\]/g, '')
-    .replace(/[·\-\s]+/g, '')
-    .toLowerCase()
-    .trim();
-}
-
-function isFoodOrMarketPlace(placeNameKo: string): boolean {
-  return /시장|먹자|포차|음식|맛집|카페|베이커리|식당|횟집|갈비|국밥|빵집|거리/i.test(
-    placeNameKo
-  );
-}
-
-function isBranchOrCommercialSubPoi(title: string, normPlace: string): boolean {
-  const cleanTitle = cleanWikiKeyword(title).replace(/\[[^\]]*\]/g, '').trim();
-  const normTitle = normalizeMatchText(cleanTitle);
-  if (!normTitle || normTitle === normPlace) return false;
-
-  if (/(?:역점|본점|지점|점|스토어|플래그쉽|렌탈|대여|카페|식당|주차장|매표소|안내소)$/i.test(cleanTitle)) {
-    return true;
+/**
+ * Stage 1: GPS Coordinates based Wikimedia Commons Geosearch (`generator=geosearch`)
+ */
+async function queryCommonsGeosearch(
+  lat: number,
+  lng: number,
+  fetchImpl: typeof fetch,
+  radiusMeters = 600,
+  thumbSize = 800
+): Promise<PlacePhotoInfo | null> {
+  if (typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) {
+    return null;
   }
-  return false;
-}
+  const url =
+    `https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch` +
+    `&ggscoord=${lat}|${lng}&ggsradius=${radiusMeters}&ggsnamespace=6&ggslimit=5` +
+    `&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${thumbSize}&format=json&origin=*`;
 
-function extractTourApiItems(json: unknown): TourApiItem[] {
-  const body = (
-    json as {
-      response?: {
-        body?: {
-          items?: '' | { item?: TourApiItem | TourApiItem[] };
-        };
-      };
-    }
-  )?.response?.body;
-  if (!body || !body.items || typeof body.items !== 'object') {
-    return [];
+  const res = await fetchWithTimeout(fetchImpl, url);
+  if (res.status === 429 || res.status >= 500) {
+    throw new Error(`Transient Commons Geosearch HTTP ${res.status}`);
   }
-  const rawItem = body.items.item;
-  if (!rawItem) return [];
-  return Array.isArray(rawItem) ? rawItem : [rawItem];
-}
+  if (!res.ok) return null;
 
-export function pickClosestTourApiPhoto(
-  items: TourApiItem[],
-  placeLat: number,
-  placeLng: number,
-  maxDistanceKm: number,
-  placeNameKo = '',
-  mode: 'keyword' | 'location' = 'keyword'
-): PlacePhotoInfo | null {
-  const normPlace = normalizeMatchText(placeNameKo);
-  const allowFoodOrShop = isFoodOrMarketPlace(placeNameKo);
-
-  let bestScore = -Infinity;
-  let bestPhoto: PlacePhotoInfo | null = null;
-
-  for (const item of items) {
-    const rawImg = item.firstimage || item.firstimage2 || '';
-    const imageUrl = normalizeHttpsUrl(rawImg);
-    if (!imageUrl) continue;
-
-    const attributionText = getTourApiAttribution(item.cpyrhtDivCd);
-    if (!attributionText) continue;
-
-    const itemLat = Number(item.mapy);
-    const itemLng = Number(item.mapx);
-    if (!Number.isFinite(itemLat) || !Number.isFinite(itemLng)) continue;
-
-    const distKm = haversineDistanceKm(placeLat, placeLng, itemLat, itemLng);
-    if (distKm > maxDistanceKm) continue;
-
-    const contentType = item.contenttypeid !== undefined ? String(item.contenttypeid) : '';
-    const rawTitle = item.title || '';
-    const normTitle = normalizeMatchText(rawTitle);
-    const isExactTitle = Boolean(normPlace && normTitle && normTitle === normPlace);
-
-    // Filter out mismatched lodging/restaurant/shop POIs unless place itself matches them
-    if (contentType === '32' && !isExactTitle) continue;
-    if (contentType === '39' && !allowFoodOrShop && !isExactTitle) continue;
-    if (contentType === '38' && !allowFoodOrShop && !isExactTitle) continue;
-    if (contentType === '15' && !isExactTitle && !/축제|야행|공연|퍼레이드|행사/.test(placeNameKo)) {
-      continue;
-    }
-    if (rawTitle && normPlace && isBranchOrCommercialSubPoi(rawTitle, normPlace)) continue;
-
-    // For locationBasedList2 fallback without keyword, avoid unrelated sub-POIs (events/other venues)
-    if (mode === 'location' && contentType && !['12', '14', '28'].includes(contentType) && !allowFoodOrShop) {
-      continue;
-    }
-
-    let score = -distKm * 20;
-
-    if (normPlace && normTitle) {
-      if (normTitle === normPlace) {
-        score += 1000;
-      } else if (normTitle.startsWith(normPlace)) {
-        const suffix = normTitle.slice(normPlace.length);
-        const subFacilityMatch = suffix.match(
-          /(도서관|역사관|전시관|생과방|별빛야행|야행|퍼레이드|체험관|문화관|홍보관|박물관|기념관|전망대)/
-        );
-        if (subFacilityMatch && !normPlace.includes(subFacilityMatch[1])) {
-          continue;
-        }
-        score += 220;
-      } else if (normTitle.includes(normPlace) || normPlace.includes(normTitle)) {
-        score += 120;
-      } else if (mode === 'location' && distKm > 0.25) {
-        continue;
-      }
-    }
-
-    if (contentType === '12' || contentType === '14' || contentType === '28') {
-      score += 240;
-    } else if (contentType === '15') {
-      score -= 180;
-    } else if (contentType === '38' || contentType === '39') {
-      score -= 260;
-    }
-
-    if (score > bestScore) {
-      bestScore = score;
-      bestPhoto = {
-        imageUrl,
-        sourceType: 'tourapi',
-        attributionText,
-        sourceUrl: '',
-      };
-    }
-  }
-
-  return bestPhoto;
-}
-
-async function queryTourApiPhoto(
-  place: Pick<PlaceItem, 'nameKo' | 'lat' | 'lng'>,
-  fetchImpl: typeof fetch
-): Promise<{ photo: PlacePhotoInfo | null; hadTransientError: boolean }> {
-  const keyword = cleanWikiKeyword(place.nameKo);
-  let hadTransientError = false;
-
-  const requestProxy = async (params: Record<string, string>) => {
-    const query = new URLSearchParams(params);
-    const response = await fetchImpl(`/api/tour?${query.toString()}`, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
-    if (!response.ok) {
-      if (response.status === 429 || response.status >= 500) hadTransientError = true;
-      return [] as TourApiItem[];
-    }
-    const payload = await response.json();
-    return extractTourApiItems(payload);
+  const json = (await res.json()) as {
+    query?: { pages?: Record<string, CommonsSearchPage> };
   };
 
-  if (keyword) {
-    try {
-      const items = await requestProxy({
-        endpoint: 'searchKeyword2',
-        keyword,
-        arrange: 'O',
-        numOfRows: '12',
-        pageNo: '1',
-      });
-      const match = pickClosestTourApiPhoto(items, place.lat, place.lng, 2.0, place.nameKo, 'keyword');
-      if (match) return { photo: match, hadTransientError: false };
-    } catch {
-      hadTransientError = true;
+  const pages = Object.values(json?.query?.pages || {}).sort(
+    (a, b) => (a.index ?? 999) - (b.index ?? 999)
+  );
+
+  for (const page of pages) {
+    if (!page || 'missing' in page) continue;
+    const title = page.title || '';
+    if (title && !isValidPhotoFileCandidate(title)) continue;
+
+    const info = page.imageinfo?.[0];
+    if (!info) continue;
+
+    const rawThumb = info.thumburl || info.url || '';
+    const rawFull = info.url || info.thumburl || '';
+    const candidateUrl = normalizeHttpsUrl(rawThumb);
+    if (!candidateUrl || !isValidPhotoFileCandidate(candidateUrl)) continue;
+
+    const license = stripHtmlTags(info.extmetadata?.LicenseShortName?.value || '');
+    if (license && !isAllowedFreeLicense(license)) {
+      continue;
     }
+
+    const author =
+      stripHtmlTags(info.extmetadata?.Artist?.value || '') ||
+      'Wikimedia Commons Contributor';
+    const attributionText = license ? `© ${author} · ${license}` : 'Wikimedia Commons';
+    const sourceUrl = normalizeHttpsUrl(
+      info.descriptionurl ||
+        info.descriptionshorturl ||
+        (title ? `https://commons.wikimedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}` : '')
+    );
+
+    return makePhotoInfo(
+      candidateUrl,
+      rawFull,
+      'wikimedia',
+      attributionText,
+      sourceUrl
+    );
   }
 
-  if (Number.isFinite(place.lat) && Number.isFinite(place.lng)) {
-    try {
-      const items = await requestProxy({
-        endpoint: 'locationBasedList2',
-        mapX: String(place.lng),
-        mapY: String(place.lat),
-        radius: '350',
-        arrange: 'E',
-        numOfRows: '10',
-        pageNo: '1',
-      });
-      const match = pickClosestTourApiPhoto(items, place.lat, place.lng, 2.0, place.nameKo, 'location');
-      if (match) return { photo: match, hadTransientError: false };
-    } catch {
-      hadTransientError = true;
-    }
-  }
-
-  return { photo: null, hadTransientError };
+  return null;
 }
 
-async function queryLocalIllustration(
-  placeId: string,
-  fetchImpl: typeof fetch
+/**
+ * Search Wikimedia Commons files (`gsrnamespace=6`) filtering out non-photo media.
+ */
+async function queryCommonsFileSearch(
+  query: string,
+  fetchImpl: typeof fetch,
+  thumbSize = 800
 ): Promise<PlacePhotoInfo | null> {
-  if (typeof window === 'undefined' && fetchImpl === fetch) {
-    return null;
+  const keyword = cleanWikiKeyword(query);
+  if (!keyword) return null;
+
+  const url =
+    `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6` +
+    `&gsrsearch=${encodeURIComponent(keyword)}&gsrlimit=5&prop=imageinfo` +
+    `&iiprop=url|extmetadata&iiurlwidth=${thumbSize}&format=json&origin=*`;
+
+  const res = await fetchWithTimeout(fetchImpl, url);
+  if (res.status === 429 || res.status >= 500) {
+    throw new Error(`Transient Commons HTTP ${res.status}`);
+  }
+  if (!res.ok) return null;
+
+  const json = (await res.json()) as {
+    query?: { pages?: Record<string, CommonsSearchPage> };
+  };
+
+  const pages = Object.values(json?.query?.pages || {}).sort(
+    (a, b) => (a.index ?? 999) - (b.index ?? 999)
+  );
+
+  for (const page of pages) {
+    if (!page || 'missing' in page) continue;
+    const title = page.title || '';
+    if (title && !isValidPhotoFileCandidate(title)) continue;
+
+    const info = page.imageinfo?.[0];
+    if (!info) continue;
+
+    const rawThumb = info.thumburl || info.url || '';
+    const rawFull = info.url || info.thumburl || '';
+    const candidateUrl = normalizeHttpsUrl(rawThumb);
+    if (!candidateUrl || !isValidPhotoFileCandidate(candidateUrl)) continue;
+
+    const license = stripHtmlTags(info.extmetadata?.LicenseShortName?.value || '');
+    if (license && !isAllowedFreeLicense(license)) {
+      continue;
+    }
+
+    const author =
+      stripHtmlTags(info.extmetadata?.Artist?.value || '') ||
+      'Wikimedia Commons Contributor';
+    const attributionText = license ? `© ${author} · ${license}` : 'Wikimedia Commons';
+    const sourceUrl = normalizeHttpsUrl(
+      info.descriptionurl ||
+        info.descriptionshorturl ||
+        (title ? `https://commons.wikimedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}` : '')
+    );
+
+    return makePhotoInfo(
+      candidateUrl,
+      rawFull,
+      'wikimedia',
+      attributionText,
+      sourceUrl
+    );
   }
 
-  const localUrl = `/images/places/${encodeURIComponent(placeId)}.webp`;
-  try {
-    const res = await fetchImpl(localUrl, { method: 'HEAD' });
-    if (!res.ok) return null;
-    const contentType = (res.headers.get('content-type') || '').toLowerCase();
-    // Ignore Vite/SPA HTML fallback responses on missing static paths
-    if (contentType.includes('text/html')) return null;
-    return {
-      imageUrl: localUrl,
-      sourceType: 'local',
-      attributionText: '',
-      sourceUrl: '',
-    };
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 interface WikiPageImageResult {
   pageimage: string;
   thumbnailUrl: string;
+  originalUrl?: string;
   wikiHost: string;
+  pageTitle?: string;
 }
 
-async function queryWikipediaPageImage(
+async function queryWikipediaGeneratorPageImage(
   wikiHost: string,
-  title: string,
+  searchQuery: string,
   fetchImpl: typeof fetch,
-  thumbSize = 900
+  thumbSize = 800
 ): Promise<WikiPageImageResult | null> {
-  const keyword = cleanWikiKeyword(title);
+  const keyword = cleanWikiKeyword(searchQuery);
   if (!keyword) return null;
 
   const url =
-    `https://${wikiHost}/w/api.php?action=query&prop=pageimages` +
-    `&piprop=thumbnail|name&pithumbsize=${thumbSize}&redirects=1&format=json&origin=*` +
-    `&titles=${encodeURIComponent(keyword)}`;
+    `https://${wikiHost}/w/api.php?action=query&generator=search` +
+    `&gsrsearch=${encodeURIComponent(keyword)}&gsrlimit=6&prop=pageimages` +
+    `&piprop=thumbnail|original|name&pithumbsize=${thumbSize}&format=json&origin=*`;
 
-  const res = await fetchImpl(url);
+  const res = await fetchWithTimeout(fetchImpl, url);
   if (res.status === 429 || res.status >= 500) {
     throw new Error(`Transient Wikipedia HTTP ${res.status}`);
   }
@@ -419,9 +451,74 @@ async function queryWikipediaPageImage(
       pages?: Record<
         string,
         {
+          index?: number;
+          title?: string;
           missing?: string;
           pageimage?: string;
           thumbnail?: { source?: string };
+          original?: { source?: string };
+        }
+      >;
+    };
+  };
+
+  const pages = Object.values(json?.query?.pages || {}).sort(
+    (a, b) => (a.index ?? 999) - (b.index ?? 999)
+  );
+
+  for (const page of pages) {
+    if (!page || 'missing' in page) continue;
+    const thumbnailUrl = normalizeHttpsUrl(page.thumbnail?.source || '');
+    const originalUrl = normalizeHttpsUrl(page.original?.source || '');
+    if (
+      !thumbnailUrl ||
+      (page.pageimage && !isValidPhotoFileCandidate(page.pageimage)) ||
+      !isValidPhotoFileCandidate(thumbnailUrl)
+    ) {
+      continue;
+    }
+    return {
+      pageimage: page.pageimage || page.title || 'placeholder.jpg',
+      thumbnailUrl,
+      originalUrl,
+      wikiHost,
+      pageTitle: page.title,
+    };
+  }
+
+  return null;
+}
+
+async function queryWikipediaExactPageImage(
+  wikiHost: string,
+  title: string,
+  fetchImpl: typeof fetch,
+  thumbSize = 800
+): Promise<WikiPageImageResult | null> {
+  const keyword = cleanWikiKeyword(title);
+  if (!keyword) return null;
+
+  const url =
+    `https://${wikiHost}/w/api.php?action=query&prop=pageimages` +
+    `&piprop=thumbnail|original|name&pithumbsize=${thumbSize}&redirects=1&format=json&origin=*` +
+    `&titles=${encodeURIComponent(keyword)}`;
+
+  const res = await fetchWithTimeout(fetchImpl, url);
+  if (res.status === 429 || res.status >= 500) {
+    throw new Error(`Transient Wikipedia HTTP ${res.status}`);
+  }
+  if (!res.ok) return null;
+
+  const json = (await res.json()) as {
+    query?: {
+      pages?: Record<
+        string,
+        {
+          title?: string;
+          missing?: string;
+          pageimage?: string;
+          thumbnail?: { source?: string };
+          original?: { source?: string };
         }
       >;
     };
@@ -429,15 +526,74 @@ async function queryWikipediaPageImage(
 
   const pages = Object.values(json?.query?.pages || {});
   for (const page of pages) {
-    if (page && !('missing' in page) && page.pageimage) {
+    if (page && !('missing' in page)) {
+      const thumbnailUrl = normalizeHttpsUrl(page.thumbnail?.source || '');
+      const originalUrl = normalizeHttpsUrl(page.original?.source || '');
+      if (
+        !thumbnailUrl ||
+        (page.pageimage && !isValidPhotoFileCandidate(page.pageimage)) ||
+        !isValidPhotoFileCandidate(thumbnailUrl)
+      ) {
+        continue;
+      }
       return {
-        pageimage: page.pageimage,
-        thumbnailUrl: normalizeHttpsUrl(page.thumbnail?.source || ''),
+        pageimage: page.pageimage || page.title || 'placeholder.jpg',
+        thumbnailUrl,
+        originalUrl,
         wikiHost,
+        pageTitle: page.title || keyword,
       };
     }
   }
   return null;
+}
+
+async function queryWikipediaRestSummary(
+  wikiHost: string,
+  title: string,
+  fetchImpl: typeof fetch
+): Promise<PlacePhotoInfo | null> {
+  const keyword = cleanWikiKeyword(title);
+  if (!keyword) return null;
+
+  const slug = encodeURIComponent(keyword.replace(/\s+/g, '_'));
+  const url = `https://${wikiHost}/api/rest_v1/page/summary/${slug}`;
+
+  const res = await fetchWithTimeout(fetchImpl, url);
+  if (res.status === 429 || res.status >= 500) {
+    throw new Error(`Transient Wikipedia REST HTTP ${res.status}`);
+  }
+  if (!res.ok) return null;
+
+  const json = (await res.json()) as {
+    type?: string;
+    thumbnail?: { source?: string };
+    originalimage?: { source?: string };
+    content_urls?: { desktop?: { page?: string } };
+  };
+
+  if (json.type === 'disambiguation') return null;
+
+  const rawThumb = json.thumbnail?.source || '';
+  const rawOrig = json.originalimage?.source || '';
+  const candidate = rawThumb || rawOrig;
+  if (!candidate || !isValidPhotoFileCandidate(candidate)) return null;
+
+  const thumbUrl = normalizeHttpsUrl(rawThumb || rawOrig);
+  const fullUrl = normalizeHttpsUrl(rawOrig || rawThumb);
+
+  const sourceUrl = normalizeHttpsUrl(
+    json.content_urls?.desktop?.page ||
+      `https://${wikiHost}/wiki/${slug}`
+  );
+
+  return makePhotoInfo(
+    thumbUrl,
+    fullUrl,
+    'wikimedia',
+    'Wikipedia · Wikimedia Commons',
+    sourceUrl
+  );
 }
 
 interface ImageInfoResult {
@@ -459,7 +615,7 @@ async function queryCommonsImageInfo(
     `&iiprop=extmetadata|url&format=json&origin=*` +
     `&titles=${encodeURIComponent(fileTitle)}`;
 
-  const res = await fetchImpl(url);
+  const res = await fetchWithTimeout(fetchImpl, url);
   if (res.status === 429 || res.status >= 500) {
     throw new Error(`Transient Commons HTTP ${res.status}`);
   }
@@ -514,71 +670,22 @@ async function queryCommonsImageInfo(
   return null;
 }
 
-async function queryWikimediaPipeline(
-  place: Pick<PlaceItem, 'nameKo' | 'nameEn'>,
-  fetchImpl: typeof fetch
-): Promise<{ photo: PlacePhotoInfo | null; hadTransientError: boolean }> {
-  const resolveFromWiki = async (
-    wikiHost: string,
-    title: string
-  ): Promise<PlacePhotoInfo | null> => {
-    const pageImg = await queryWikipediaPageImage(wikiHost, title, fetchImpl);
-    if (!pageImg) return null;
+async function resolveWikipediaSearchCandidate(
+  wikiHost: string,
+  keywordRaw: string,
+  fetchImpl: typeof fetch,
+  thumbSize = 800
+): Promise<PlacePhotoInfo | null> {
+  const keyword = cleanWikiKeyword(keywordRaw);
+  if (!keyword) return null;
 
-    let meta = await queryCommonsImageInfo(
-      'commons.wikimedia.org',
-      pageImg.pageimage,
-      fetchImpl
-    );
-    if (!meta && pageImg.wikiHost !== 'commons.wikimedia.org') {
-      meta = await queryCommonsImageInfo(pageImg.wikiHost, pageImg.pageimage, fetchImpl);
-    }
+  const pageImg = await queryWikipediaGeneratorPageImage(wikiHost, keyword, fetchImpl, thumbSize);
 
-    const finalUrl = pageImg.thumbnailUrl || meta?.originalUrl || '';
-    if (!meta || !finalUrl) return null;
-
-    return {
-      imageUrl: finalUrl,
-      sourceType: 'wikimedia',
-      attributionText: `© ${meta.author} · ${meta.license}`,
-      sourceUrl: meta.sourceUrl,
-    };
-  };
-
-  try {
-    let result = await resolveFromWiki('ko.wikipedia.org', place.nameKo);
-    if (!result) {
-      result = await resolveFromWiki('en.wikipedia.org', place.nameEn);
-    }
-    return { photo: result, hadTransientError: false };
-  } catch {
-    return { photo: null, hadTransientError: true };
-  }
-}
-
-async function queryWorldWikipediaPipeline(
-  place: Pick<PlaceItem, 'nameKo' | 'nameEn'> & {
-    wikiTitle?: string;
-    name?: Partial<Record<LanguageCode, string>>;
-  },
-  fallbackWikiHost: 'ru.wikipedia.org' | 'ja.wikipedia.org' | null,
-  fallbackLangKey: 'ru' | 'ja' | null,
-  fetchImpl: typeof fetch
-): Promise<{ photo: PlacePhotoInfo | null; hadTransientError: boolean }> {
-  const enTitle = (place.wikiTitle || '').trim();
-  if (!enTitle) {
-    return { photo: null, hadTransientError: false };
-  }
-
-  const resolveHost = async (
-    wikiHost: string,
-    title: string
-  ): Promise<PlacePhotoInfo | null> => {
-    const pageImg = await queryWikipediaPageImage(wikiHost, title, fetchImpl, 800);
-    if (!pageImg || !pageImg.thumbnailUrl) return null;
-
+  if (pageImg && pageImg.thumbnailUrl) {
+    const slugTitle = (pageImg.pageTitle || keyword).replace(/\s+/g, '_');
     let attributionText = 'Wikipedia · Wikimedia Commons';
-    let sourceUrl = `https://${wikiHost}/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
+    let sourceUrl = `https://${wikiHost}/wiki/${encodeURIComponent(slugTitle)}`;
+    let fullUrl = pageImg.originalUrl || pageImg.thumbnailUrl;
 
     try {
       let meta = await queryCommonsImageInfo(
@@ -592,31 +699,29 @@ async function queryWorldWikipediaPipeline(
       if (meta) {
         attributionText = `© ${meta.author} · ${meta.license}`;
         sourceUrl = meta.sourceUrl;
+        if (meta.originalUrl) {
+          fullUrl = meta.originalUrl;
+        }
       }
     } catch {
-      // Non-fatal: Wikipedia thumbnail URL is still valid when extmetadata lookup fails
+      // Non-fatal: Wikipedia thumbnail URL remains valid when extmetadata lookup fails
     }
 
-    return {
-      imageUrl: pageImg.thumbnailUrl,
-      sourceType: 'wikimedia',
+    return makePhotoInfo(
+      pageImg.thumbnailUrl,
+      fullUrl,
+      'wikimedia',
       attributionText,
-      sourceUrl,
-    };
-  };
-
-  try {
-    let result = await resolveHost('en.wikipedia.org', enTitle);
-    if (!result && fallbackWikiHost && fallbackLangKey) {
-      const localCandidate = (place.name?.[fallbackLangKey] || enTitle).trim();
-      if (localCandidate) {
-        result = await resolveHost(fallbackWikiHost, localCandidate);
-      }
-    }
-    return { photo: result, hadTransientError: false };
-  } catch {
-    return { photo: null, hadTransientError: true };
+      sourceUrl
+    );
   }
+
+  const restSummary = await queryWikipediaRestSummary(wikiHost, keyword, fetchImpl);
+  if (restSummary) {
+    return restSummary;
+  }
+
+  return null;
 }
 
 export interface FetchPlacePhotoOptions {
@@ -632,48 +737,36 @@ export type PlacePhotoRequestInput = Pick<
   countryCode?: CountryCode;
   provinceCode?: string;
   city?: string;
+  wikiQuery?: string;
   wikiTitle?: string;
+  searchQueryEn?: string;
   name?: Partial<Record<LanguageCode, string>>;
+  photos?: readonly string[];
+  image?: string;
+  imageUrl?: string;
+  photo?: string;
+  thumbnail?: string;
 };
 
 export async function fetchPlacePhoto(
   place: PlacePhotoRequestInput,
   options: FetchPlacePhotoOptions = {}
 ): Promise<PlacePhotoInfo | null> {
-  const isRussia =
-    place.countryCode === 'RU' ||
-    Boolean(place.provinceCode?.startsWith('RU_')) ||
-    Boolean(place.city?.startsWith('RU_')) ||
-    place.id.startsWith('ru-');
-
-  const isJapan =
-    place.countryCode === 'JP' ||
-    Boolean(place.provinceCode?.startsWith('JP_')) ||
-    Boolean(place.city?.startsWith('JP_')) ||
-    place.id.startsWith('jp-');
-
-  const isSingapore =
-    place.countryCode === 'SG' ||
-    Boolean(place.provinceCode?.startsWith('SG_')) ||
-    Boolean(place.city?.startsWith('SG_')) ||
-    place.id.startsWith('sg-');
-
-  const isHongKong =
-    place.countryCode === 'HK' ||
-    Boolean(place.provinceCode?.startsWith('HK_')) ||
-    Boolean(place.city?.startsWith('HK_')) ||
-    place.id.startsWith('hk-');
-
-  const isMacau =
-    place.countryCode === 'MO' ||
-    Boolean(place.provinceCode?.startsWith('MO_')) ||
-    Boolean(place.city?.startsWith('MO_')) ||
-    place.id.startsWith('mo-');
-
-  const isInternationalWorld = isRussia || isJapan || isSingapore || isHongKong || isMacau;
-
-  if (isInternationalWorld && (!place.wikiTitle || !place.wikiTitle.trim())) {
-    return null;
+  // 0. Curated static image URL takes top priority (works offline & avoids redundant lookups)
+  const staticUrl = resolvePlaceStaticPhotoUrl(place);
+  if (staticUrl) {
+    const isLocal = staticUrl.startsWith('/');
+    const staticInfo = makePhotoInfo(
+      staticUrl,
+      staticUrl,
+      isLocal ? 'local' : 'wikimedia',
+      isLocal ? '' : 'Wikimedia Commons',
+      ''
+    );
+    if (!options.storage) {
+      memoryPhotoCache.set(place.id, staticInfo);
+    }
+    return staticInfo;
   }
 
   const cached = getCachedPlacePhoto(place.id, options.storage);
@@ -687,6 +780,10 @@ export async function fetchPlacePhoto(
       ? navigator.onLine
       : true);
 
+  if (!online) {
+    return null;
+  }
+
   const useCustomDeps = Boolean(options.fetchImpl || options.storage);
   if (!useCustomDeps) {
     const existing = inFlightRequests.get(place.id);
@@ -698,73 +795,106 @@ export async function fetchPlacePhoto(
   const task = (async (): Promise<PlacePhotoInfo | null> => {
     let hadTransientError = false;
 
-    if (isInternationalWorld) {
-      if (!online) return null;
-      const worldResult = await queryWorldWikipediaPipeline(
-        place,
-        isJapan ? 'ja.wikipedia.org' : isRussia ? 'ru.wikipedia.org' : null,
-        isJapan ? 'ja' : isRussia ? 'ru' : null,
-        fetchImpl
-      );
-      if (worldResult.photo) {
-        writeCacheEntry(
-          place.id,
-          { status: 'ok', ...worldResult.photo, cachedAt: Date.now() },
-          options.storage
-        );
-        return worldResult.photo;
+    const persistSuccess = (photo: PlacePhotoInfo): PlacePhotoInfo => {
+      if (!options.storage) {
+        memoryPhotoCache.set(place.id, photo);
       }
-      if (!worldResult.hadTransientError) {
-        writeCacheEntry(place.id, { status: 'none', cachedAt: Date.now() }, options.storage);
-      }
-      return null;
-    }
-
-    // 1. TourAPI v4.4 (KorService2): keyword search (<=2km) then location-based (350m)
-    if (online) {
-      const tourResult = await queryTourApiPhoto(place, fetchImpl);
-      if (tourResult.photo) {
-        writeCacheEntry(
-          place.id,
-          { status: 'ok', ...tourResult.photo, cachedAt: Date.now() },
-          options.storage
-        );
-        return tourResult.photo;
-      }
-      hadTransientError = hadTransientError || tourResult.hadTransientError;
-    }
-
-    // 2. Local custom illustration (/images/places/{id}.webp)
-    const localPhoto = await queryLocalIllustration(place.id, fetchImpl);
-    if (localPhoto) {
       writeCacheEntry(
         place.id,
-        { status: 'ok', ...localPhoto, cachedAt: Date.now() },
+        { status: 'ok', ...photo, cachedAt: Date.now() },
         options.storage
       );
-      return localPhoto;
+      return photo;
+    };
+
+    const stage1Queries: string[] = [];
+    const pushStage1 = (raw?: string) => {
+      const cleaned = cleanWikiKeyword(raw || '');
+      if (cleaned && !stage1Queries.includes(cleaned)) {
+        stage1Queries.push(cleaned);
+      }
+    };
+    pushStage1(place.wikiQuery);
+    pushStage1(place.nameEn);
+    pushStage1(place.searchQueryEn);
+    pushStage1(place.wikiTitle);
+    pushStage1(place.name?.en);
+
+    for (const q of stage1Queries) {
+      try {
+        const enWikiPhoto = await resolveWikipediaSearchCandidate(
+          'en.wikipedia.org',
+          q,
+          fetchImpl,
+          800
+        );
+        if (enWikiPhoto) {
+          return persistSuccess(enWikiPhoto);
+        }
+      } catch {
+        hadTransientError = true;
+      }
     }
 
-    if (!online) {
-      return null;
+    const stage2Queries: string[] = [];
+    const pushStage2 = (raw?: string) => {
+      const cleaned = cleanWikiKeyword(raw || '');
+      if (cleaned && !stage2Queries.includes(cleaned) && !stage1Queries.includes(cleaned)) {
+        stage2Queries.push(cleaned);
+      }
+    };
+    pushStage2(place.name?.ko);
+    pushStage2(place.nameKo);
+
+    for (const q of stage2Queries) {
+      try {
+        const koWikiPhoto = await resolveWikipediaSearchCandidate(
+          'ko.wikipedia.org',
+          q,
+          fetchImpl,
+          800
+        );
+        if (koWikiPhoto) {
+          return persistSuccess(koWikiPhoto);
+        }
+      } catch {
+        hadTransientError = true;
+      }
     }
 
-    // 3. Wikipedia (ko -> en) + Wikimedia Commons free license thumbnail
-    const wikiResult = await queryWikimediaPipeline(place, fetchImpl);
-    if (wikiResult.photo) {
-      writeCacheEntry(
-        place.id,
-        { status: 'ok', ...wikiResult.photo, cachedAt: Date.now() },
-        options.storage
-      );
-      return wikiResult.photo;
-    }
-    hadTransientError = hadTransientError || wikiResult.hadTransientError;
+    const stage3Queries: string[] = [];
+    const pushStage3 = (raw?: string) => {
+      const cleaned = cleanWikiKeyword(raw || '');
+      if (cleaned && !stage3Queries.includes(cleaned)) {
+        stage3Queries.push(cleaned);
+      }
+    };
+    pushStage3(place.wikiQuery);
+    pushStage3(place.nameEn);
+    pushStage3(place.searchQueryEn);
+    pushStage3(place.wikiTitle);
+    pushStage3(place.name?.en);
+    pushStage3(place.name?.ko);
+    pushStage3(place.nameKo);
 
-    // 4. Fallback: only cache 'none' when online lookups succeeded cleanly without transient network errors
+    for (const q of stage3Queries) {
+      try {
+        const commonsPhoto = await queryCommonsFileSearch(q, fetchImpl, 800);
+        if (commonsPhoto) {
+          return persistSuccess(commonsPhoto);
+        }
+      } catch {
+        hadTransientError = true;
+      }
+    }
+
     if (!hadTransientError) {
+      if (!options.storage) {
+        memoryPhotoCache.set(place.id, null);
+      }
       writeCacheEntry(place.id, { status: 'none', cachedAt: Date.now() }, options.storage);
     }
+
     return null;
   })().finally(() => {
     if (!useCustomDeps) {

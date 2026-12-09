@@ -10,7 +10,7 @@ import {
   getProvince,
   getProvinceLabel,
 } from '../data/masterData';
-import type { LanguageCode, PlaceItem, RouteDay, RouteStop } from '../types/kroute';
+import type { CountryCode, LanguageCode, PlaceItem, RouteDay, RouteStop } from '../types/kroute';
 import { buildExternalMapUrl } from './mapGeometry';
 import { getTomorrowDateString, isValidIsoDate } from './storage';
 
@@ -393,9 +393,23 @@ export function buildGoogleCalendarTripUrl(params: {
     title = `[V.ROUTE] ${shortProvince} ${spanDays}-Day Itinerary`;
   }
 
-  const firstCountryCode = firstPlace ? getCountryCodeForPlace(firstPlace) : 'KR';
-  const firstCountryNameEn =
-    firstCountryCode === 'JP' ? 'Japan' : firstCountryCode === 'RU' ? 'Russia' : 'South Korea';
+  const COUNTRY_NAME_EN: Record<CountryCode, string> = {
+    KR: 'South Korea',
+    JP: 'Japan',
+    RU: 'Russia',
+    SG: 'Singapore',
+    HK: 'Hong Kong',
+    MO: 'Macau',
+    TW: 'Taiwan',
+    TH: 'Thailand',
+    VN: 'Vietnam',
+    PH: 'Philippines',
+    AU: 'Australia',
+    FR: 'France',
+    IT: 'Italy',
+  };
+  const firstCountryCode: CountryCode = firstPlace ? getCountryCodeForPlace(firstPlace) : 'KR';
+  const firstCountryNameEn = COUNTRY_NAME_EN[firstCountryCode] ?? 'South Korea';
   const location = firstPlace
     ? `${getPlaceName(firstPlace, lang)}, ${provinceLabel}, ${firstCountryNameEn}`
     : firstCountryNameEn;

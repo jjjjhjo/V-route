@@ -1,5 +1,6 @@
 import type { Place, ProvinceItem } from '../types/kroute.ts';
 import { catLabel } from './categories.ts';
+import { KR_LANDMARK_WIKIMEDIA_MAP } from './krLandmarkPhotos.ts';
 
 export interface RawProvinceBundle {
   province: ProvinceItem;
@@ -26,10 +27,20 @@ export interface PlaceSeed {
   hours: string;
   price: string;
   durationMinutes: number;
+  wikiTitle?: string;
   photos?: string[];
 }
 
 export function makePlace(seed: PlaceSeed): Place {
+  const landmarkMedia = KR_LANDMARK_WIKIMEDIA_MAP[seed.id];
+  const resolvedPhotos =
+    seed.photos && seed.photos.length > 0
+      ? seed.photos
+      : landmarkMedia?.photoUrl
+        ? [landmarkMedia.photoUrl]
+        : [];
+  const resolvedWikiTitle = seed.wikiTitle ?? landmarkMedia?.wikiTitle;
+
   return {
     id: seed.id,
     provinceCode: seed.provinceCode,
@@ -38,6 +49,7 @@ export function makePlace(seed: PlaceSeed): Place {
     cityEn: seed.cityEn,
     nameKo: seed.name.ko,
     nameEn: seed.name.en,
+    ...(resolvedWikiTitle ? { wikiTitle: resolvedWikiTitle } : {}),
     category: catLabel(seed.catKey),
     highlight: seed.highlight,
     address: seed.address,
@@ -45,7 +57,7 @@ export function makePlace(seed: PlaceSeed): Place {
     hours: seed.hours,
     price: seed.price,
     durationMinutes: seed.durationMinutes,
-    photos: seed.photos ?? [],
+    photos: resolvedPhotos,
     lat: seed.lat,
     lng: seed.lng,
     city: seed.provinceCode,

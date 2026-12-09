@@ -1,13 +1,47 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
-import { Check, ChevronDown, Compass, Globe2, Map, MapPin } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown, Globe2, MapPin, Search, X } from 'lucide-react';
 import { COPY, LANGUAGES } from '../data/copy';
+import { ensureCountryLoaded, getCountryRegistryEntry, useCountryCacheVersion } from '../data/countryRegistry';
+import {
+  PROVINCE_SEARCH_SUMMARIES,
+  SEARCH_INDEX_PLACES,
+  type SearchIndexPlace,
+  type SearchIndexProvince,
+} from '../data/searchIndex';
 import type { CountryCode, LanguageCode } from '../types/kroute';
+import {
+  clamp,
+  classifySolarPhase,
+  computeSolarPosition,
+  computeTimeTransition,
+  computeVisualSolarAltitude,
+  formatCityLabel,
+  formatMinutesHHMM,
+  formatTimezoneHHMM,
+  formatUtcOffset,
+  getLiveLocalMinutes,
+  getSkyRibbonGradient,
+  getSkyThemeBucket,
+  getTimezoneOffsetMinutes,
+  getWindowCityForCountry,
+  quinticEase,
+  SEOUL_CITY,
+  WINDOW_CITIES_BY_ID,
+  WINDOW_COUNTRIES,
+  type SkyPhase,
+  type WindowCityConfig,
+} from '../utils/aircraftWindowSolar';
 import { IOS_SPRING, IOS_TAP_SCALE } from '../utils/motionConfig';
-import { GlobalSearchBar } from './GlobalSearchBar';
-import { LiquidSegmentedControl } from './LiquidSegmentedControl';
-
-type PortalMapMode = 'globe' | 'map';
+import { COUNTRY_CATALOG, searchGlobalIndex } from '../utils/multilingualSearch';
+import {
+  DEFAULT_WEATHER_STATE,
+  fetchCityWeather,
+  formatWeatherTelemetry,
+  type CityWeatherState,
+} from '../utils/openMeteoWeather';
+import { AircraftWindow, type AircraftWindowFrameState } from './AircraftWindow';
+import { MinimalWorldMapSvg, SHORT_COUNTRY_LABELS_KO } from './MinimalWorldMapSvg';
 
 interface LandingPortalProps {
   lang: LanguageCode;
@@ -20,217 +54,208 @@ interface LandingPortalProps {
   onExploreSingapore?: () => void;
   onExploreHongKong?: () => void;
   onExploreMacau?: () => void;
+  onExploreTaiwan?: () => void;
+  onExploreThailand?: () => void;
+  onExploreVietnam?: () => void;
+  onExplorePhilippines?: () => void;
+  onExploreAustralia?: () => void;
+  onExploreFrance?: () => void;
+  onExploreItaly?: () => void;
   onSelectPlace: (provinceId: string, placeId: string) => void;
   onSelectProvince: (provinceId: string) => void;
 }
 
-const KOREA_LON_DEG = 127.77;
-const KOREA_LAT_DEG = 35.91;
-const JAPAN_LON_DEG = 138.25;
-const JAPAN_LAT_DEG = 36.20;
-const RUSSIA_LON_DEG = 82.0;
-const RUSSIA_LAT_DEG = 60.0;
-const SINGAPORE_LON_DEG = 103.8198;
-const SINGAPORE_LAT_DEG = 1.3521;
-const HONG_KONG_LON_DEG = 114.1694;
-const HONG_KONG_LAT_DEG = 22.3193;
-const MACAU_LON_DEG = 113.5439;
-const MACAU_LAT_DEG = 22.1987;
+const LOCALE_BY_LANG: Record<LanguageCode, string> = {
+  ko: 'ko-KR',
+  en: 'en-US',
+  ja: 'ja-JP',
+  es: 'es-ES',
+  zh: 'zh-CN',
+  ru: 'ru-RU',
+};
 
-// Simplified continent coastline polygons [lon, lat] for lightweight interactive globe rendering
-const CONTINENT_POLYS: [number, number][][] = [
-  // North America
-  [
-    [-168, 65],
-    [-140, 70],
-    [-95, 72],
-    [-62, 54],
-    [-68, 43],
-    [-81, 25],
-    [-90, 20],
-    [-84, 10],
-    [-96, 15],
-    [-106, 22],
-    [-123, 38],
-    [-132, 54],
-    [-168, 65],
-  ],
-  // South America
-  [
-    [-78, 10],
-    [-62, 10],
-    [-35, -6],
-    [-40, -22],
-    [-56, -35],
-    [-68, -54],
-    [-74, -44],
-    [-71, -18],
-    [-81, -4],
-    [-78, 10],
-  ],
-  // Europe
-  [
-    [-10, 36],
-    [3, 43],
-    [-5, 48],
-    [10, 56],
-    [22, 69],
-    [42, 66],
-    [44, 44],
-    [28, 40],
-    [15, 38],
-    [3, 39],
-    [-10, 36],
-  ],
-  // Africa
-  [
-    [-17, 15],
-    [-6, 35],
-    [11, 37],
-    [33, 31],
-    [43, 12],
-    [51, 12],
-    [40, -10],
-    [28, -33],
-    [18, -34],
-    [12, -16],
-    [8, 4],
-    [-17, 15],
-  ],
-  // Asia + Korean Peninsula bulge
-  [
-    [38, 42],
-    [60, 68],
-    [110, 73],
-    [172, 66],
-    [160, 54],
-    [142, 52],
-    [131, 43],
-    [129, 35],
-    [126, 35],
-    [122, 39],
-    [118, 30],
-    [108, 20],
-    [102, 4],
-    [94, 18],
-    [80, 8],
-    [66, 24],
-    [54, 24],
-    [35, 30],
-    [38, 42],
-  ],
-  // Australia
-  [
-    [114, -22],
-    [131, -12],
-    [144, -14],
-    [153, -28],
-    [146, -38],
-    [129, -32],
-    [115, -34],
-    [114, -22],
-  ],
-];
+const WINDOW_COPY: Record<
+  LanguageCode,
+  {
+    kicker: string;
+    myLocalLabel: string;
+    vsLocal: string;
+    sameTime: string;
+    hourUnit: string;
+    selectedRegionLabel: string;
+    localDateLabel: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    citiesGroup: string;
+    placesGroup: string;
+    windowAria: string;
+    blindAria: string;
+    ribbonAria: string;
+    mapAria: string;
+    enterRegionHint: string;
+    phases: Record<SkyPhase, string>;
+  }
+> = {
+  ko: {
+    kicker: '현지 시각',
+    myLocalLabel: '내 현지 시각',
+    vsLocal: '기준 시차',
+    sameTime: '동일',
+    hourUnit: '시간',
+    selectedRegionLabel: '선택 권역',
+    localDateLabel: '현지 날짜',
+    searchLabel: '검색',
+    searchPlaceholder: '도시·국가·명소 검색 (예: 도쿄, 파리, 시드니)',
+    citiesGroup: '도시 선택',
+    placesGroup: '명소·카페 바로 탐색',
+    windowAria: '항공기 객실 창문',
+    blindAria: '항공기 창문 블라인드',
+    ribbonAria: '0~24시 타임라인 스크러버',
+    mapAria: '세계 여행지 지도',
+    enterRegionHint: '워크스페이스 열기',
+    phases: { day: '낮', sunset: '노을', twilight: '노을', dawn: '새벽', night: '밤' },
+  },
+  en: {
+    kicker: 'LOCAL TIME',
+    myLocalLabel: 'My local',
+    vsLocal: 'TIME SHIFT',
+    sameTime: 'Same',
+    hourUnit: 'h',
+    selectedRegionLabel: 'REGION',
+    localDateLabel: 'LOCAL DATE',
+    searchLabel: 'SEARCH',
+    searchPlaceholder: 'Search cities, countries, or places',
+    citiesGroup: 'Select city',
+    placesGroup: 'Jump to place',
+    windowAria: 'Aircraft cabin window',
+    blindAria: 'Aircraft window shade',
+    ribbonAria: '24-hour timeline scrubber',
+    mapAria: 'Destination world map',
+    enterRegionHint: 'Open workspace',
+    phases: { day: 'Daylight', sunset: 'Sunset', twilight: 'Twilight', dawn: 'Dawn', night: 'Night' },
+  },
+  ja: {
+    kicker: '現地時刻',
+    myLocalLabel: '現在地時刻',
+    vsLocal: '基準時差',
+    sameTime: '時差なし',
+    hourUnit: '時間',
+    selectedRegionLabel: '選択エリア',
+    localDateLabel: '現地日付',
+    searchLabel: '検索',
+    searchPlaceholder: '都市・国・スポットを検索',
+    citiesGroup: '都市を選択',
+    placesGroup: 'スポット詳細へ',
+    windowAria: '航空機客室の窓',
+    blindAria: '航空機の窓ブラインド',
+    ribbonAria: '0〜24時タイムラインスク러バー',
+    mapAria: '世界旅先マップ',
+    enterRegionHint: 'ワークスペースを開く',
+    phases: { day: '昼', sunset: '夕暮れ', twilight: '黄昏', dawn: '夜明け', night: '夜' },
+  },
+  es: {
+    kicker: 'HORA LOCAL',
+    myLocalLabel: 'Mi hora',
+    vsLocal: 'DIF. HORARIA',
+    sameTime: 'Igual',
+    hourUnit: 'h',
+    selectedRegionLabel: 'REGIÓN',
+    localDateLabel: 'FECHA LOCAL',
+    searchLabel: 'BUSCAR',
+    searchPlaceholder: 'Buscar ciudades, países o lugares',
+    citiesGroup: 'Seleccionar ciudad',
+    placesGroup: 'Ir al lugar',
+    windowAria: 'Ventanilla de cabina',
+    blindAria: 'Persiana de la ventanilla',
+    ribbonAria: 'Selector de 24 horas',
+    mapAria: 'Mapa de destinos',
+    enterRegionHint: 'Abrir guía',
+    phases: { day: 'Día', sunset: 'Atardecer', twilight: 'Crepúsculo', dawn: 'Alba', night: 'Noche' },
+  },
+  zh: {
+    kicker: '当地时间',
+    myLocalLabel: '我的时间',
+    vsLocal: '基准时差',
+    sameTime: '同步',
+    hourUnit: '小时',
+    selectedRegionLabel: '所选区域',
+    localDateLabel: '当地日期',
+    searchLabel: '搜索',
+    searchPlaceholder: '搜索城市、国家或景点咖啡馆',
+    citiesGroup: '选择城市',
+    placesGroup: '直达景点详情',
+    windowAria: '飞机客舱舷窗',
+    blindAria: '客舱舷窗遮阳帘',
+    ribbonAria: '0~24小时时间轴滑块',
+    mapAria: '目的地世界简图',
+    enterRegionHint: '进入行程工作区',
+    phases: { day: '白昼', sunset: '日落', twilight: '暮光', dawn: '黎明', night: '夜晚' },
+  },
+  ru: {
+    kicker: 'МЕСТНОЕ ВРЕМЯ',
+    myLocalLabel: 'Моё время',
+    vsLocal: 'РАЗНИЦА',
+    sameTime: 'Совпадает',
+    hourUnit: 'ч',
+    selectedRegionLabel: 'РЕГИОН',
+    localDateLabel: 'ДАТА',
+    searchLabel: 'ПОИСК',
+    searchPlaceholder: 'Поиск городов, стран и мест',
+    citiesGroup: 'Выбрать город',
+    placesGroup: 'Перейти к месту',
+    windowAria: 'Иллюминатор самолёта',
+    blindAria: 'Шторка иллюминатора',
+    ribbonAria: 'Шкала времени 0–24 ч',
+    mapAria: 'Карта направлений',
+    enterRegionHint: 'Открыть маршрут',
+    phases: { day: 'День', sunset: 'Закат', twilight: 'Сумерки', dawn: 'Рассвет', night: 'Ночь' },
+  },
+};
 
-function projectGlobePoint(
-  lonDeg: number,
-  latDeg: number,
-  rotLonDeg: number,
-  rotLatDeg: number,
-  cx: number,
-  cy: number,
-  radius: number
-): { x: number; y: number; z: number } {
-  const lambda = ((lonDeg - rotLonDeg) * Math.PI) / 180;
-  const phi = (latDeg * Math.PI) / 180;
-  const phi0 = (rotLatDeg * Math.PI) / 180;
-
-  const cosPhi = Math.cos(phi);
-  const sinPhi = Math.sin(phi);
-  const cosPhi0 = Math.cos(phi0);
-  const sinPhi0 = Math.sin(phi0);
-  const cosLam = Math.cos(lambda);
-  const sinLam = Math.sin(lambda);
-
-  const x = radius * cosPhi * sinLam;
-  const y = radius * (cosPhi0 * sinPhi - sinPhi0 * cosPhi * cosLam);
-  const z = sinPhi0 * sinPhi + cosPhi0 * cosPhi * cosLam;
-
-  return { x: cx + x, y: cy - y, z };
+interface TextSnapshot {
+  hhmm: string;
+  utcOffset: string;
+  dateLabel: string;
+  shortDateLabel: string;
+  phase: SkyPhase;
+  diffText: string;
+  userHHMM: string;
+  userPercent: number;
+  destPercent: number;
 }
 
-function drawGlobePin(
-  ctx: CanvasRenderingContext2D,
-  pt: { x: number; y: number; z: number },
-  label: string,
-  isSelected: boolean,
-  pulsePhase: number,
-  labelSide: 'top' | 'bottom' | 'left' | 'right' = 'top'
-) {
-  if (pt.z <= 0.05) return;
+interface TimeAnimState {
+  from: number;
+  delta: number;
+  t0: number;
+  dur: number;
+}
 
-  if (isSelected) {
-    const pulseRadius = 10 + Math.sin(pulsePhase) * 4.2;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, pulseRadius, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(29, 78, 216, 0.24)';
-    ctx.fill();
+const SKY_RIBBON_CELLS = Array.from({ length: 24 }, (_, i) => getSkyRibbonGradient(i + 0.5));
 
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#1D4ED8';
-    ctx.fill();
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = '#ffffff';
-    ctx.stroke();
-
-    ctx.font = '700 11.5px Pretendard, Inter, system-ui, sans-serif';
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-    ctx.fillStyle = '#1D4ED8';
-  } else {
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.fill();
-    ctx.lineWidth = 1.8;
-    ctx.strokeStyle = '#1D4ED8';
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#1D4ED8';
-    ctx.fill();
-
-    ctx.font = '600 10.5px Pretendard, Inter, system-ui, sans-serif';
-    ctx.lineWidth = 3.0;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+function detectBrowserTimezone(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz) {
+      new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(new Date());
+      return tz;
+    }
+  } catch {
+    // Fallback cleanly if environment restricts resolvedOptions
   }
+  return 'UTC';
+}
 
-  let lx = pt.x;
-  let ly = pt.y - (isSelected ? 11 : 9);
-  if (labelSide === 'bottom') {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ly = pt.y + (isSelected ? 11 : 9);
-  } else if (labelSide === 'left') {
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    lx = pt.x - (isSelected ? 10 : 8);
-    ly = pt.y;
-  } else if (labelSide === 'right') {
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    lx = pt.x + (isSelected ? 10 : 8);
-    ly = pt.y;
-  } else {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-  }
-
-  ctx.strokeText(label, lx, ly);
-  ctx.fillText(label, lx, ly);
+function isCafeCategoryLabel(label: string): boolean {
+  const lower = label.toLowerCase();
+  return (
+    lower.includes('카페') ||
+    lower.includes('cafe') ||
+    lower.includes('디저트') ||
+    lower.includes('bakery') ||
+    lower.includes('coffee') ||
+    lower.includes('tea')
+  );
 }
 
 export function LandingPortal({
@@ -244,88 +269,180 @@ export function LandingPortal({
   onExploreSingapore,
   onExploreHongKong,
   onExploreMacau,
+  onExploreTaiwan,
+  onExploreThailand,
+  onExploreVietnam,
+  onExplorePhilippines,
+  onExploreAustralia,
+  onExploreFrance,
+  onExploreItaly,
   onSelectPlace,
   onSelectProvince,
 }: LandingPortalProps) {
+  const countryCacheVersion = useCountryCacheVersion();
+  const copy = COPY[lang];
+  const wcopy = WINDOW_COPY[lang];
+  const locale = LOCALE_BY_LANG[lang];
+  const currentLanguage = LANGUAGES.find((item) => item.id === lang) ?? LANGUAGES[0];
+  const userTz = useMemo(() => detectBrowserTimezone(), []);
+
+  const [selectedCity, setSelectedCity] = useState<WindowCityConfig>(() =>
+    activeCountry ? getWindowCityForCountry(activeCountry) : SEOUL_CITY
+  );
+  const [weather, setWeather] = useState<CityWeatherState>(DEFAULT_WEATHER_STATE);
   const [languageOpen, setLanguageOpen] = useState(false);
-  const [selectedCountry, setSelectedCountry] = useState<CountryCode>(activeCountry || 'KR');
-  const selectedCountryRef = useRef<CountryCode>(selectedCountry);
-  const [mode, setMode] = useState<PortalMapMode>('globe');
+  const [arrivalSeq, setArrivalSeq] = useState(0);
   const [isExiting, setIsExiting] = useState(false);
-  const [comingSoonVisible, setComingSoonVisible] = useState(false);
 
-  useEffect(() => {
-    selectedCountryRef.current = selectedCountry;
-  }, [selectedCountry]);
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [extraIndexes, setExtraIndexes] = useState<{
+    places: SearchIndexPlace[];
+    provinces: SearchIndexProvince[];
+  }>({ places: [], provinces: [] });
+  const loadedIndexesRef = useRef(false);
 
+  const languageRef = useRef<HTMLDivElement | null>(null);
+  const searchWrapRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const exitTimerRef = useRef<number | null>(null);
+
+  // Refs for smooth 60fps animation & 0~24h scrubber without React 60Hz re-renders
+  const selectedCityRef = useRef<WindowCityConfig>(selectedCity);
+  selectedCityRef.current = selectedCity;
+  const weatherRef = useRef<CityWeatherState>(weather);
+  weatherRef.current = weather;
+  const langRef = useRef<LanguageCode>(lang);
+  langRef.current = lang;
+
+  const animRef = useRef<TimeAnimState | null>(null);
+  const scrubMinutesRef = useRef<number | null>(null);
+  const dispMinutesRef = useRef<number>(getLiveLocalMinutes(selectedCity.tz, new Date()));
+
+  const initialDate = useMemo(() => new Date(), []);
+  const initialSolar = useMemo(() => {
+    const off = getTimezoneOffsetMinutes(selectedCity.tz, initialDate);
+    return computeSolarPosition(
+      initialDate,
+      dispMinutesRef.current,
+      selectedCity.lat,
+      selectedCity.lng,
+      off
+    );
+  }, [initialDate, selectedCity]);
+
+  const initialVisualAlt = computeVisualSolarAltitude(initialSolar.alt, dispMinutesRef.current);
+
+  const windowFrameRef = useRef<AircraftWindowFrameState>({
+    solarAlt: initialVisualAlt,
+    solarHa: initialSolar.ha,
+    nightFactor: clamp((-3.5 - initialVisualAlt) / 9.5, 0, 1),
+    isAnimating: false,
+    cityLat: selectedCity.lat,
+    weatherKind: weather.kind,
+    cloudCover: weather.cloudCover,
+    isThunderstorm: weather.isThunderstorm,
+  });
+
+  const buildSnapshot = useCallback(
+    (d: Date, dispMin: number, city: WindowCityConfig, curLang: LanguageCode): TextSnapshot => {
+      const wc = WINDOW_COPY[curLang];
+      const loc = LOCALE_BY_LANG[curLang];
+      const off = getTimezoneOffsetMinutes(city.tz, d);
+      const userOff = getTimezoneOffsetMinutes(userTz, d);
+      const dm = off - userOff;
+      const diffHours = Math.abs(dm) / 60;
+      const diffText =
+        dm === 0
+          ? wc.sameTime
+          : `${dm > 0 ? '+' : '−'}${Number.isInteger(diffHours) ? diffHours : diffHours.toFixed(1)}${wc.hourUnit}`;
+
+      const solar = computeSolarPosition(d, dispMin, city.lat, city.lng, off);
+      const phase = classifySolarPhase(solar.alt, solar.ha, dispMin);
+      const userMin = getLiveLocalMinutes(userTz, d);
+
+      return {
+        hhmm: formatMinutesHHMM(dispMin),
+        utcOffset: formatUtcOffset(off),
+        dateLabel: new Intl.DateTimeFormat(loc, {
+          timeZone: city.tz,
+          month: 'long',
+          day: 'numeric',
+          weekday: 'short',
+        }).format(d),
+        shortDateLabel: new Intl.DateTimeFormat(loc, {
+          timeZone: city.tz,
+          month: 'long',
+          day: 'numeric',
+        }).format(d),
+        phase,
+        diffText,
+        userHHMM: formatTimezoneHHMM(userTz, d),
+        userPercent: clamp((userMin / 1440) * 100, 0, 100),
+        destPercent: clamp((dispMin / 1440) * 100, 0, 100),
+      };
+    },
+    [userTz]
+  );
+
+  const [snapshot, setSnapshot] = useState<TextSnapshot>(() =>
+    buildSnapshot(initialDate, dispMinutesRef.current, selectedCity, lang)
+  );
+
+  // Sync if external activeCountry prop changes
   useEffect(() => {
-    if (activeCountry) {
-      setSelectedCountry(activeCountry);
+    if (activeCountry && selectedCityRef.current.cc !== activeCountry) {
+      const next = getWindowCityForCountry(activeCountry);
+      setSelectedCity(next);
+      scrubMinutesRef.current = null;
+      dispMinutesRef.current = getLiveLocalMinutes(next.tz, new Date());
+      animRef.current = null;
     }
   }, [activeCountry]);
 
-  const exitTimerRef = useRef<number | null>(null);
-  const comingSoonTimerRef = useRef<number | null>(null);
-  const languageRef = useRef<HTMLDivElement | null>(null);
-  const wireframeRef = useRef<SVGSVGElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const canvasSizeRef = useRef({ width: 320, height: 260 });
-  const rotationRef = useRef({ lon: 118, lat: 24 });
-  const dragRef = useRef({
-    active: false,
-    moved: false,
-    lastX: 0,
-    lastY: 0,
-    pendingX: 0,
-    pendingY: 0,
-    hasPendingMove: false,
-    rafId: 0,
-    startX: 0,
-    startY: 0,
-  });
-  const koreaScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
-    x: 0,
-    y: 0,
-    visible: true,
-  });
-  const japanScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
-    x: 0,
-    y: 0,
-    visible: true,
-  });
-  const russiaScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
-    x: 0,
-    y: 0,
-    visible: true,
-  });
-  const singaporeScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
-    x: 0,
-    y: 0,
-    visible: true,
-  });
-  const hongKongScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
-    x: 0,
-    y: 0,
-    visible: true,
-  });
-  const macauScreenRef = useRef<{ x: number; y: number; visible: boolean }>({
-    x: 0,
-    y: 0,
-    visible: true,
-  });
-
-  const copy = COPY[lang];
-  const currentLanguage = LANGUAGES.find((item) => item.id === lang) ?? LANGUAGES[0];
-
+  // Preload real country catalog for currently viewed country so localized names stay synced
   useEffect(() => {
-    if (!languageOpen) return;
+    void ensureCountryLoaded(selectedCity.cc);
+  }, [selectedCity.cc]);
+
+  // Fetch free Open-Meteo real-time weather for active landing city with silent fallback
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    fetchCityWeather(selectedCity.lat, selectedCity.lng, { signal: controller.signal })
+      .then((nextWeather) => {
+        if (!active) return;
+        setWeather(nextWeather);
+        weatherRef.current = nextWeather;
+      })
+      .catch(() => {
+        if (!active) return;
+        setWeather(DEFAULT_WEATHER_STATE);
+        weatherRef.current = DEFAULT_WEATHER_STATE;
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [selectedCity.id, selectedCity.lat, selectedCity.lng]);
+
+  // Close language / search popovers on outside click or Escape
+  useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
-      if (languageRef.current && !languageRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (languageOpen && languageRef.current && !languageRef.current.contains(target)) {
         setLanguageOpen(false);
+      }
+      if (searchFocused && searchWrapRef.current && !searchWrapRef.current.contains(target)) {
+        setSearchFocused(false);
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setLanguageOpen(false);
+      if (event.key === 'Escape') {
+        setLanguageOpen(false);
+        setSearchFocused(false);
+      }
     };
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('keydown', onKeyDown);
@@ -333,424 +450,406 @@ export function LandingPortal({
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [languageOpen]);
+  }, [languageOpen, searchFocused]);
 
   useEffect(() => {
     return () => {
       if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
-      if (comingSoonTimerRef.current !== null) window.clearTimeout(comingSoonTimerRef.current);
-      if (dragRef.current.rafId) cancelAnimationFrame(dragRef.current.rafId);
     };
   }, []);
 
-  // Background wireframe SVG rotation via deltaTime rAF + rotate3d (zero React re-renders, pauses when hidden/exiting/covered)
+  // Load remaining search indexes on first search input
   useEffect(() => {
-    if (isExiting || globePaused) return;
-    const svg = wireframeRef.current;
-    if (!svg) return;
-    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
+    if (searchQuery.trim().length < 2 || loadedIndexesRef.current) return;
+    loadedIndexesRef.current = true;
+    let active = true;
+    Promise.all([
+      import('../data/countries/sgSearchIndex'),
+      import('../data/countries/hkSearchIndex'),
+      import('../data/countries/moSearchIndex'),
+      import('../data/countries/twSearchIndex'),
+      import('../data/countries/thSearchIndex'),
+      import('../data/countries/vnSearchIndex'),
+      import('../data/countries/phSearchIndex'),
+      import('../data/countries/auSearchIndex'),
+      import('../data/countries/frSearchIndex'),
+      import('../data/countries/itSearchIndex'),
+    ])
+      .then(([sg, hk, mo, tw, th, vn, ph, au, fr, it]) => {
+        if (!active) return;
+        setExtraIndexes({
+          places: [
+            ...sg.SG_SEARCH_INDEX_PLACES,
+            ...hk.HK_SEARCH_INDEX_PLACES,
+            ...mo.MO_SEARCH_INDEX_PLACES,
+            ...tw.TW_SEARCH_INDEX_PLACES,
+            ...th.TH_SEARCH_INDEX_PLACES,
+            ...vn.VN_SEARCH_INDEX_PLACES,
+            ...ph.PH_SEARCH_INDEX_PLACES,
+            ...au.AU_SEARCH_INDEX_PLACES,
+            ...fr.FR_SEARCH_INDEX_PLACES,
+            ...it.IT_SEARCH_INDEX_PLACES,
+          ],
+          provinces: [
+            ...sg.SG_PROVINCE_SEARCH_SUMMARIES,
+            ...hk.HK_PROVINCE_SEARCH_SUMMARIES,
+            ...mo.MO_PROVINCE_SEARCH_SUMMARIES,
+            ...tw.TW_PROVINCE_SEARCH_SUMMARIES,
+            ...th.TH_PROVINCE_SEARCH_SUMMARIES,
+            ...vn.VN_PROVINCE_SEARCH_SUMMARIES,
+            ...ph.PH_PROVINCE_SEARCH_SUMMARIES,
+            ...au.AU_PROVINCE_SEARCH_SUMMARIES,
+            ...fr.FR_PROVINCE_SEARCH_SUMMARIES,
+            ...it.IT_PROVINCE_SEARCH_SUMMARIES,
+          ],
+        });
+      })
+      .catch(() => {
+        // Keep base index operational if a chunk fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [searchQuery]);
 
+  // Unified soft-motion time + solar + 3D sky RAF loop
+  useEffect(() => {
     let rafId = 0;
-    let angle = 0;
-    let prevTime = performance.now();
+    let lastUiSync = 0;
 
     const tick = (now: number) => {
-      const dtSec = Math.min(0.05, Math.max(0, (now - prevTime) / 1000));
-      prevTime = now;
-      angle = (angle + dtSec * 2.0) % 360;
-      svg.style.transform = `rotate3d(0, 0, 1, ${angle.toFixed(3)}deg)`;
-      rafId = requestAnimationFrame(tick);
-    };
+      const d = new Date();
+      const city = selectedCityRef.current;
+      const curLang = langRef.current;
+      const anim = animRef.current;
 
-    const startLoop = () => {
-      if (rafId || document.hidden) return;
-      prevTime = performance.now();
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const stopLoop = () => {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    };
-
-    const onVisibilityChange = () => {
-      if (document.hidden) stopLoop();
-      else startLoop();
-    };
-
-    startLoop();
-    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
-    return () => {
-      stopLoop();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [isExiting, globePaused]);
-
-  const triggerComingSoon = () => {
-    setComingSoonVisible(true);
-    if (comingSoonTimerRef.current !== null) {
-      window.clearTimeout(comingSoonTimerRef.current);
-    }
-    comingSoonTimerRef.current = window.setTimeout(() => {
-      setComingSoonVisible(false);
-      comingSoonTimerRef.current = null;
-    }, 2400);
-  };
-
-  const handleEnterWith = (callback: () => void) => {
-    if (isExiting) return;
-    setIsExiting(true);
-    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) {
-      callback();
-      return;
-    }
-    exitTimerRef.current = window.setTimeout(callback, 300);
-  };
-
-  // Cache canvas size via ResizeObserver so rAF drawFrame has zero layout reads per frame
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const syncSize = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        canvasSizeRef.current = { width: rect.width, height: rect.height };
-      }
-    };
-    syncSize();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) {
-        canvasSizeRef.current = { width, height };
-      }
-    });
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, [mode]);
-
-  // Interactive orthographic globe loop — deltaTime synchronized across 60/120/144/240Hz, paused when hidden/flat-map/covered
-  useEffect(() => {
-    if (mode !== 'globe' || isExiting) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let rafId = 0;
-    let pulsePhase = 0;
-    let prevTime = performance.now();
-
-    const drawFrame = (now: number, scheduleNext = true) => {
-      const dtSec = Math.min(0.05, Math.max(0, (now - prevTime) / 1000));
-      prevTime = now;
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cssW = Math.max(220, canvasSizeRef.current.width || 320);
-      const cssH = Math.max(200, canvasSizeRef.current.height || 260);
-      const targetW = Math.round(cssW * dpr);
-      const targetH = Math.round(cssH * dpr);
-
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, cssW, cssH);
-
-      if (!dragRef.current.active) {
-        rotationRef.current.lon += dtSec * 8.4;
-      }
-      pulsePhase = (pulsePhase + dtSec * 2.4) % (Math.PI * 2);
-
-      const cx = cssW / 2;
-      const cy = cssH / 2;
-      const radius = Math.min(cssW, cssH) * 0.40;
-      const rotLon = rotationRef.current.lon;
-      const rotLat = rotationRef.current.lat;
-
-      // Sphere atmospheric gradient
-      const sphereGrad = ctx.createRadialGradient(
-        cx - radius * 0.28,
-        cy - radius * 0.28,
-        radius * 0.12,
-        cx,
-        cy,
-        radius
-      );
-      sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
-      sphereGrad.addColorStop(0.55, 'rgba(186, 230, 253, 0.44)');
-      sphereGrad.addColorStop(1, 'rgba(56, 189, 248, 0.24)');
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = sphereGrad;
-      ctx.fill();
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-      ctx.stroke();
-
-      // Clip inside globe
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius - 1, 0, Math.PI * 2);
-      ctx.clip();
-
-      // Subtle latitude / longitude wireframe
-      ctx.strokeStyle = 'rgba(2, 132, 199, 0.16)';
-      ctx.lineWidth = 0.8;
-      for (let lat = -60; lat <= 60; lat += 30) {
-        ctx.beginPath();
-        let started = false;
-        for (let lon = -180; lon <= 180; lon += 10) {
-          const pt = projectGlobePoint(lon, lat, rotLon, rotLat, cx, cy, radius);
-          if (pt.z > 0) {
-            if (!started) {
-              ctx.moveTo(pt.x, pt.y);
-              started = true;
-            } else {
-              ctx.lineTo(pt.x, pt.y);
-            }
-          } else {
-            started = false;
-          }
+      let m: number;
+      if (scrubMinutesRef.current !== null) {
+        m = scrubMinutesRef.current;
+      } else if (anim) {
+        const p = Math.min(1, (now - anim.t0) / anim.dur);
+        const e = quinticEase(p);
+        m = anim.from + anim.delta * e;
+        if (p >= 1) {
+          animRef.current = null;
         }
-        ctx.stroke();
-      }
-      for (let lon = -150; lon <= 180; lon += 30) {
-        ctx.beginPath();
-        let started = false;
-        for (let lat = -85; lat <= 85; lat += 10) {
-          const pt = projectGlobePoint(lon, lat, rotLon, rotLat, cx, cy, radius);
-          if (pt.z > 0) {
-            if (!started) {
-              ctx.moveTo(pt.x, pt.y);
-              started = true;
-            } else {
-              ctx.lineTo(pt.x, pt.y);
-            }
-          } else {
-            started = false;
-          }
-        }
-        ctx.stroke();
-      }
-
-      // Stylized continent outlines
-      for (const poly of CONTINENT_POLYS) {
-        ctx.beginPath();
-        let started = false;
-        for (const [lon, lat] of poly) {
-          const pt = projectGlobePoint(lon, lat, rotLon, rotLat, cx, cy, radius);
-          if (pt.z > -0.08) {
-            if (!started) {
-              ctx.moveTo(pt.x, pt.y);
-              started = true;
-            } else {
-              ctx.lineTo(pt.x, pt.y);
-            }
-          } else {
-            started = false;
-          }
-        }
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
-        ctx.strokeStyle = 'rgba(14, 165, 233, 0.50)';
-        ctx.lineWidth = 1.1;
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Restore sphere clip BEFORE drawing pins so labels along perimeter aren't clipped
-      ctx.restore();
-
-      const activeC = selectedCountryRef.current;
-
-      // Russia Pin (82.0, 60.0)
-      const ruPt = projectGlobePoint(RUSSIA_LON_DEG, RUSSIA_LAT_DEG, rotLon, rotLat, cx, cy, radius);
-      russiaScreenRef.current = { x: ruPt.x, y: ruPt.y, visible: ruPt.z > 0.05 };
-      drawGlobePin(ctx, ruPt, copy.countryRussia, activeC === 'RU', pulsePhase + 1.1, 'top');
-
-      // Korea Pin (127.77, 35.91)
-      const krPt = projectGlobePoint(KOREA_LON_DEG, KOREA_LAT_DEG, rotLon, rotLat, cx, cy, radius);
-      koreaScreenRef.current = { x: krPt.x, y: krPt.y, visible: krPt.z > 0.05 };
-      drawGlobePin(ctx, krPt, copy.countryKorea, activeC === 'KR', pulsePhase, 'top');
-
-      // Japan Pin (138.25, 36.20)
-      const jpPt = projectGlobePoint(JAPAN_LON_DEG, JAPAN_LAT_DEG, rotLon, rotLat, cx, cy, radius);
-      japanScreenRef.current = { x: jpPt.x, y: jpPt.y, visible: jpPt.z > 0.05 };
-      drawGlobePin(ctx, jpPt, copy.countryJapan, activeC === 'JP', pulsePhase + 0.5, 'right');
-
-      // Hong Kong Pin (114.1694, 22.3193)
-      const hkPt = projectGlobePoint(HONG_KONG_LON_DEG, HONG_KONG_LAT_DEG, rotLon, rotLat, cx, cy, radius);
-      hongKongScreenRef.current = { x: hkPt.x, y: hkPt.y, visible: hkPt.z > 0.05 };
-      drawGlobePin(ctx, hkPt, copy.countryHongKong, activeC === 'HK', pulsePhase + 2.0, 'right');
-
-      // Macau Pin (113.5439, 22.1987)
-      const moPt = projectGlobePoint(MACAU_LON_DEG, MACAU_LAT_DEG, rotLon, rotLat, cx, cy, radius);
-      macauScreenRef.current = { x: moPt.x, y: moPt.y, visible: moPt.z > 0.05 };
-      drawGlobePin(ctx, moPt, copy.countryMacau, activeC === 'MO', pulsePhase + 2.5, 'left');
-
-      // Singapore Pin (103.8198, 1.3521)
-      const sgPt = projectGlobePoint(SINGAPORE_LON_DEG, SINGAPORE_LAT_DEG, rotLon, rotLat, cx, cy, radius);
-      singaporeScreenRef.current = { x: sgPt.x, y: sgPt.y, visible: sgPt.z > 0.05 };
-      drawGlobePin(ctx, sgPt, copy.countrySingapore, activeC === 'SG', pulsePhase + 1.6, 'bottom');
-
-      ctx.restore();
-
-      if (scheduleNext && !globePaused && !document.hidden) {
-        rafId = requestAnimationFrame((nextNow) => drawFrame(nextNow, true));
       } else {
-        rafId = 0;
+        m = getLiveLocalMinutes(city.tz, d);
       }
-    };
 
-    const startLoop = () => {
-      if (rafId || globePaused || document.hidden) return;
-      prevTime = performance.now();
-      rafId = requestAnimationFrame((nextNow) => drawFrame(nextNow, true));
-    };
+      const disp = ((m % 1440) + 1440) % 1440;
+      dispMinutesRef.current = disp;
 
-    const stopLoop = () => {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
+      const off = getTimezoneOffsetMinutes(city.tz, d);
+      const solar = computeSolarPosition(d, disp, city.lat, city.lng, off);
+      const visualAlt = computeVisualSolarAltitude(solar.alt, disp);
+
+      const curWeather = weatherRef.current;
+      windowFrameRef.current = {
+        solarAlt: visualAlt,
+        solarHa: solar.ha,
+        nightFactor: clamp((-3.5 - visualAlt) / 9.5, 0, 1),
+        isAnimating: Boolean(animRef.current),
+        cityLat: city.lat,
+        weatherKind: curWeather.kind,
+        cloudCover: curWeather.cloudCover,
+        isThunderstorm: curWeather.isThunderstorm,
+      };
+
+      if (now - lastUiSync > 90) {
+        lastUiSync = now;
+        const nextSnap = buildSnapshot(d, disp, city, curLang);
+        setSnapshot((prev) => {
+          if (
+            prev.hhmm === nextSnap.hhmm &&
+            prev.utcOffset === nextSnap.utcOffset &&
+            prev.dateLabel === nextSnap.dateLabel &&
+            prev.phase === nextSnap.phase &&
+            prev.diffText === nextSnap.diffText &&
+            prev.userHHMM === nextSnap.userHHMM &&
+            Math.abs(prev.destPercent - nextSnap.destPercent) < 0.08
+          ) {
+            return prev;
+          }
+          return nextSnap;
+        });
       }
+
+      rafId = requestAnimationFrame(tick);
     };
 
-    const onVisibilityChange = () => {
-      if (document.hidden || globePaused) stopLoop();
-      else startLoop();
-    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [buildSnapshot]);
 
-    if (globePaused) {
-      drawFrame(performance.now(), false);
+  // Force immediate snapshot sync when language or selected city changes
+  useEffect(() => {
+    setSnapshot(buildSnapshot(new Date(), dispMinutesRef.current, selectedCity, lang));
+  }, [lang, selectedCity, buildSnapshot]);
+
+  const selectWindowCity = useCallback((nextCity: WindowCityConfig) => {
+    if (!nextCity) return;
+    scrubMinutesRef.current = null;
+    if (nextCity.id === selectedCityRef.current.id) return;
+    const now = new Date();
+    const from = dispMinutesRef.current;
+    const target = getLiveLocalMinutes(nextCity.tz, now);
+    const { deltaMinutes, durationMs } = computeTimeTransition(from, target);
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || durationMs === 0) {
+      animRef.current = null;
+      dispMinutesRef.current = target;
     } else {
-      startLoop();
+      animRef.current = {
+        from,
+        delta: deltaMinutes,
+        t0: performance.now(),
+        dur: durationMs,
+      };
     }
-    document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
-    return () => {
-      stopLoop();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+
+    selectedCityRef.current = nextCity;
+    setSelectedCity(nextCity);
+    setArrivalSeq((seq) => seq + 1);
+  }, []);
+
+  const handleEnterWith = useCallback(
+    (callback: () => void) => {
+      if (isExiting) return;
+      setIsExiting(true);
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReducedMotion) {
+        callback();
+        return;
+      }
+      exitTimerRef.current = window.setTimeout(callback, 220);
+    },
+    [isExiting]
+  );
+
+  const handleExploreCountryWorkspace = useCallback(
+    (code: CountryCode) => {
+      const handlerMap: Record<CountryCode, (() => void) | undefined> = {
+        KR: onExploreKorea,
+        RU: onExploreRussia,
+        JP: onExploreJapan,
+        SG: onExploreSingapore,
+        HK: onExploreHongKong,
+        MO: onExploreMacau,
+        TW: onExploreTaiwan,
+        TH: onExploreThailand,
+        VN: onExploreVietnam,
+        PH: onExplorePhilippines,
+        AU: onExploreAustralia,
+        FR: onExploreFrance,
+        IT: onExploreItaly,
+      };
+      const fn = handlerMap[code];
+      if (fn) {
+        fn();
+      } else {
+        onSelectProvince(getWindowCityForCountry(code).id);
+      }
+    },
+    [
+      onExploreAustralia,
+      onExploreFrance,
+      onExploreHongKong,
+      onExploreItaly,
+      onExploreJapan,
+      onExploreKorea,
+      onExploreMacau,
+      onExplorePhilippines,
+      onExploreRussia,
+      onExploreSingapore,
+      onExploreTaiwan,
+      onExploreThailand,
+      onExploreVietnam,
+      onSelectProvince,
+    ]
+  );
+
+  const handleWorldMapPinClick = useCallback(
+    (code: CountryCode) => {
+      if (code === selectedCityRef.current.cc) {
+        handleEnterWith(() => handleExploreCountryWorkspace(code));
+      } else {
+        selectWindowCity(getWindowCityForCountry(code));
+      }
+    },
+    [handleEnterWith, handleExploreCountryWorkspace, selectWindowCity]
+  );
+
+  // Interactive 0~24h timeline scrubber handler
+  const handleScrubMinutes = useCallback(
+    (minutesValue: number) => {
+      const clamped = clamp(minutesValue, 0, 1439);
+      animRef.current = null;
+      scrubMinutesRef.current = clamped;
+      dispMinutesRef.current = clamped;
+      const now = new Date();
+      const city = selectedCityRef.current;
+      const curWeather = weatherRef.current;
+      const off = getTimezoneOffsetMinutes(city.tz, now);
+      const solar = computeSolarPosition(now, clamped, city.lat, city.lng, off);
+      const visualAlt = computeVisualSolarAltitude(solar.alt, clamped);
+      windowFrameRef.current = {
+        solarAlt: visualAlt,
+        solarHa: solar.ha,
+        nightFactor: clamp((-3.5 - visualAlt) / 9.5, 0, 1),
+        isAnimating: false,
+        cityLat: city.lat,
+        weatherKind: curWeather.kind,
+        cloudCover: curWeather.cloudCover,
+        isThunderstorm: curWeather.isThunderstorm,
+      };
+      setSnapshot(buildSnapshot(now, clamped, city, langRef.current));
+    },
+    [buildSnapshot]
+  );
+
+  // Live registry lookup for active country localized names
+  const registryEntry = useMemo(
+    () => getCountryRegistryEntry(selectedCity.cc),
+    [selectedCity.cc, countryCacheVersion]
+  );
+
+  const provinceMap = useMemo(() => {
+    const map = new Map<string, (typeof registryEntry.provinces)[number]>();
+    for (const prov of registryEntry.provinces) {
+      map.set(prov.id, prov);
+    }
+    return map;
+  }, [registryEntry]);
+
+  const activeProvinceObj = provinceMap.get(selectedCity.id);
+  const activeCityLabel = formatCityLabel(selectedCity, lang, activeProvinceObj);
+  const activeCountryLabel = useMemo(() => {
+    if (lang === 'ko' && SHORT_COUNTRY_LABELS_KO[selectedCity.cc]) {
+      return SHORT_COUNTRY_LABELS_KO[selectedCity.cc]!;
+    }
+    const cat = COUNTRY_CATALOG.find((item) => item.id === selectedCity.cc);
+    return cat?.labelByLang[lang] || cat?.labelByLang.en || selectedCity.cc;
+  }, [lang, selectedCity.cc]);
+
+  // Search results combining Window Cities/Countries + Multilingual Place Index
+  const searchablePlaces = useMemo(
+    () => [...SEARCH_INDEX_PLACES, ...extraIndexes.places],
+    [extraIndexes.places]
+  );
+  const searchableProvinces = useMemo(
+    () => [...PROVINCE_SEARCH_SUMMARIES, ...extraIndexes.provinces],
+    [extraIndexes.provinces]
+  );
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q)
+      return {
+        windowCities: [] as WindowCityConfig[],
+        places: [] as ReturnType<typeof searchGlobalIndex>['places'],
+      };
+
+    const qLower = q.toLocaleLowerCase(locale);
+    const matchedCities: WindowCityConfig[] = [];
+    const seen = new Set<string>();
+
+    for (const country of WINDOW_COUNTRIES) {
+      const cat = COUNTRY_CATALOG.find((c) => c.id === country.code);
+      const cName = cat?.labelByLang[lang] || cat?.labelByLang.en || country.code;
+      const cAliases = cat
+        ? [cName, cat.labelByLang.ko, cat.labelByLang.en, ...cat.aliases].join(' ')
+        : cName;
+      for (const city of country.cities) {
+        const hay = `${city.labelKo} ${city.labelEn} ${city.fullKo} ${city.fullEn} ${city.id} ${cAliases}`.toLocaleLowerCase(
+          locale
+        );
+        if (hay.includes(qLower) && !seen.has(city.id)) {
+          seen.add(city.id);
+          matchedCities.push(city);
+        }
+      }
+    }
+
+    const indexHits = searchGlobalIndex(q, searchablePlaces, searchableProvinces, lang, 8);
+    for (const hit of indexHits.provinces) {
+      const wc = WINDOW_CITIES_BY_ID[hit.province.id];
+      if (wc && !seen.has(wc.id)) {
+        seen.add(wc.id);
+        matchedCities.push(wc);
+      }
+    }
+    for (const ch of indexHits.countries) {
+      const def = getWindowCityForCountry(ch.id);
+      if (!seen.has(def.id)) {
+        seen.add(def.id);
+        matchedCities.unshift(def);
+      }
+    }
+
+    return {
+      windowCities: matchedCities.slice(0, 8),
+      places: indexHits.places.slice(0, 6),
     };
-  }, [mode, isExiting, globePaused, copy.countryKorea, copy.countryJapan, copy.countryRussia, copy.countrySingapore, copy.countryHongKong, copy.countryMacau, selectedCountry]);
+  }, [searchQuery, locale, lang, searchablePlaces, searchableProvinces]);
 
-  const modes: { id: PortalMapMode; label: string; icon: typeof Globe2 }[] = [
-    { id: 'globe', label: copy.countryModeGlobe, icon: Globe2 },
-    { id: 'map', label: copy.countryModeMap, icon: Map },
-  ];
-
-  const handleExploreSelected = () => {
-    if (selectedCountry === 'RU') {
-      handleEnterWith(onExploreRussia);
-    } else if (selectedCountry === 'JP') {
-      if (onExploreJapan) handleEnterWith(onExploreJapan);
-      else triggerComingSoon();
-    } else if (selectedCountry === 'SG') {
-      if (onExploreSingapore) handleEnterWith(onExploreSingapore);
-      else triggerComingSoon();
-    } else if (selectedCountry === 'HK') {
-      if (onExploreHongKong) handleEnterWith(onExploreHongKong);
-      else triggerComingSoon();
-    } else if (selectedCountry === 'MO') {
-      if (onExploreMacau) handleEnterWith(onExploreMacau);
-      else triggerComingSoon();
-    } else {
-      handleEnterWith(onExploreKorea);
+  const showSearchPanel =
+    searchQuery.trim().length > 0 &&
+    (searchFocused || searchResults.windowCities.length > 0 || searchResults.places.length > 0);
+  const skyTheme = getSkyThemeBucket(snapshot.phase);
+  const weatherTelemetry = formatWeatherTelemetry(weather, lang);
+  const nightClearFactor = useMemo(() => {
+    if (skyTheme !== 'night' || weather.kind === 'rain' || weather.kind === 'snow') {
+      return 0;
     }
-  };
-
-  const buttonLabel =
-    selectedCountry === 'RU'
-      ? copy.countrySelectRussiaAction
-      : selectedCountry === 'JP'
-        ? copy.countrySelectJapanAction
-        : selectedCountry === 'SG'
-          ? copy.countrySelectSingaporeAction
-          : selectedCountry === 'HK'
-            ? copy.countrySelectHongKongAction
-            : selectedCountry === 'MO'
-              ? copy.countrySelectMacauAction
-              : copy.countrySelectKoreaAction;
+    const t = clamp((weather.cloudCover - 0.46) / 0.38, 0, 1);
+    const smooth = t * t * (3 - 2 * t);
+    return clamp(1 - smooth, 0, 1);
+  }, [skyTheme, weather.cloudCover, weather.kind]);
+  const isHighLatAurora = Math.abs(selectedCity.lat) >= 50 ? 1 : 0;
 
   return (
     <main
-      className={`landing-portal fixed inset-0 z-[70] flex h-[100dvh] w-full flex-col overflow-y-auto overflow-x-hidden px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 ${
-        isExiting ? 'is-exiting' : ''
+      data-sky-theme={skyTheme}
+      data-weather-theme={weather.kind}
+      style={
+        {
+          '--night-clear': nightClearFactor.toFixed(3),
+          '--is-aurora': String(isHighLatAurora),
+        } as CSSProperties
+      }
+      className={`vroute-landing-root fixed inset-0 z-[70] h-[100dvh] w-full overflow-y-auto overflow-x-hidden transition-opacity duration-300 ${
+        isExiting ? 'opacity-0' : 'opacity-100'
       }`}
       data-testid="landing-portal"
       aria-label="V.ROUTE"
     >
-      <div aria-hidden="true" className="landing-mesh landing-mesh-sky" />
-      <div aria-hidden="true" className="landing-mesh landing-mesh-indigo" />
-      <div aria-hidden="true" className="landing-globe-wrap">
-        <svg
-          ref={wireframeRef}
-          className="landing-globe-wireframe"
-          viewBox="0 0 600 600"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <radialGradient id="landingWireShade" cx="35%" cy="32%" r="68%">
-              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.55)" />
-              <stop offset="65%" stopColor="rgba(186, 230, 253, 0.16)" />
-              <stop offset="100%" stopColor="rgba(96, 165, 250, 0.08)" />
-            </radialGradient>
-          </defs>
-          <circle
-            cx="300"
-            cy="300"
-            r="268"
-            fill="url(#landingWireShade)"
-            stroke="rgba(255, 255, 255, 0.72)"
-            strokeWidth="1.4"
-          />
-          <circle
-            cx="300"
-            cy="300"
-            r="238"
-            stroke="rgba(56, 189, 248, 0.24)"
-            strokeWidth="1"
-            strokeDasharray="4 6"
-          />
-          <ellipse cx="300" cy="300" rx="205" ry="268" stroke="rgba(14, 165, 233, 0.22)" strokeWidth="1" />
-          <ellipse cx="300" cy="300" rx="132" ry="268" stroke="rgba(14, 165, 233, 0.20)" strokeWidth="1" />
-          <ellipse cx="300" cy="300" rx="58" ry="268" stroke="rgba(14, 165, 233, 0.18)" strokeWidth="1" />
-          <line x1="300" y1="32" x2="300" y2="568" stroke="rgba(14, 165, 233, 0.20)" strokeWidth="1" />
-          <line x1="32" y1="300" x2="568" y2="300" stroke="rgba(14, 165, 233, 0.24)" strokeWidth="1.1" />
-          <ellipse cx="300" cy="212" rx="253" ry="52" stroke="rgba(56, 189, 248, 0.22)" strokeWidth="1" />
-          <ellipse cx="300" cy="388" rx="253" ry="52" stroke="rgba(56, 189, 248, 0.22)" strokeWidth="1" />
-          <ellipse cx="300" cy="130" rx="198" ry="34" stroke="rgba(99, 102, 241, 0.18)" strokeWidth="1" />
-          <ellipse cx="300" cy="470" rx="198" ry="34" stroke="rgba(99, 102, 241, 0.18)" strokeWidth="1" />
-        </svg>
+      {/* Ambient Night Backdrop Layer: twinkling stars, aurora / Milky Way nebula & bottom city bokeh */}
+      <div
+        className="vroute-night-atmosphere pointer-events-none fixed inset-0 z-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <div className="vroute-bg-stars-far" />
+        <div className="vroute-bg-stars-near" />
+        <div className="vroute-bg-aurora" />
+        <div className="vroute-bg-milkyway" />
+        <div className="vroute-bg-city-bokeh" />
       </div>
 
-      <motion.div
-        initial={{ y: 28, opacity: 0, scale: 0.975 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        transition={{
-          delay: 0.6,
-          ...IOS_SPRING,
-        }}
-        className="relative z-10 mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 sm:gap-3.5 pb-6"
-      >
-        {/* Compact Brand Header + 6-Language Dropdown */}
-        <header className="relative z-50 flex h-14 shrink-0 items-center justify-between gap-2 overflow-visible">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <div className="landing-brand-icon flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-[12px] overflow-hidden shadow-sm shadow-sky-500/20">
+      <div className="vroute-landing-wrap relative z-10">
+        {/* Top HUD Bar */}
+        <header className="flex items-center justify-between gap-2">
+          <div className="vroute-landing-pill">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full overflow-hidden border border-[var(--vw-line)] bg-[#0f172a]">
               <img src="/icon.svg" alt="V.ROUTE" className="h-full w-full object-cover" />
-            </div>
-            <h1 className="shrink-0 whitespace-nowrap text-[19px] sm:text-[22px] font-bold tracking-[-0.04em] text-slate-950 leading-none">
-              V.ROUTE
-            </h1>
+            </span>
+            <b className="font-bold tracking-tight text-[var(--vw-ink)]">V.ROUTE</b>
           </div>
 
           <div className="relative shrink-0" ref={languageRef}>
@@ -763,16 +862,17 @@ export function LandingPortal({
               aria-haspopup="listbox"
               aria-expanded={languageOpen}
               onClick={() => setLanguageOpen((open) => !open)}
-              className="ios-glass-dock glass-interactive glass-elastic inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 sm:px-3.5 text-xs sm:text-sm font-semibold text-slate-900 whitespace-nowrap"
+              className="vroute-landing-pill cursor-pointer hover:border-[#38BDF8]/50 transition-colors"
             >
-              <Globe2 className="h-3.5 w-3.5 shrink-0 text-sky-700" />
-              <span className="whitespace-nowrap shrink-0">{currentLanguage.label}</span>
+              <Globe2 className="h-3.5 w-3.5 shrink-0 text-[var(--vw-sky)]" />
+              <span>{currentLanguage.label}</span>
               <ChevronDown
-                className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform duration-300 ease-out ${
+                className={`h-3.5 w-3.5 shrink-0 text-[var(--vw-muted)] transition-transform duration-200 ${
                   languageOpen ? 'rotate-180' : ''
                 }`}
               />
             </motion.button>
+
             <motion.div
               role="listbox"
               aria-label={copy.language}
@@ -780,13 +880,11 @@ export function LandingPortal({
               inert={!languageOpen}
               initial={false}
               animate={
-                languageOpen
-                  ? { opacity: 1, y: 0, scale: 1 }
-                  : { opacity: 0, y: -6, scale: 0.97 }
+                languageOpen ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -6, scale: 0.97 }
               }
               transition={IOS_SPRING}
               style={{ pointerEvents: languageOpen ? 'auto' : 'none', transformOrigin: 'top right' }}
-              className="language-menu ios-glass-sheet is-floating-panel absolute right-0 top-full mt-2 w-44 rounded-2xl p-1.5 z-50"
+              className="vroute-popover-themed absolute right-0 top-full mt-2 w-44 p-1.5 z-50"
             >
               {LANGUAGES.map((item) => {
                 const selected = item.id === lang;
@@ -800,14 +898,14 @@ export function LandingPortal({
                       onChangeLang(item.id);
                       setLanguageOpen(false);
                     }}
-                    className={`glass-interactive flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] whitespace-nowrap ${
+                    className={`flex min-h-[40px] w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-[13px] cursor-pointer transition-colors ${
                       selected
-                        ? 'bg-sky-600/10 font-bold text-blue-800'
-                        : 'font-semibold text-slate-800 hover:bg-slate-900/5'
+                        ? 'bg-[#38BDF8]/18 text-[var(--vw-sky)] font-semibold'
+                        : 'text-[var(--vw-ink)] hover:bg-[var(--vw-hover-tint)]'
                     }`}
                   >
                     <span>{item.label}</span>
-                    {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                    {selected && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--vw-sky)]" />}
                   </button>
                 );
               })}
@@ -815,530 +913,281 @@ export function LandingPortal({
           </div>
         </header>
 
-        {/* Unified 6-Language Search Bar */}
-        <div className="relative z-30 shrink-0">
-          <GlobalSearchBar
-            lang={lang}
-            activeCountry={selectedCountry}
-            variant="modal"
-            onSelectKorea={() => {
-              setSelectedCountry('KR');
-              handleEnterWith(onExploreKorea);
-            }}
-            onSelectCountry={(countryId) => {
-              if (countryId === 'RU') {
-                setSelectedCountry('RU');
-                handleEnterWith(onExploreRussia);
-              } else if (countryId === 'JP') {
-                setSelectedCountry('JP');
-                if (onExploreJapan) handleEnterWith(onExploreJapan);
-                else triggerComingSoon();
-              } else if (countryId === 'SG') {
-                setSelectedCountry('SG');
-                if (onExploreSingapore) handleEnterWith(onExploreSingapore);
-                else triggerComingSoon();
-              } else if (countryId === 'HK') {
-                setSelectedCountry('HK');
-                if (onExploreHongKong) handleEnterWith(onExploreHongKong);
-                else triggerComingSoon();
-              } else if (countryId === 'MO') {
-                setSelectedCountry('MO');
-                if (onExploreMacau) handleEnterWith(onExploreMacau);
-                else triggerComingSoon();
-              } else {
-                setSelectedCountry('KR');
-                handleEnterWith(onExploreKorea);
-              }
-            }}
-            onSelectProvince={(provinceId) =>
-              handleEnterWith(() => onSelectProvince(provinceId))
-            }
-            onSelectPlace={(provinceId, placeId) =>
-              handleEnterWith(() => onSelectPlace(provinceId, placeId))
-            }
+        {/* Main Hero Stage: Fixed 3D Aircraft Window + Right Time & Summary */}
+        <section className="vroute-landing-stage">
+          <AircraftWindow
+            arrivalSeq={arrivalSeq}
+            paused={isExiting || globePaused}
+            frameRef={windowFrameRef}
+            skyTheme={skyTheme}
+            weatherKind={weather.kind}
+            ariaLabel={wcopy.windowAria}
+            blindAriaLabel={wcopy.blindAria}
           />
-        </div>
 
-        {/* 2-Pill Mode Toggle (Globe | Flat Map) */}
-        <div className="relative z-20 mx-auto w-full max-w-[320px] shrink-0">
-          <LiquidSegmentedControl
-            layoutId="portal-mode-droplet"
-            activeId={mode}
-            items={modes.map((item) => ({
-              id: item.id,
-              label: item.label,
-              icon: item.icon,
-              dataAttributes: { 'data-country-mode': item.id },
-            }))}
-            onSelect={(nextMode) => {
-              setMode(nextMode);
-              setComingSoonVisible(false);
-            }}
-            buttonClassName="min-h-[44px] gap-1.5 px-3.5 py-1.5 text-xs sm:text-[13px] font-bold"
-            activeButtonClassName="text-sky-900"
-            inactiveButtonClassName="text-slate-700 hover:text-slate-950"
-            iconClassName="h-4 w-4 shrink-0"
-          />
-        </div>
-
-        {/* Main Clear Liquid Glass Stage (Interactive Globe or Flat Map) */}
-        <section
-          data-glass-draggable="true"
-          className="landing-glass-card ios-glass-dock relative z-10 flex w-full flex-col rounded-[32px] p-4 pb-6 sm:p-5 sm:pb-7"
-        >
-          <div
-            data-glass-drag-handle
-            aria-hidden="true"
-            className="glass-drag-handle"
-            title="Drag glass surface"
-          />
-          <div className="squircle-inner-16 relative h-[250px] sm:h-[295px] md:h-[310px] w-full shrink-0 overflow-hidden isolate rounded-[16px]">
-            <motion.div
-              className="portal-mode-track"
-              initial={false}
-              animate={{ x: mode === 'globe' ? '0%' : '-50%' }}
-              transition={IOS_SPRING}
-            >
-              <div
-                className={`portal-mode-panel ${
-                  mode === 'globe' ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                }`}
-                aria-hidden={mode !== 'globe'}
-                inert={mode !== 'globe'}
-              >
-                <canvas
-                  ref={canvasRef}
-                  data-testid="country-globe-canvas"
-                  onPointerDown={(event) => {
-                    if (dragRef.current.rafId) {
-                      cancelAnimationFrame(dragRef.current.rafId);
-                    }
-                    dragRef.current = {
-                      active: true,
-                      moved: false,
-                      lastX: event.clientX,
-                      lastY: event.clientY,
-                      pendingX: event.clientX,
-                      pendingY: event.clientY,
-                      hasPendingMove: false,
-                      rafId: 0,
-                      startX: event.clientX,
-                      startY: event.clientY,
-                    };
-                  }}
-                  onPointerMove={(event) => {
-                    const drag = dragRef.current;
-                    if (!drag.active) return;
-                    drag.pendingX = event.clientX;
-                    drag.pendingY = event.clientY;
-                    drag.hasPendingMove = true;
-                    if (drag.rafId) return;
-                    drag.rafId = requestAnimationFrame(() => {
-                      drag.rafId = 0;
-                      if (!drag.active || !drag.hasPendingMove) return;
-                      drag.hasPendingMove = false;
-                      const dx = drag.pendingX - drag.lastX;
-                      const dy = drag.pendingY - drag.lastY;
-                      drag.lastX = drag.pendingX;
-                      drag.lastY = drag.pendingY;
-                      if (
-                        Math.hypot(drag.pendingX - drag.startX, drag.pendingY - drag.startY) > 5
-                      ) {
-                        drag.moved = true;
-                      }
-                      rotationRef.current.lon -= dx * 0.45;
-                      rotationRef.current.lat = Math.max(
-                        -55,
-                        Math.min(60, rotationRef.current.lat + dy * 0.35)
-                      );
-                    });
-                  }}
-                  onPointerUp={(event) => {
-                    if (dragRef.current.rafId) {
-                      cancelAnimationFrame(dragRef.current.rafId);
-                      dragRef.current.rafId = 0;
-                    }
-                    const wasDrag = dragRef.current.moved;
-                    dragRef.current.active = false;
-                    if (wasDrag) return;
-
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    const clickX = event.clientX - rect.left;
-                    const clickY = event.clientY - rect.top;
-                    const candidates: { code: CountryCode; ref: { x: number; y: number; visible: boolean } }[] = [
-                      { code: 'KR', ref: koreaScreenRef.current },
-                      { code: 'JP', ref: japanScreenRef.current },
-                      { code: 'RU', ref: russiaScreenRef.current },
-                      { code: 'SG', ref: singaporeScreenRef.current },
-                      { code: 'HK', ref: hongKongScreenRef.current },
-                      { code: 'MO', ref: macauScreenRef.current },
-                    ];
-                    let best: { code: CountryCode; dist: number } | null = null;
-                    for (const c of candidates) {
-                      if (!c.ref.visible) continue;
-                      const d = Math.hypot(clickX - c.ref.x, clickY - c.ref.y);
-                      if (d <= 32 && (!best || d < best.dist)) {
-                        best = { code: c.code, dist: d };
-                      }
-                    }
-                    if (!best) {
-                      triggerComingSoon();
-                      return;
-                    }
-                    if (selectedCountryRef.current === best.code) {
-                      if (best.code === 'KR') handleEnterWith(onExploreKorea);
-                      else if (best.code === 'JP' && onExploreJapan) handleEnterWith(onExploreJapan);
-                      else if (best.code === 'RU') handleEnterWith(onExploreRussia);
-                      else if (best.code === 'SG' && onExploreSingapore) handleEnterWith(onExploreSingapore);
-                      else if (best.code === 'HK' && onExploreHongKong) handleEnterWith(onExploreHongKong);
-                      else if (best.code === 'MO' && onExploreMacau) handleEnterWith(onExploreMacau);
-                      else triggerComingSoon();
-                    } else {
-                      setSelectedCountry(best.code);
-                    }
-                  }}
-                  onPointerCancel={() => {
-                    if (dragRef.current.rafId) {
-                      cancelAnimationFrame(dragRef.current.rafId);
-                      dragRef.current.rafId = 0;
-                    }
-                    dragRef.current.active = false;
-                  }}
-                  className="h-full w-full cursor-grab active:cursor-grabbing touch-none select-none rounded-2xl"
-                />
-              </div>
-
-              <div
-                className={`portal-mode-panel ${
-                  mode === 'map' ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                }`}
-                aria-hidden={mode !== 'map'}
-                inert={mode !== 'map'}
-              >
-                <svg
-                  data-testid="country-flat-map"
-                  viewBox="0 0 640 300"
-                  preserveAspectRatio="xMidYMid meet"
-                  onClick={triggerComingSoon}
-                  className="h-full w-full rounded-2xl bg-slate-100/45 select-none cursor-pointer"
-                >
-                  <g
-                    fill="rgba(255, 255, 255, 0.72)"
-                    stroke="rgba(0, 122, 255, 0.42)"
-                    strokeWidth="1.2"
-                    strokeLinejoin="round"
-                  >
-                    {/* North America */}
-                    <path d="M46,54 L132,38 L206,58 L194,104 L148,128 L120,148 L96,136 L74,104 Z" />
-                    {/* South America */}
-                    <path d="M160,162 L212,172 L226,214 L198,274 L176,266 L156,212 Z" />
-                    {/* Europe */}
-                    <path d="M292,52 L356,42 L378,76 L348,104 L298,102 L286,78 Z" />
-                    {/* Africa */}
-                    <path d="M294,116 L362,118 L392,164 L362,246 L326,244 L298,176 L278,144 Z" />
-                    {/* Asia */}
-                    <path d="M368,46 L562,48 L586,96 L544,140 L488,164 L436,154 L392,126 L366,86 Z" />
-                    {/* Australia */}
-                    <path d="M494,196 L564,194 L582,238 L538,258 L496,236 Z" />
-                  </g>
-
-                  {/* Korea Pin */}
-                  <g
-                    data-testid="korea-flat-pin"
-                    transform="translate(534, 108)"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (selectedCountry === 'KR') {
-                        handleEnterWith(onExploreKorea);
-                      } else {
-                        setSelectedCountry('KR');
-                      }
-                    }}
-                    className="cursor-pointer"
-                  >
-                    <circle r="22" fill="transparent" />
-                    {selectedCountry === 'KR' ? (
-                      <>
-                        <circle
-                          r="11.5"
-                          fill="rgba(29, 78, 216, 0.24)"
-                          className="pin-active-halo"
-                        />
-                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text
-                          x="0"
-                          y="-13"
-                          textAnchor="middle"
-                          fontSize="11.5"
-                          fontWeight="700"
-                          fill="#1D4ED8"
-                          stroke="rgba(255,255,255,0.92)"
-                          strokeWidth="3.2"
-                          paintOrder="stroke"
-                        >
-                          {copy.countryKorea}
-                        </text>
-                      </>
-                    ) : (
-                      <>
-                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
-                        <circle r="2.2" fill="#1D4ED8" />
-                        <text
-                          x="0"
-                          y="-11"
-                          textAnchor="middle"
-                          fontSize="10.5"
-                          fontWeight="600"
-                          fill="rgba(15, 23, 42, 0.82)"
-                          stroke="rgba(255,255,255,0.90)"
-                          strokeWidth="2.8"
-                          paintOrder="stroke"
-                        >
-                          {copy.countryKorea}
-                        </text>
-                      </>
-                    )}
-                  </g>
-
-                  {/* Japan Pin */}
-                  <g
-                    data-testid="japan-flat-pin"
-                    transform="translate(562, 114)"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (selectedCountry === 'JP') {
-                        handleExploreSelected();
-                      } else {
-                        setSelectedCountry('JP');
-                      }
-                    }}
-                    className="cursor-pointer"
-                  >
-                    <circle r="18" fill="transparent" />
-                    {selectedCountry === 'JP' ? (
-                      <>
-                        <circle
-                          r="11.5"
-                          fill="rgba(29, 78, 216, 0.24)"
-                          className="pin-active-halo"
-                        />
-                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text
-                          x="10"
-                          y="4"
-                          textAnchor="start"
-                          fontSize="11.5"
-                          fontWeight="700"
-                          fill="#1D4ED8"
-                          stroke="rgba(255,255,255,0.92)"
-                          strokeWidth="3.2"
-                          paintOrder="stroke"
-                        >
-                          {copy.countryJapan}
-                        </text>
-                      </>
-                    ) : (
-                      <>
-                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
-                        <circle r="2.2" fill="#1D4ED8" />
-                        <text
-                          x="9"
-                          y="3.5"
-                          textAnchor="start"
-                          fontSize="10.5"
-                          fontWeight="600"
-                          fill="rgba(15, 23, 42, 0.82)"
-                          stroke="rgba(255,255,255,0.90)"
-                          strokeWidth="2.8"
-                          paintOrder="stroke"
-                        >
-                          {copy.countryJapan}
-                        </text>
-                      </>
-                    )}
-                  </g>
-
-                  {/* Russia Pin */}
-                  <g
-                    data-testid="russia-flat-pin"
-                    transform="translate(466, 72)"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (selectedCountry === 'RU') {
-                        handleEnterWith(onExploreRussia);
-                      } else {
-                        setSelectedCountry('RU');
-                      }
-                    }}
-                    className="cursor-pointer"
-                  >
-                    <circle r="22" fill="transparent" />
-                    {selectedCountry === 'RU' ? (
-                      <>
-                        <circle
-                          r="11.5"
-                          fill="rgba(29, 78, 216, 0.22)"
-                          className="pin-active-halo"
-                        />
-                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text
-                          x="0"
-                          y="-13"
-                          textAnchor="middle"
-                          fontSize="11.5"
-                          fontWeight="700"
-                          fill="#1D4ED8"
-                          stroke="rgba(255,255,255,0.92)"
-                          strokeWidth="3.2"
-                          paintOrder="stroke"
-                        >
-                          {copy.countryRussia}
-                        </text>
-                      </>
-                    ) : (
-                      <>
-                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
-                        <circle r="2.2" fill="#1D4ED8" />
-                        <text
-                          x="0"
-                          y="-11"
-                          textAnchor="middle"
-                          fontSize="10.5"
-                          fontWeight="600"
-                          fill="rgba(15, 23, 42, 0.82)"
-                          stroke="rgba(255,255,255,0.90)"
-                          strokeWidth="2.8"
-                          paintOrder="stroke"
-                        >
-                          {copy.countryRussia}
-                        </text>
-                      </>
-                    )}
-                  </g>
-
-                  {/* Hong Kong Pin */}
-                  <g
-                    data-testid="hongkong-flat-pin"
-                    transform="translate(512, 134)"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (selectedCountry === 'HK') {
-                        if (onExploreHongKong) handleEnterWith(onExploreHongKong);
-                      } else {
-                        setSelectedCountry('HK');
-                      }
-                    }}
-                    className="cursor-pointer"
-                  >
-                    <circle r="14" fill="transparent" />
-                    {selectedCountry === 'HK' ? (
-                      <>
-                        <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
-                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="10" y="4" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryHongKong}</text>
-                      </>
-                    ) : (
-                      <>
-                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
-                        <circle r="2.2" fill="#1D4ED8" />
-                        <text x="9" y="3.5" textAnchor="start" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryHongKong}</text>
-                      </>
-                    )}
-                  </g>
-
-                  {/* Macau Pin */}
-                  <g
-                    data-testid="macau-flat-pin"
-                    transform="translate(501, 136)"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (selectedCountry === 'MO') {
-                        if (onExploreMacau) handleEnterWith(onExploreMacau);
-                      } else {
-                        setSelectedCountry('MO');
-                      }
-                    }}
-                    className="cursor-pointer"
-                  >
-                    <circle r="14" fill="transparent" />
-                    {selectedCountry === 'MO' ? (
-                      <>
-                        <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
-                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="-10" y="4" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countryMacau}</text>
-                      </>
-                    ) : (
-                      <>
-                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
-                        <circle r="2.2" fill="#1D4ED8" />
-                        <text x="-9" y="3.5" textAnchor="end" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countryMacau}</text>
-                      </>
-                    )}
-                  </g>
-
-                  {/* Singapore Pin */}
-                  <g
-                    data-testid="singapore-flat-pin"
-                    transform="translate(492, 166)"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (selectedCountry === 'SG') {
-                        if (onExploreSingapore) handleEnterWith(onExploreSingapore);
-                      } else {
-                        setSelectedCountry('SG');
-                      }
-                    }}
-                    className="cursor-pointer"
-                  >
-                    <circle r="18" fill="transparent" />
-                    {selectedCountry === 'SG' ? (
-                      <>
-                        <circle r="11.5" fill="rgba(29, 78, 216, 0.24)" className="pin-active-halo" />
-                        <circle r="6" fill="#1D4ED8" stroke="#ffffff" strokeWidth="2.2" />
-                        <text x="0" y="18" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#1D4ED8" stroke="rgba(255,255,255,0.92)" strokeWidth="3.2" paintOrder="stroke">{copy.countrySingapore}</text>
-                      </>
-                    ) : (
-                      <>
-                        <circle r="5" fill="#ffffff" stroke="#1D4ED8" strokeWidth="1.8" />
-                        <circle r="2.2" fill="#1D4ED8" />
-                        <text x="0" y="16" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="rgba(15, 23, 42, 0.82)" stroke="rgba(255,255,255,0.90)" strokeWidth="2.8" paintOrder="stroke">{copy.countrySingapore}</text>
-                      </>
-                    )}
-                  </g>
-                </svg>
-              </div>
-            </motion.div>
-
-            {comingSoonVisible && (
-              <div
-                data-testid="global-coming-soon-badge"
-                className="ios-glass-dock pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold text-slate-900"
-              >
-                {copy.globalComingSoon}
-              </div>
-            )}
-          </div>
-
-          {/* Exactly ONE dynamic primary country entry button */}
-          <div className="flex shrink-0 justify-center items-center pt-3.5 pb-1.5 min-h-[52px]">
-            <motion.button
-              key={selectedCountry}
+          <div className="flex flex-col gap-3 min-w-0">
+            {/* Clickable Country · Region Title Area -> enters detailed travel workspace */}
+            <button
               type="button"
-              data-motion="true"
-              whileTap={{ scale: IOS_TAP_SCALE }}
-              transition={IOS_SPRING}
-              data-action="select-country-portal"
-              data-selected-country={selectedCountry}
-              onClick={handleExploreSelected}
-              disabled={isExiting}
-              className="landing-primary-button glass-interactive glass-elastic inline-flex min-h-[50px] sm:min-h-[52px] w-full sm:w-auto sm:min-w-[220px] max-w-[280px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13.5px] sm:text-[14px] font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-wait shadow-lg shadow-blue-600/25 transition-all duration-200"
+              data-testid="enter-country-cta"
+              title={wcopy.enterRegionHint}
+              onClick={() => handleEnterWith(() => onSelectProvince(selectedCity.id))}
+              className="group flex items-center justify-between gap-2 text-left rounded-2xl -mx-2 px-2 py-1.5 transition-colors hover:bg-[var(--vw-hover-tint)] cursor-pointer"
             >
-              <MapPin className="h-4 w-4 shrink-0" />
-              <span className="truncate">{buttonLabel}</span>
-            </motion.button>
+              <h1 className="m-0 text-[clamp(22px,3.8vw,30px)] font-bold tracking-[-0.02em] text-[var(--vw-ink)] group-hover:text-[var(--vw-sky)] transition-colors text-balance">
+                {activeCountryLabel}{' '}
+                <span className="font-normal text-[var(--vw-muted)]" aria-hidden="true">
+                  ·
+                </span>{' '}
+                {activeCityLabel}
+              </h1>
+              <ArrowUpRight
+                className="h-5 w-5 shrink-0 text-[var(--vw-muted)] group-hover:text-[var(--vw-sky)] transition-colors"
+                aria-hidden="true"
+              />
+            </button>
+
+            <div className="font-mono-meta text-[11px] text-[var(--vw-muted)]">
+              {snapshot.dateLabel}
+            </div>
+
+            <div className="font-mono-meta text-[10px] text-[var(--vw-sky)] font-semibold">
+              {wcopy.kicker}
+            </div>
+
+            <div className="flex items-baseline gap-2.5">
+              <b
+                data-testid="window-local-time"
+                className="text-[clamp(56px,8.2vw,92px)] font-extralight tracking-[-0.04em] leading-[0.9] tabular-nums text-[var(--vw-ink)]"
+              >
+                {snapshot.hhmm}
+              </b>
+              <small className="font-mono-meta text-[11px] text-[var(--vw-muted)] normal-case">
+                {snapshot.utcOffset}
+              </small>
+            </div>
+
+            <p className="m-0 text-sm text-[var(--vw-ink)]/85 font-medium tabular-nums">
+              {activeCityLabel} · {wcopy.phases[snapshot.phase]} ·{' '}
+              <span className="text-[var(--vw-muted)] font-normal">{weatherTelemetry}</span>
+            </p>
+
+            {/* Interactive 0~24h Timeline Scrubber */}
+            <div className="vroute-sky-ribbon" aria-label={wcopy.ribbonAria}>
+              <div className="vroute-sky-bar">
+                {SKY_RIBBON_CELLS.map((bg, idx) => (
+                  <span key={idx} style={{ background: bg }} />
+                ))}
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1439}
+                step={1}
+                value={Math.round(dispMinutesRef.current)}
+                aria-label={wcopy.ribbonAria}
+                data-testid="timeline-scrubber"
+                onChange={(e) => handleScrubMinutes(Number(e.target.value))}
+                className="vroute-sky-scrubber-input"
+              />
+              <span
+                className="vroute-sky-mk is-seoul"
+                style={{
+                  left: `${snapshot.userPercent}%`,
+                  transform:
+                    snapshot.userPercent < 14
+                      ? 'translateX(0%)'
+                      : snapshot.userPercent > 82
+                        ? 'translateX(-100%)'
+                        : 'translateX(-50%)',
+                }}
+              >
+                {wcopy.myLocalLabel} {snapshot.userHHMM} ▼
+              </span>
+              <span
+                className="vroute-sky-mk is-dest"
+                style={{
+                  left: `${snapshot.destPercent}%`,
+                  transform:
+                    snapshot.destPercent < 14
+                      ? 'translateX(0%)'
+                      : snapshot.destPercent > 82
+                        ? 'translateX(-100%)'
+                        : 'translateX(-50%)',
+                }}
+              >
+                {snapshot.destPercent > 82
+                  ? `${activeCityLabel} ${snapshot.hhmm} ▲`
+                  : `▲ ${activeCityLabel} ${snapshot.hhmm}`}
+              </span>
+              <div className="vroute-sky-axis" aria-hidden="true">
+                <span>0</span>
+                <span>6</span>
+                <span>12</span>
+                <span>18</span>
+                <span>24</span>
+              </div>
+            </div>
+
+            {/* 3-Column Hairline Summary Grid (기준 시차 · 선택 권역 · 현지 날짜) */}
+            <div className="grid grid-cols-3 border border-[var(--vw-line)] rounded-[14px] divide-x divide-[var(--vw-line)] bg-[var(--vw-card-sub)] transition-colors">
+              <div className="min-w-0 px-3 py-2.5">
+                <small className="block font-mono-meta text-[9px] text-[var(--vw-muted)] mb-1 truncate">
+                  {wcopy.vsLocal}
+                </small>
+                <b className="text-[14px] font-semibold tabular-nums whitespace-nowrap text-[var(--vw-ink)]">
+                  {snapshot.diffText}
+                </b>
+              </div>
+              <div className="min-w-0 px-3 py-2.5">
+                <small className="block font-mono-meta text-[9px] text-[var(--vw-muted)] mb-1 truncate">
+                  {wcopy.selectedRegionLabel}
+                </small>
+                <b className="text-[14px] font-semibold whitespace-nowrap text-[var(--vw-sky)] truncate block">
+                  {activeCityLabel}
+                </b>
+              </div>
+              <div className="min-w-0 px-3 py-2.5">
+                <small className="block font-mono-meta text-[9px] text-[var(--vw-muted)] mb-1 truncate">
+                  {wcopy.localDateLabel}
+                </small>
+                <b className="text-[14px] font-semibold tabular-nums whitespace-nowrap text-[var(--vw-ink)] truncate block">
+                  {snapshot.shortDateLabel}
+                </b>
+              </div>
+            </div>
           </div>
         </section>
-      </motion.div>
+
+        {/* Simple Geometric Polygon Flat World Map SVG */}
+        <MinimalWorldMapSvg
+          lang={lang}
+          activeCountry={selectedCity.cc}
+          skyTheme={skyTheme}
+          onSelectCountryPin={handleWorldMapPinClick}
+          ariaLabel={wcopy.mapAria}
+        />
+
+        {/* Multilingual Search Bar */}
+        <div ref={searchWrapRef} data-testid="modal-global-search" className="flex flex-col gap-2">
+          <label className="vroute-landing-search">
+            <Search className="h-4 w-4 shrink-0 text-[var(--vw-sky)]" aria-hidden="true" />
+            <span className="font-mono-meta text-[10px] text-[var(--vw-muted)] shrink-0">
+              {wcopy.searchLabel}
+            </span>
+            <input
+              ref={searchInputRef}
+              type="search"
+              data-testid="modal-search-input"
+              value={searchQuery}
+              onFocus={() => setSearchFocused(true)}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setSearchFocused(true);
+              }}
+              placeholder={wcopy.searchPlaceholder}
+              aria-label={wcopy.searchPlaceholder}
+              autoComplete="off"
+              className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[15px] text-[var(--vw-ink)] placeholder:text-[var(--vw-muted)] [&::-webkit-search-cancel-button]:hidden"
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                data-testid="modal-search-clear"
+                aria-label={copy.globalSearchClear}
+                onClick={() => {
+                  setSearchQuery('');
+                  searchInputRef.current?.focus();
+                }}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--vw-muted)] hover:bg-[var(--vw-hover-tint)] hover:text-[var(--vw-ink)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </label>
+
+          {showSearchPanel && (
+            <div
+              data-testid="modal-search-results"
+              aria-live="polite"
+              className="vroute-search-results-anim flex flex-col gap-2 px-1"
+            >
+              {searchResults.windowCities.length === 0 && searchResults.places.length === 0 ? (
+                <span className="text-xs text-[var(--vw-muted)] px-2">{copy.globalSearchNoMatch}</span>
+              ) : (
+                <>
+                  {searchResults.windowCities.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono-meta text-[9px] text-[var(--vw-sky)] font-semibold mr-1">
+                        {wcopy.citiesGroup}
+                      </span>
+                      {searchResults.windowCities.map((city) => {
+                        const cat = COUNTRY_CATALOG.find((c) => c.id === city.cc);
+                        const cName =
+                          lang === 'ko' && SHORT_COUNTRY_LABELS_KO[city.cc]
+                            ? SHORT_COUNTRY_LABELS_KO[city.cc]!
+                            : cat?.labelByLang[lang] || cat?.labelByLang.en || city.cc;
+                        const cLabel = formatCityLabel(city, lang);
+                        return (
+                          <button
+                            key={city.id}
+                            type="button"
+                            data-search-province={city.id}
+                            onClick={() => {
+                              selectWindowCity(city);
+                              setSearchQuery('');
+                              setSearchFocused(false);
+                            }}
+                            className="vroute-search-chip"
+                          >
+                            <span>
+                              {cName} · {cLabel}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {searchResults.places.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono-meta text-[9px] text-[var(--vw-muted)] mr-1">
+                        {wcopy.placesGroup}
+                      </span>
+                      {searchResults.places.map((hit) => {
+                        const isCafe = isCafeCategoryLabel(`${hit.dualLabel} ${hit.matchedTerm}`);
+                        return (
+                          <button
+                            key={hit.place.id}
+                            type="button"
+                            data-search-place={hit.place.id}
+                            onClick={() => {
+                              setSearchQuery('');
+                              setSearchFocused(false);
+                              handleEnterWith(() =>
+                                onSelectPlace(hit.place.provinceCode, hit.place.id)
+                              );
+                            }}
+                            className="vroute-search-chip"
+                          >
+                            <MapPin
+                              className={`h-3 w-3 shrink-0 ${
+                                isCafe ? 'text-[#EA580C]' : 'text-[#0284C7]'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span>{hit.dualLabel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     </main>
   );
 }

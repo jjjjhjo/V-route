@@ -327,7 +327,7 @@ export function LiquidSegmentedControl<T extends string>({
       onPointerUp={finishDrag}
       onPointerCancel={finishDrag}
       onClickCapture={handleClickCapture}
-      className={`ios-glass-dock relative grid ${gridColsClass} touch-pan-y select-none rounded-full p-1.5 ${className}`}
+      className={`vroute-bottom-pill relative grid ${gridColsClass} touch-pan-y select-none rounded-full p-1.5 ${className}`}
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -341,7 +341,7 @@ export function LiquidSegmentedControl<T extends string>({
             aria-current={ariaCurrentPage && isActive ? 'page' : undefined}
             onClick={() => onSelect(item.id)}
             {...(item.dataAttributes ?? {})}
-            className={`glass-interactive relative z-10 inline-flex items-center justify-center rounded-full min-w-0 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${buttonClassName} ${
+            className={`relative z-10 inline-flex items-center justify-center rounded-full min-w-0 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${buttonClassName} ${
               isActive ? activeButtonClassName : inactiveButtonClassName
             }`}
           >
@@ -355,14 +355,14 @@ export function LiquidSegmentedControl<T extends string>({
               {Icon && (
                 <Icon
                   className={`${iconClassName} ${isActive ? activeIconClassName : ''} shrink-0`}
-                  strokeWidth={isActive ? 2.3 : 2}
+                  strokeWidth={isActive ? 2.2 : 1.9}
                 />
               )}
               <span className="truncate min-w-0">{item.label}</span>
               {typeof item.badge === 'number' && item.badge > 0 && (
                 <span
                   className={`tabular-nums shrink-0 text-[11px] leading-none font-bold ${
-                    isActive ? 'text-blue-700' : 'text-slate-600'
+                    isActive ? 'text-[#2563EB]' : 'text-sky-600'
                   }`}
                 >
                   {item.badge}

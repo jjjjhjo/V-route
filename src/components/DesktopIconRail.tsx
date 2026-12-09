@@ -1,4 +1,4 @@
-import { BookOpen, CalendarRange, Compass, Globe2, Route, Settings } from 'lucide-react';
+import { BookOpen, CalendarRange, Compass, Route, Settings } from 'lucide-react';
 import { motion } from 'motion/react';
 import { COPY } from '../data/copy';
 import type { LanguageCode } from '../types/kroute';
@@ -20,7 +20,6 @@ export function DesktopIconRail({
   activePanel,
   totalStops,
   onSelectPanel,
-  onOpenGlobe,
   onOpenSettings,
 }: DesktopIconRailProps) {
   const copy = COPY[lang];
@@ -57,7 +56,7 @@ export function DesktopIconRail({
     <aside
       aria-label={copy.mainNav}
       data-testid="desktop-icon-rail"
-      className="glass-frosted-panel flex h-full w-full flex-col items-center justify-between rounded-[24px] px-1.5 py-3 select-none"
+      className="glass-frosted-panel flex h-full w-full flex-col items-center justify-between rounded-[24px] px-1.5 py-3 select-none text-slate-800"
     >
       <div className="flex w-full flex-col items-center gap-2">
         {navItems.map((item) => {
@@ -74,8 +73,8 @@ export function DesktopIconRail({
               title={item.label}
               aria-label={item.label}
               aria-pressed={isActive}
-              className={`relative flex w-full flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-2.5 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                isActive ? 'text-blue-800' : 'text-slate-600 hover:text-slate-950'
+              className={`relative flex w-full flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-2.5 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer ${
+                isActive ? 'text-blue-700' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               {isActive && (
@@ -83,13 +82,19 @@ export function DesktopIconRail({
                   layoutId="desktop-rail-lens"
                   transition={IOS_SPRING}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[16px] border border-white/95 bg-white/85 shadow-[0_6px_18px_rgba(37,99,235,0.16)]"
+                  className="nav-glass-indicator absolute inset-0 rounded-[16px]"
                 />
               )}
               <span className="relative z-10 flex items-center justify-center">
-                <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.3 : 1.9} />
+                <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.2 : 1.8} />
                 {typeof item.badge === 'number' && item.badge > 0 && (
-                  <span className="absolute -right-2.5 -top-1.5 inline-flex min-w-[16px] items-center justify-center rounded-full bg-blue-600 px-1 py-0.5 text-[9px] font-extrabold leading-none text-white shadow-sm tabular-nums">
+                  <span
+                    className={`absolute -right-2.5 -top-1.5 inline-flex min-w-[16px] items-center justify-center rounded-full px-1 py-0.5 text-[9px] font-extrabold leading-none tabular-nums ${
+                      isActive
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-sky-500 text-white'
+                    }`}
+                  >
                     {item.badge}
                   </span>
                 )}
@@ -100,8 +105,6 @@ export function DesktopIconRail({
             </motion.button>
           );
         })}
-
-
       </div>
 
       <motion.button
@@ -112,9 +115,9 @@ export function DesktopIconRail({
         onClick={onOpenSettings}
         title={copy.desktopNavSettings}
         aria-label={copy.desktopNavSettings}
-        className="flex w-full flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-2.5 text-center text-slate-600 transition-colors hover:bg-white/60 hover:text-slate-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        className="flex w-full flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-2.5 text-center text-slate-600 transition-colors hover:bg-white/60 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
       >
-        <Settings className="h-[18px] w-[18px]" strokeWidth={1.9} />
+        <Settings className="h-[18px] w-[18px]" strokeWidth={1.8} />
         <span className="max-w-full truncate text-[9.5px] font-bold leading-none">
           {copy.desktopNavSettings}
         </span>

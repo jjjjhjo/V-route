@@ -116,7 +116,7 @@ export async function handleAiPlannerRequest(
   const rawLang = typeof payload?.lang === 'string' ? (payload.lang as LanguageCode) : 'ko';
   const lang: LanguageCode = ALLOWED_LANGS.has(rawLang) ? rawLang : 'ko';
 
-  const allowedCountries = new Set<CountryCode>(['KR', 'JP', 'RU', 'SG', 'HK', 'MO', 'TW', 'TH', 'VN', 'PH']);
+  const allowedCountries = new Set<CountryCode>(['KR', 'JP', 'RU', 'SG', 'HK', 'MO', 'TW', 'TH', 'VN', 'PH', 'AU', 'FR', 'IT']);
   const preferredCountry: CountryCode =
     typeof payload?.country === 'string' && allowedCountries.has(payload.country as CountryCode)
       ? (payload.country as CountryCode)
@@ -138,6 +138,9 @@ export async function handleAiPlannerRequest(
     TH: 'Thailand',
     VN: 'Vietnam',
     PH: 'Philippines',
+    AU: 'Australia',
+    FR: 'France',
+    IT: 'Italy',
   };
   const countryName = countryNameMap[targetCountry];
 

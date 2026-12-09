@@ -30,7 +30,7 @@ async function startServer() {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ko.wikipedia.org https://en.wikipedia.org https://ja.wikipedia.org https://ru.wikipedia.org https://commons.wikimedia.org; base-uri 'self'; form-action 'self' https://calendar.google.com; object-src 'none'; upgrade-insecure-requests"
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ko.wikipedia.org https://en.wikipedia.org https://ja.wikipedia.org https://zh.wikipedia.org https://vi.wikipedia.org https://ru.wikipedia.org https://commons.wikimedia.org https://api.open-meteo.com; base-uri 'self'; form-action 'self' https://calendar.google.com; object-src 'none'; upgrade-insecure-requests"
     );
     if (_req.secure) res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
     res.setHeader(
@@ -110,6 +110,127 @@ Sitemap: https://vroute.ai.studio/sitemap.xml
       return res.status(200).json(payload);
     } catch {
       return res.status(503).json({ error: 'RUSSIA_MAP_UNAVAILABLE', message: 'Russia vector map data is temporarily unavailable.' });
+    }
+  });
+
+  // Image Proxy for Wikimedia / Thumb
+  const photoProxyCache = new Map<string, { buffer: Buffer; contentType: string }>();
+  const PHOTO_PROXY_MAX_CACHE = 200;
+  let activeUpstreamRequests = 0;
+  const upstreamQueue: Array<() => void> = [];
+
+  const acquireUpstreamSlot = async () => {
+    if (activeUpstreamRequests < 6) {
+      activeUpstreamRequests++;
+      return;
+    }
+    await new Promise<void>((resolve) => {
+      upstreamQueue.push(resolve);
+    });
+    activeUpstreamRequests++;
+  };
+
+  const releaseUpstreamSlot = () => {
+    activeUpstreamRequests--;
+    if (upstreamQueue.length > 0 && activeUpstreamRequests < 6) {
+      const next = upstreamQueue.shift();
+      if (next) next();
+    }
+  };
+
+  const isAllowedWikimediaHost = (hostname: string): boolean => {
+    return hostname === 'upload.wikimedia.org' || hostname === 'thumb.wikimedia.org';
+  };
+
+  app.get('/api/photo', async (req, res) => {
+    const rawU = req.query.u;
+    if (typeof rawU !== 'string' || !rawU) {
+      return res.status(400).json({ error: 'BAD_REQUEST', message: 'Missing URL parameter u.' });
+    }
+
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(rawU);
+    } catch {
+      return res.status(400).json({ error: 'BAD_REQUEST', message: 'Invalid URL.' });
+    }
+
+    if (parsedUrl.protocol !== 'https:') {
+      return res.status(400).json({ error: 'BAD_REQUEST', message: 'Only HTTPS URLs are allowed.' });
+    }
+
+    if (!isAllowedWikimediaHost(parsedUrl.hostname)) {
+      return res.status(400).json({ error: 'BAD_REQUEST', message: 'Host not allowed.' });
+    }
+
+    const cacheKey = parsedUrl.toString();
+    if (photoProxyCache.has(cacheKey)) {
+      const cached = photoProxyCache.get(cacheKey)!;
+      photoProxyCache.delete(cacheKey);
+      photoProxyCache.set(cacheKey, cached);
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+      res.setHeader('Content-Type', cached.contentType);
+      return res.status(200).send(cached.buffer);
+    }
+
+    await acquireUpstreamSlot();
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+      const upstreamRes = await fetch(cacheKey, {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'V-ROUTE/1.0 (https://vroute.ai.studio/)',
+        },
+        redirect: 'follow',
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      let finalHostname = parsedUrl.hostname;
+      try {
+        const finalUrl = new URL(upstreamRes.url);
+        finalHostname = finalUrl.hostname;
+      } catch {
+        // use original if failed
+      }
+
+      if (!isAllowedWikimediaHost(finalHostname)) {
+        return res.status(502).json({ error: 'PROXY_UPSTREAM_ERROR', message: 'Redirected host not allowed.' });
+      }
+
+      if (upstreamRes.status !== 200) {
+        return res.status(502).json({ error: 'PROXY_UPSTREAM_ERROR', message: `Upstream status ${upstreamRes.status}` });
+      }
+
+      const contentType = upstreamRes.headers.get('content-type') || '';
+      if (!contentType.toLowerCase().startsWith('image/')) {
+        return res.status(502).json({ error: 'PROXY_UPSTREAM_ERROR', message: 'Invalid content type.' });
+      }
+
+      const arrayBuffer = await upstreamRes.arrayBuffer();
+      if (arrayBuffer.byteLength > 5 * 1024 * 1024) {
+        return res.status(502).json({ error: 'PROXY_UPSTREAM_ERROR', message: 'Image size exceeds 5MB.' });
+      }
+
+      const buffer = Buffer.from(arrayBuffer);
+
+      if (photoProxyCache.size >= PHOTO_PROXY_MAX_CACHE) {
+        const firstKey = photoProxyCache.keys().next().value;
+        if (firstKey !== undefined) {
+          photoProxyCache.delete(firstKey);
+        }
+      }
+      photoProxyCache.set(cacheKey, { buffer, contentType });
+
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+      res.setHeader('Content-Type', contentType);
+      return res.status(200).send(buffer);
+    } catch {
+      return res.status(502).json({ error: 'PROXY_UPSTREAM_ERROR', message: 'Failed to fetch upstream image.' });
+    } finally {
+      releaseUpstreamSlot();
     }
   });
 

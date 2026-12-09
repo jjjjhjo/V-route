@@ -43,14 +43,12 @@ export function ToastBanner({ toast }: ToastBannerProps) {
       }`}
     >
       <div
-        className={`toast-banner inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-[13px] font-bold ${
-          isSuccess ? 'glass-pastel-mint text-[#065F46]' : 'glass-pastel-blue text-[#0C4A6E]'
-        }`}
+        className="toast-banner inline-flex items-center gap-2.5 rounded-full border border-white/90 bg-white/92 backdrop-blur-xl px-4 py-2.5 text-[13px] font-semibold text-slate-900 shadow-[0_14px_34px_rgba(15,23,42,0.16)]"
       >
         {isSuccess ? (
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
         ) : (
-          <Info className="h-4 w-4 shrink-0 text-[#007AFF]" />
+          <Info className="h-4 w-4 shrink-0 text-[#0284C7]" />
         )}
         <span className="leading-snug">{renderedToast.text}</span>
       </div>

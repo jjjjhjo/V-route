@@ -77,6 +77,26 @@ const OVERVIEW_LABEL_SIDES: Record<string, LabelSide> = {
   MO_HARBOUR: 'right',
   MO_TAIPA: 'right',
   MO_COTAI: 'bottom',
+  TW_TAIPEI: 'top',
+  TW_NEWTAIPEI: 'right',
+  TW_TAICHUNG: 'left',
+  TW_TAINAN: 'left',
+  TW_KAOHSIUNG: 'bottom',
+  TH_BANGKOK: 'left',
+  TH_CHIANGMAI: 'top',
+  TH_PHUKET: 'left',
+  TH_PATTAYA: 'right',
+  TH_KRABI: 'right',
+  VN_DANANG: 'right',
+  VN_HANOI: 'top',
+  VN_HOCHIMINH: 'left',
+  VN_NHATRANG: 'right',
+  VN_PHUQUOC: 'left',
+  PH_CEBU: 'right',
+  PH_BOHOL: 'right',
+  PH_MANILA: 'left',
+  PH_BORACAY: 'top',
+  PH_PALAWAN: 'left',
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -368,6 +388,41 @@ export function buildExternalMapUrl(
     Boolean(place.provinceCode?.startsWith('MO_')) ||
     Boolean(place.city?.startsWith('MO_')) ||
     Boolean(place.id?.startsWith('mo-'));
+  const isTaiwan =
+    place.countryCode === 'TW' ||
+    Boolean(place.provinceCode?.startsWith('TW_')) ||
+    Boolean(place.city?.startsWith('TW_')) ||
+    Boolean(place.id?.startsWith('tw-'));
+  const isThailand =
+    place.countryCode === 'TH' ||
+    Boolean(place.provinceCode?.startsWith('TH_')) ||
+    Boolean(place.city?.startsWith('TH_')) ||
+    Boolean(place.id?.startsWith('th-'));
+  const isVietnam =
+    place.countryCode === 'VN' ||
+    Boolean(place.provinceCode?.startsWith('VN_')) ||
+    Boolean(place.city?.startsWith('VN_')) ||
+    Boolean(place.id?.startsWith('vn-'));
+  const isPhilippines =
+    place.countryCode === 'PH' ||
+    Boolean(place.provinceCode?.startsWith('PH_')) ||
+    Boolean(place.city?.startsWith('PH_')) ||
+    Boolean(place.id?.startsWith('ph-'));
+  const isAustralia =
+    place.countryCode === 'AU' ||
+    Boolean(place.provinceCode?.startsWith('AU_')) ||
+    Boolean(place.city?.startsWith('AU_')) ||
+    Boolean(place.id?.startsWith('au-'));
+  const isFrance =
+    place.countryCode === 'FR' ||
+    Boolean(place.provinceCode?.startsWith('FR_')) ||
+    Boolean(place.city?.startsWith('FR_')) ||
+    Boolean(place.id?.startsWith('fr-'));
+  const isItaly =
+    place.countryCode === 'IT' ||
+    Boolean(place.provinceCode?.startsWith('IT_')) ||
+    Boolean(place.city?.startsWith('IT_')) ||
+    Boolean(place.id?.startsWith('it-'));
 
   if (provider === 'yandex') {
     if (hasCoords) {
@@ -408,7 +463,19 @@ export function buildExternalMapUrl(
     if (isRussia) {
       return `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
     }
-    if (isJapan || isSingapore || isHongKong || isMacau) {
+    if (
+      isJapan ||
+      isSingapore ||
+      isHongKong ||
+      isMacau ||
+      isTaiwan ||
+      isThailand ||
+      isVietnam ||
+      isPhilippines ||
+      isAustralia ||
+      isFrance ||
+      isItaly
+    ) {
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(googleLabel)}&query_place_id=&center=${place.lat},${place.lng}`;
     }
     return `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&query=${encodeURIComponent(googleLabel)}`;
@@ -464,6 +531,41 @@ export function buildExternalSocialUrl(
     Boolean(place.provinceCode?.startsWith('MO_')) ||
     Boolean(place.city?.startsWith('MO_')) ||
     Boolean(place.id?.startsWith('mo-'));
+  const isTaiwan =
+    place.countryCode === 'TW' ||
+    Boolean(place.provinceCode?.startsWith('TW_')) ||
+    Boolean(place.city?.startsWith('TW_')) ||
+    Boolean(place.id?.startsWith('tw-'));
+  const isThailand =
+    place.countryCode === 'TH' ||
+    Boolean(place.provinceCode?.startsWith('TH_')) ||
+    Boolean(place.city?.startsWith('TH_')) ||
+    Boolean(place.id?.startsWith('th-'));
+  const isVietnam =
+    place.countryCode === 'VN' ||
+    Boolean(place.provinceCode?.startsWith('VN_')) ||
+    Boolean(place.city?.startsWith('VN_')) ||
+    Boolean(place.id?.startsWith('vn-'));
+  const isPhilippines =
+    place.countryCode === 'PH' ||
+    Boolean(place.provinceCode?.startsWith('PH_')) ||
+    Boolean(place.city?.startsWith('PH_')) ||
+    Boolean(place.id?.startsWith('ph-'));
+  const isAustralia =
+    place.countryCode === 'AU' ||
+    Boolean(place.provinceCode?.startsWith('AU_')) ||
+    Boolean(place.city?.startsWith('AU_')) ||
+    Boolean(place.id?.startsWith('au-'));
+  const isFrance =
+    place.countryCode === 'FR' ||
+    Boolean(place.provinceCode?.startsWith('FR_')) ||
+    Boolean(place.city?.startsWith('FR_')) ||
+    Boolean(place.id?.startsWith('fr-'));
+  const isItaly =
+    place.countryCode === 'IT' ||
+    Boolean(place.provinceCode?.startsWith('IT_')) ||
+    Boolean(place.city?.startsWith('IT_')) ||
+    Boolean(place.id?.startsWith('it-'));
 
   if (provider === 'naverPlace') {
     const q = cityKo && !koName.includes(cityKo) ? `${cityKo} ${koName}` : koName;
@@ -486,7 +588,22 @@ export function buildExternalSocialUrl(
   }
 
   if (provider === 'instagram') {
-    const baseTagSource = (isRussia || isJapan || isSingapore || isHongKong || isMacau) && lang !== 'ko' ? enName : koName;
+    const baseTagSource =
+      (isRussia ||
+        isJapan ||
+        isSingapore ||
+        isHongKong ||
+        isMacau ||
+        isTaiwan ||
+        isThailand ||
+        isVietnam ||
+        isPhilippines ||
+        isAustralia ||
+        isFrance ||
+        isItaly) &&
+      lang !== 'ko'
+        ? enName
+        : koName;
     const rawTag = baseTagSource.replace(/[^a-zA-Z0-9가-힣ぁ-んァ-ヶ一-龯а-яА-ЯёЁ]/g, '');
     return `https://www.instagram.com/explore/tags/${encodeURIComponent(rawTag || enName)}/`;
   }

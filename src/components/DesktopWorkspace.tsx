@@ -13,7 +13,6 @@ import {
   ExternalLink,
   Link2,
   Loader2,
-  MapPin,
   Navigation,
   Plus,
   RotateCcw,
@@ -25,11 +24,18 @@ import {
 } from 'lucide-react';
 import { COPY, formatCopy, formatDayLabel } from '../data/copy';
 import {
+  AUSTRALIA_GUIDE_BY_LANG,
+  FRANCE_GUIDE_BY_LANG,
   HONG_KONG_GUIDE_BY_LANG,
+  ITALY_GUIDE_BY_LANG,
   JAPAN_GUIDE_BY_LANG,
   MACAU_GUIDE_BY_LANG,
+  PHILIPPINES_GUIDE_BY_LANG,
   RUSSIA_GUIDE_BY_LANG,
   SINGAPORE_GUIDE_BY_LANG,
+  TAIWAN_GUIDE_BY_LANG,
+  THAILAND_GUIDE_BY_LANG,
+  VIETNAM_GUIDE_BY_LANG,
 } from '../data/countryGuides';
 import { ensureAllCountriesLoaded, useCountryCacheVersion } from '../data/countryRegistry';
 import { CURATED_ROUTES } from '../data/curatedRoutes';
@@ -53,6 +59,7 @@ import type {
   PlaceItem,
   ProvinceItem,
   RouteDay,
+  TravelGuideItem,
 } from '../types/kroute';
 import {
   generateSmartOfflineItinerary,
@@ -60,14 +67,19 @@ import {
   validateAiItineraryDays,
 } from '../utils/aiPlanner';
 import {
+  isPlaceRecommendedForAtmosphere,
+  type SkyThemeBucket,
+} from '../utils/aircraftWindowSolar';
+import { buildExternalMapUrl } from '../utils/mapGeometry';
+import {
   computeCourseComparison,
   computeItineraryKpis,
   getDesktopPlaceCategoryKind,
   KOREA_GUIDE_BY_LANG,
   type DesktopPlaceFilter,
 } from '../utils/desktopWorkspace';
-import { buildExternalMapUrl } from '../utils/mapGeometry';
 import { IOS_SPRING, IOS_TAP_SCALE } from '../utils/motionConfig';
+import type { WeatherKind } from '../utils/openMeteoWeather';
 import { MAX_ROUTE_DAYS } from '../utils/storage';
 import { calculateDaySegments, formatTravelDuration } from '../utils/travelTime';
 import { CalendarExportPopover } from './CalendarExportPopover';
@@ -114,8 +126,10 @@ interface DesktopWorkspaceProps {
   onCopyAddressToast: () => void;
   deepLinkedPlaceId?: string | null;
   onConsumeDeepLinkedPlace?: () => void;
-  activeTab?: 'explore' | 'route' | 'share';
-  onSelectTab?: (tab: 'explore' | 'route' | 'share') => void;
+  activeTab?: 'explore' | 'route' | 'saved' | 'share';
+  onSelectTab?: (tab: 'explore' | 'route' | 'saved' | 'share') => void;
+  skyTheme?: SkyThemeBucket;
+  weatherKind?: WeatherKind;
 }
 
 function getCuratedRouteCountry(route: CuratedRoute): CountryCode {
@@ -126,7 +140,7 @@ function getCuratedRouteCountry(route: CuratedRoute): CountryCode {
 }
 
 const COLUMN_TRANSITION = {
-  duration: 0.24,
+  duration: 0.22,
   ease: [0.22, 1, 0.36, 1] as const,
 };
 
@@ -178,7 +192,7 @@ function DesktopStopNoteInput({
         timerRef.current = window.setTimeout(() => commit(nextVal), 250);
       }}
       onBlur={(e) => commit(e.target.value)}
-      className="mt-1.5 w-full rounded-[10px] border border-slate-200/80 bg-white/75 px-2.5 py-1.5 text-[11.5px] text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+      className="mt-1.5 w-full rounded-[10px] border border-slate-200/80 bg-white/85 px-2.5 py-1.5 text-[11.5px] text-slate-800 placeholder:text-slate-400 focus:border-[#0284C7] focus:outline-none"
     />
   );
 }
@@ -218,16 +232,14 @@ export function DesktopWorkspace({
   onCopyAddressToast,
   deepLinkedPlaceId = null,
   onConsumeDeepLinkedPlace,
-  activeTab = 'explore',
-  onSelectTab,
+  skyTheme = 'day',
+  weatherKind = 'clear',
 }: DesktopWorkspaceProps) {
   const copy = COPY[lang];
   const countryCacheVersion = useCountryCacheVersion();
 
   const [rightPanel, setRightPanel] = useState<DesktopInspectorMode>('route');
   const [categoryFilter, setCategoryFilter] = useState<DesktopPlaceFilter>('ALL');
-  const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);
-  const [popoverPlaceId, setPopoverPlaceId] = useState<string | null>(null);
   const [inspectorPlaceId, setInspectorPlaceId] = useState<string | null>(null);
   const [previewCourseId, setPreviewCourseId] = useState<string | null>(null);
 
@@ -242,25 +254,15 @@ export function DesktopWorkspace({
   useEffect(() => {
     if (!deepLinkedPlaceId) return;
     setInspectorPlaceId(deepLinkedPlaceId);
-    setPopoverPlaceId(deepLinkedPlaceId);
     setRightPanel('inspector');
     onConsumeDeepLinkedPlace?.();
   }, [deepLinkedPlaceId, onConsumeDeepLinkedPlace]);
 
-  // Reset course preview and category filter on country switch
   useEffect(() => {
     setPreviewCourseId(null);
-    setPopoverPlaceId(null);
-    setHoveredPlaceId(null);
     setCategoryFilter('ALL');
   }, [activeCountry]);
 
-  useEffect(() => {
-    setHoveredPlaceId(null);
-    setPopoverPlaceId(null);
-  }, [currentProvince.id]);
-
-  // District choices in current province
   const districtFilters = useMemo(() => {
     const seen = new Set<string>();
     const list: { key: string; label: string }[] = [];
@@ -275,7 +277,6 @@ export function DesktopWorkspace({
     return list;
   }, [provincePlaces, lang]);
 
-  // Filtered feed places (District + 4-way category)
   const filteredFeedPlaces = useMemo(() => {
     return provincePlaces.filter((place) => {
       const districtOk =
@@ -288,7 +289,6 @@ export function DesktopWorkspace({
     });
   }, [provincePlaces, activeDistrict, categoryFilter]);
 
-  // Auto-select first place if none selected or selected is not in filtered list
   useEffect(() => {
     if (filteredFeedPlaces.length > 0) {
       const isSelectedInFeed = filteredFeedPlaces.some(
@@ -306,14 +306,6 @@ export function DesktopWorkspace({
   const addedInActiveDay = useMemo(
     () => new Set(activeDay?.stops.map((s) => s.placeId) || []),
     [activeDay]
-  );
-
-  const activeDayPlaces = useMemo(
-    () =>
-      (activeDay?.stops || [])
-        .map((stop) => getPlace(stop.placeId))
-        .filter((p): p is PlaceItem => Boolean(p)),
-    [activeDay?.stops, countryCacheVersion]
   );
 
   const daySegments = useMemo(
@@ -346,7 +338,6 @@ export function DesktopWorkspace({
     }
   }, [lang]);
 
-  // Curated courses filtered by active country
   const countryCourses = useMemo(
     () => CURATED_ROUTES.filter((route) => getCuratedRouteCountry(route) === activeCountry),
     [activeCountry]
@@ -356,14 +347,6 @@ export function DesktopWorkspace({
     () => countryCourses.find((route) => route.id === previewCourseId) ?? null,
     [countryCourses, previewCourseId]
   );
-
-  const previewStops = useMemo(() => {
-    if (!previewCourse) return [];
-    return previewCourse.days
-      .flatMap((d) => d.placeIds)
-      .map((id) => getPlace(id))
-      .filter((p): p is PlaceItem => Boolean(p));
-  }, [previewCourse, countryCacheVersion]);
 
   const kpis = useMemo(
     () => computeItineraryKpis(days, activeDayIdx, getPlace),
@@ -380,11 +363,6 @@ export function DesktopWorkspace({
 
   const displayKpis = courseComparison ? courseComparison.preview : kpis;
   const totalStopsAllDays = kpis.totalStops;
-
-  const popoverPlace = useMemo(() => {
-    if (!popoverPlaceId) return null;
-    return getPlace(popoverPlaceId) ?? null;
-  }, [popoverPlaceId, countryCacheVersion]);
 
   const inspectorPlace = useMemo(() => {
     const id = inspectorPlaceId || selectedPlaceId;
@@ -403,6 +381,20 @@ export function DesktopWorkspace({
         return HONG_KONG_GUIDE_BY_LANG[lang];
       case 'MO':
         return MACAU_GUIDE_BY_LANG[lang];
+      case 'TW':
+        return TAIWAN_GUIDE_BY_LANG[lang];
+      case 'TH':
+        return THAILAND_GUIDE_BY_LANG[lang];
+      case 'VN':
+        return VIETNAM_GUIDE_BY_LANG[lang];
+      case 'PH':
+        return PHILIPPINES_GUIDE_BY_LANG[lang];
+      case 'AU':
+        return AUSTRALIA_GUIDE_BY_LANG[lang];
+      case 'FR':
+        return FRANCE_GUIDE_BY_LANG[lang];
+      case 'IT':
+        return ITALY_GUIDE_BY_LANG[lang];
       default:
         return KOREA_GUIDE_BY_LANG[lang];
     }
@@ -480,12 +472,30 @@ export function DesktopWorkspace({
     setPreviewCourseId(null);
   };
 
+  const compactAiPlaceholder =
+    activeCountry === 'RU'
+      ? copy.aiPlannerPlaceholderRussia
+      : activeCountry === 'JP'
+        ? copy.aiPlannerPlaceholderJapan
+        : activeCountry === 'SG'
+          ? copy.aiPlannerPlaceholderSingapore
+          : activeCountry === 'HK'
+            ? copy.aiPlannerPlaceholderHongKong
+            : activeCountry === 'MO'
+              ? copy.aiPlannerPlaceholderMacau
+              : activeCountry === 'TW'
+                ? copy.aiPlannerPlaceholderTaiwan
+                : activeCountry === 'TH'
+                  ? copy.aiPlannerPlaceholderThailand
+                  : activeCountry === 'VN'
+                    ? copy.aiPlannerPlaceholderVietnam
+                    : activeCountry === 'PH'
+                      ? copy.aiPlannerPlaceholderPhilippines
+                      : copy.aiPlannerPlaceholder;
+
   return (
-    <main
-      className="desktop-workspace-shell z-[1]"
-      data-testid="desktop-workspace"
-    >
-      {/* 0. Left Slim Frosted Icon Rail */}
+    <main className="desktop-workspace-shell z-[1]" data-testid="desktop-workspace">
+      {/* 0. Left Aviation Rail */}
       <DesktopIconRail
         lang={lang}
         activePanel={rightPanel}
@@ -504,15 +514,14 @@ export function DesktopWorkspace({
       <section
         aria-label={copy.explore}
         data-testid="desktop-col-feed"
-        className="desktop-workspace-col glass-frosted-panel rounded-[26px]"
+        className="desktop-workspace-col glass-frosted-panel rounded-[26px] text-slate-900"
       >
-        <div className="shrink-0 space-y-2.5 border-b border-white/65 px-3.5 pb-3 pt-3.5">
-          {/* Province / Region Chips */}
+        <div className="shrink-0 space-y-2.5 border-b border-slate-200/70 px-3.5 pb-3 pt-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="font-mono-meta text-[10px] text-slate-500">
               {copy.desktopProvinceLabel}
             </span>
-            <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-bold text-blue-700 tabular-nums">
+            <span className="rounded-full border border-white/90 bg-white/85 px-2 py-0.5 text-[10.5px] font-bold text-[#0284C7] tabular-nums shadow-xs">
               {filteredFeedPlaces.length}
             </span>
           </div>
@@ -528,10 +537,10 @@ export function DesktopWorkspace({
                   key={prov.id}
                   type="button"
                   onClick={() => onSelectProvince(prov.id)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold transition-colors ${
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25'
-                      : 'border border-white/85 bg-white/75 text-slate-700 hover:bg-white hover:text-blue-700'
+                      ? 'bg-[#2563EB] text-white shadow-xs'
+                      : 'border border-slate-200/80 bg-white/80 text-slate-700 hover:border-sky-300 hover:text-blue-700'
                   }`}
                 >
                   {getProvinceLabel(prov, lang)}
@@ -540,7 +549,6 @@ export function DesktopWorkspace({
             })}
           </div>
 
-          {/* 4-Way Category Capsule Filter */}
           <LiquidSegmentedControl<DesktopPlaceFilter>
             layoutId="desktop-feed-category"
             activeId={categoryFilter}
@@ -577,16 +585,15 @@ export function DesktopWorkspace({
             iconClassName="h-3 w-3 shrink-0"
           />
 
-          {/* District Chips */}
           {districtFilters.length > 1 && (
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5 whitespace-nowrap shrink-0">
               <button
                 type="button"
                 onClick={() => onSelectDistrict('ALL')}
-                className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
                   activeDistrict === 'ALL'
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white/65 text-slate-600 hover:bg-white'
+                    ? 'bg-[#2563EB] text-white shadow-xs'
+                    : 'border border-slate-200/80 bg-white/80 text-slate-600 hover:border-sky-300 hover:text-blue-700'
                 }`}
               >
                 {copy.all}
@@ -598,10 +605,10 @@ export function DesktopWorkspace({
                     key={dist.key}
                     type="button"
                     onClick={() => onSelectDistrict(dist.key)}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition-colors ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-white/65 text-slate-600 hover:bg-white'
+                        ? 'bg-[#2563EB] text-white shadow-xs'
+                        : 'border border-slate-200/80 bg-white/80 text-slate-600 hover:border-sky-300 hover:text-blue-700'
                     }`}
                   >
                     {dist.label}
@@ -618,7 +625,7 @@ export function DesktopWorkspace({
           data-testid="desktop-place-feed"
         >
           {filteredFeedPlaces.length === 0 ? (
-            <div className="rounded-[18px] border border-white/80 bg-white/65 p-5 text-center">
+            <div className="rounded-[18px] border border-slate-200/80 bg-white/80 p-5 text-center">
               <p className="text-xs font-bold text-slate-800">{copy.noPlaces}</p>
               <p className="mt-1 text-[11px] text-slate-500">{copy.noPlacesHelp}</p>
             </div>
@@ -627,44 +634,53 @@ export function DesktopWorkspace({
               const isSelected = place.id === selectedPlaceId;
               const isAdded = addedInActiveDay.has(place.id);
               const isCafe = isCafePlace(place);
+              const isRecommended = isPlaceRecommendedForAtmosphere(place, skyTheme, weatherKind);
+              const isWarmHighlight = skyTheme === 'night' || skyTheme === 'twilight';
               return (
                 <div
                   key={place.id}
                   data-desktop-place-card={place.id}
-                  onMouseEnter={() => setHoveredPlaceId(place.id)}
-                  onMouseLeave={() =>
-                    setHoveredPlaceId((curr) => (curr === place.id ? null : curr))
-                  }
                   onClick={() => {
                     onSelectPlace(place.id);
                     setInspectorPlaceId(place.id);
                   }}
-                  className={`cursor-pointer rounded-[18px] border p-3 transition-all duration-150 ${
+                  className={`cursor-pointer rounded-[18px] border p-3 transition-colors duration-150 ${
                     isSelected
                       ? isCafe
-                        ? 'border-orange-400/90 bg-white/95 ring-2 ring-orange-500/25 shadow-[0_10px_24px_rgba(234,88,12,0.16)]'
-                        : 'border-blue-500/90 bg-white/95 ring-2 ring-blue-500/25 shadow-[0_10px_24px_rgba(37,99,235,0.16)]'
-                      : 'border-white/85 bg-white/72 hover:bg-white/92 hover:shadow-sm'
+                        ? 'border-[#FB923C] bg-[#FFF7ED] ring-1 ring-[#FB923C]/40 shadow-xs'
+                        : 'border-[#38BDF8] bg-[#EFF6FF] ring-1 ring-[#38BDF8]/40 shadow-xs'
+                      : isRecommended
+                        ? isWarmHighlight
+                          ? 'border-amber-300/80 bg-amber-50/45 shadow-[0_0_18px_-5px_rgba(251,191,36,0.34)] hover:border-amber-400 hover:bg-amber-50/75'
+                          : 'border-sky-300/80 bg-sky-50/45 shadow-[0_0_18px_-5px_rgba(56,189,248,0.28)] hover:border-sky-400 hover:bg-sky-50/75'
+                        : 'border-slate-200/80 bg-white/80 hover:border-sky-300 hover:bg-white/95'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <span
-                          className={`h-2 w-2 shrink-0 rounded-full ${
-                            isCafe ? 'bg-[#EA580C]' : 'bg-[#007AFF]'
-                          }`}
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: isCafe ? '#FB923C' : '#38BDF8' }}
                         />
                         <h3 className="truncate text-[13px] font-bold text-slate-900">
                           {getPlaceName(place, lang)}
                         </h3>
+                        {isRecommended && (
+                          <Sparkles
+                            className={`h-3 w-3 shrink-0 ${
+                              isWarmHighlight ? 'text-amber-500' : 'text-sky-500'
+                            }`}
+                            aria-hidden="true"
+                          />
+                        )}
                       </div>
                       <p className="mt-0.5 truncate text-[10.5px] font-medium text-slate-500">
                         {getPlaceSecondaryName(place, lang)} · {getPlaceCategory(place, lang)}
                       </p>
                     </div>
 
-                    <span className="shrink-0 rounded-full bg-slate-100/90 px-2 py-0.5 text-[10px] font-bold text-slate-600 tabular-nums">
+                    <span className="shrink-0 rounded-full border border-slate-200/80 bg-slate-50/90 px-2 py-0.5 text-[10px] font-bold text-[#0284C7] tabular-nums">
                       {formatTravelDuration(place.durationMinutes, copy)}
                     </span>
                   </div>
@@ -682,12 +698,10 @@ export function DesktopWorkspace({
                         e.stopPropagation();
                         onAddPlaceToDay(place.id, activeDayIdx);
                       }}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
                         isAdded
-                          ? 'border border-emerald-300 bg-emerald-50 text-emerald-700'
-                          : isCafe
-                            ? 'bg-orange-500/12 text-[#C2410C] hover:bg-orange-500/20'
-                            : 'bg-blue-600 text-white shadow-sm hover:bg-blue-700'
+                          ? 'lg-pill-added border'
+                          : 'lg-cta-sky'
                       }`}
                     >
                       {isAdded ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
@@ -701,14 +715,13 @@ export function DesktopWorkspace({
         </div>
       </section>
 
-      {/* 2. Column 2: Center Liquid Glass Place Inspector + 4-Card KPI Bar */}
+      {/* 2. Column 2: Center Boarding Pass Place Inspector + 4-Card KPI Bar */}
       <section
         aria-label={copy.detailsShort}
         data-testid="desktop-col-center"
         className="desktop-workspace-col gap-3 min-w-0"
       >
-        {/* Center Inspector Card */}
-        <div className="glass-frosted-panel relative flex-1 min-h-0 overflow-hidden rounded-[26px]">
+        <div className="relative flex-1 min-h-0 overflow-hidden rounded-[26px]">
           <AnimatePresence mode="wait">
             <motion.div
               key={inspectorPlace?.id ?? 'empty'}
@@ -732,12 +745,9 @@ export function DesktopWorkspace({
         </div>
 
         {/* Bottom 4-Card KPI Strip */}
-        <div
-          className="grid shrink-0 grid-cols-4 gap-2.5"
-          data-testid="desktop-kpi-bar"
-        >
+        <div className="grid shrink-0 grid-cols-4 gap-2.5" data-testid="desktop-kpi-bar">
           <div className="glass-frosted-panel rounded-[18px] px-3 py-2.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">
+            <div className="font-mono-meta text-[9px] text-slate-500 truncate">
               {copy.kpiTotalStops}
             </div>
             <div className="mt-0.5 text-base font-extrabold text-slate-900 tabular-nums">
@@ -749,7 +759,7 @@ export function DesktopWorkspace({
           </div>
 
           <div className="glass-frosted-panel rounded-[18px] px-3 py-2.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">
+            <div className="font-mono-meta text-[9px] text-slate-500 truncate">
               {copy.kpiDistance}
             </div>
             <div className="mt-0.5 text-base font-extrabold text-slate-900 tabular-nums">
@@ -759,37 +769,29 @@ export function DesktopWorkspace({
           </div>
 
           <div className="glass-frosted-panel rounded-[18px] px-3 py-2.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">
+            <div className="font-mono-meta text-[9px] text-slate-500 truncate">
               {copy.kpiDuration}
             </div>
-            <div className="mt-0.5 text-base font-extrabold text-slate-900 tabular-nums truncate">
+            <div className="mt-0.5 text-base font-extrabold text-[#0284C7] tabular-nums truncate">
               {formatTravelDuration(displayKpis.totalMinutes, copy)}
             </div>
           </div>
 
           <div
-            className={`rounded-[18px] px-3 py-2.5 ${
-              previewCourse ? 'glass-smoke-card' : 'glass-frosted-panel'
+            className={`glass-frosted-panel rounded-[18px] px-3 py-2.5 ${
+              previewCourse ? 'ring-1 ring-[#38BDF8]' : ''
             }`}
           >
             <div
-              className={`text-[10px] font-bold uppercase tracking-wider truncate ${
-                previewCourse ? 'text-orange-300' : 'text-slate-500'
+              className={`font-mono-meta text-[9px] truncate ${
+                previewCourse ? 'text-[#0284C7]' : 'text-slate-500'
               }`}
             >
               {copy.kpiDays}
             </div>
-            <div
-              className={`mt-0.5 text-base font-extrabold tabular-nums ${
-                previewCourse ? 'text-white' : 'text-slate-900'
-              }`}
-            >
+            <div className="mt-0.5 text-base font-extrabold text-slate-900 tabular-nums">
               {displayKpis.tripDays}
-              <span
-                className={`ml-1 text-[11px] font-semibold ${
-                  previewCourse ? 'text-slate-300' : 'text-slate-500'
-                }`}
-              >
+              <span className="ml-1 text-[11px] font-semibold text-slate-500">
                 {copy.kpiUnitDays}
               </span>
             </div>
@@ -797,32 +799,31 @@ export function DesktopWorkspace({
         </div>
       </section>
 
-      {/* 3. Column 3: Smooth Animated Inspector / Route Builder / Courses / Travel Tips */}
+      {/* 3. Column 3: Itinerary / Curated Courses / Travel Tips */}
       <section
         aria-label={copy.route}
         data-testid="desktop-col-right"
-        className="desktop-workspace-col glass-frosted-panel rounded-[26px]"
+        className="desktop-workspace-col glass-frosted-panel rounded-[26px] text-slate-900"
       >
         <AnimatePresence mode="wait">
           {(rightPanel === 'route' || rightPanel === 'inspector') && (
             <motion.div
               key="panel-route"
-              initial={{ opacity: 0, x: 14, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, x: -10, filter: 'blur(4px)' }}
+              initial={{ opacity: 0, x: 14 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
               transition={COLUMN_TRANSITION}
               className="flex h-full w-full flex-col overflow-hidden"
               data-testid="desktop-route-panel"
             >
-              {/* Route Header & Quick Tools */}
-              <div className="shrink-0 space-y-2.5 border-b border-white/65 px-4 pb-3 pt-3.5">
+              <div className="shrink-0 space-y-2.5 border-b border-slate-200/70 px-4 pb-3 pt-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-                      <CalendarRange className="h-4 w-4 text-blue-600" />
+                      <CalendarRange className="h-4 w-4 text-[#0284C7]" />
                       <span className="truncate">{copy.step2}</span>
                     </h2>
-                    <p className="text-[11px] font-semibold text-slate-500">
+                    <p className="font-mono-meta text-[10px] text-[#0284C7]">
                       {activeDayLabel} · {activeDay?.stops.length ?? 0} {copy.kpiUnitStops}
                     </p>
                   </div>
@@ -833,7 +834,7 @@ export function DesktopWorkspace({
                       onClick={onCopyShareLink}
                       title={copy.copyShareLink}
                       aria-label={copy.copyShareLink}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-white/85 bg-white/80 text-blue-700 hover:bg-white"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white/85 text-slate-700 hover:border-sky-300 hover:text-[#0284C7] cursor-pointer"
                     >
                       <Link2 className="h-3.5 w-3.5" />
                     </button>
@@ -842,7 +843,7 @@ export function DesktopWorkspace({
                       onClick={onCopyShareCode}
                       title={copy.copyShareCode}
                       aria-label={copy.copyShareCode}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-white/85 bg-white/80 text-blue-700 hover:bg-white"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white/85 text-slate-700 hover:border-sky-300 hover:text-[#0284C7] cursor-pointer"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -867,14 +868,14 @@ export function DesktopWorkspace({
                         key={day.id}
                         className={`inline-flex shrink-0 items-center rounded-full border ${
                           isSelected
-                            ? 'border-blue-500/80 bg-blue-600 text-white shadow-sm'
-                            : 'border-white/85 bg-white/75 text-slate-700'
+                            ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-xs'
+                            : 'border-slate-200/80 bg-white/80 text-slate-700'
                         }`}
                       >
                         <button
                           type="button"
                           onClick={() => onSelectDay(idx)}
-                          className="px-2.5 py-1 text-[11px] font-bold"
+                          className="px-2.5 py-1 text-[11px] font-bold cursor-pointer"
                         >
                           {label} · {day.stops.length}
                         </button>
@@ -883,8 +884,10 @@ export function DesktopWorkspace({
                             type="button"
                             onClick={() => onDeleteDay(idx)}
                             aria-label={formatCopy(lang, 'deleteDayLabel', { day: label })}
-                            className={`pr-2 text-[11px] ${
-                              isSelected ? 'text-white/80 hover:text-white' : 'text-slate-400 hover:text-rose-600'
+                            className={`pr-2 text-[11px] cursor-pointer ${
+                              isSelected
+                                ? 'text-white/80 hover:text-white'
+                                : 'text-slate-400 hover:text-rose-600'
                             }`}
                           >
                             <X className="h-3 w-3" />
@@ -898,7 +901,7 @@ export function DesktopWorkspace({
                     type="button"
                     disabled={days.length >= MAX_ROUTE_DAYS}
                     onClick={() => onAddDay(1)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-blue-200 bg-blue-50/90 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-300/80 bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-bold text-[#0284C7] hover:bg-sky-100 disabled:opacity-50 cursor-pointer"
                   >
                     <Plus className="h-3 w-3" />
                     <span>{copy.addDay.replace(/^\+\s*/, '')}</span>
@@ -906,8 +909,8 @@ export function DesktopWorkspace({
                 </div>
 
                 {/* Compact AI Planner Bar */}
-                <div className="flex items-center gap-1.5 rounded-[14px] border border-white/85 bg-white/70 p-1.5">
-                  <Bot className="ml-1.5 h-4 w-4 shrink-0 text-blue-600" />
+                <div className="flex items-center gap-1.5 rounded-[14px] border border-slate-200/80 bg-white/85 p-1.5">
+                  <Bot className="ml-1.5 h-4 w-4 shrink-0 text-[#0284C7]" />
                   <input
                     type="text"
                     value={aiPrompt}
@@ -918,29 +921,17 @@ export function DesktopWorkspace({
                         void handleGenerateCompactAi();
                       }
                     }}
-                    placeholder={
-                      activeCountry === 'RU'
-                        ? copy.aiPlannerPlaceholderRussia
-                        : activeCountry === 'JP'
-                          ? copy.aiPlannerPlaceholderJapan
-                          : activeCountry === 'SG'
-                            ? copy.aiPlannerPlaceholderSingapore
-                            : activeCountry === 'HK'
-                              ? copy.aiPlannerPlaceholderHongKong
-                              : activeCountry === 'MO'
-                                ? copy.aiPlannerPlaceholderMacau
-                                : copy.aiPlannerPlaceholder
-                    }
+                    placeholder={compactAiPlaceholder}
                     className="min-w-0 flex-1 bg-transparent px-1 py-1 text-[11.5px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
                   />
                   <select
                     aria-label={copy.aiPlannerDaysLabel}
                     value={aiDaysCount}
                     onChange={(e) => setAiDaysCount(Number(e.target.value) || 2)}
-                    className="rounded-lg bg-white/80 px-1.5 py-1 text-[11px] font-bold text-slate-800"
+                    className="rounded-lg border border-slate-200/80 bg-white px-1.5 py-1 text-[11px] font-bold text-slate-800"
                   >
                     {[1, 2, 3, 4, 5].map((n) => (
-                      <option key={n} value={n}>
+                      <option key={n} value={n} className="bg-white text-slate-900">
                         {n}D
                       </option>
                     ))}
@@ -949,7 +940,7 @@ export function DesktopWorkspace({
                     type="button"
                     disabled={aiLoading || !aiPrompt.trim()}
                     onClick={() => void handleGenerateCompactAi()}
-                    className="lg-cta-sky inline-flex items-center gap-1 rounded-[10px] px-2.5 py-1.5 text-[11px] font-bold disabled:opacity-50"
+                    className="lg-cta-sky inline-flex items-center gap-1 rounded-[10px] px-2.5 py-1.5 text-[11px] font-bold disabled:opacity-50 cursor-pointer"
                   >
                     {aiLoading ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -963,7 +954,7 @@ export function DesktopWorkspace({
                 {/* Optimize / Undo Row */}
                 {activeDay && activeDay.stops.length >= 2 && (
                   <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span className="text-[11px] font-semibold text-slate-600">
+                    <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
                       {formatCopy(lang, 'travelEstimate', {
                         duration: formatTravelDuration(activeDayRouteMetrics.durationMinutes, copy),
                         km: activeDayRouteMetrics.distanceKm.toFixed(1),
@@ -974,7 +965,7 @@ export function DesktopWorkspace({
                         <button
                           type="button"
                           onClick={() => onUndoOptimize(activeDayIdx)}
-                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10.5px] font-bold text-slate-700 hover:text-blue-700"
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-white/85 px-2.5 py-1 text-[10.5px] font-bold text-slate-700 hover:border-sky-300 cursor-pointer"
                         >
                           <RotateCcw className="h-3 w-3" />
                           <span>{copy.undoOptimize}</span>
@@ -984,7 +975,7 @@ export function DesktopWorkspace({
                         <button
                           type="button"
                           onClick={() => onOptimizeDay(activeDayIdx)}
-                          className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[10.5px] font-bold text-blue-700 hover:bg-blue-100"
+                          className="inline-flex items-center gap-1 rounded-full border border-sky-300/80 bg-[#EFF6FF] px-2.5 py-1 text-[10.5px] font-bold text-[#0284C7] hover:bg-sky-100 cursor-pointer"
                         >
                           <Navigation className="h-3 w-3" />
                           <span>{copy.optimizeRoute}</span>
@@ -998,7 +989,7 @@ export function DesktopWorkspace({
               {/* Stops Timeline List */}
               <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
                 {!activeDay || activeDay.stops.length === 0 ? (
-                  <div className="rounded-[18px] border border-white/85 bg-white/65 p-5 text-center space-y-2">
+                  <div className="rounded-[18px] border border-slate-200/80 bg-white/75 p-5 text-center space-y-2">
                     <p className="text-xs font-bold text-slate-800">{copy.routeEmpty}</p>
                     <p className="text-[11px] leading-relaxed text-slate-500">
                       {copy.routeEmptyHelp}
@@ -1020,7 +1011,7 @@ export function DesktopWorkspace({
                     return (
                       <div key={`${activeDay.id}-${stop.placeId}`} className="space-y-1.5">
                         {seg && (
-                          <div className="flex items-center gap-1.5 pl-4 text-[10.5px] font-semibold text-blue-700">
+                          <div className="flex items-center gap-1.5 pl-4 text-[10.5px] font-semibold text-[#0284C7] tabular-nums">
                             <Clock className="h-3 w-3 shrink-0" />
                             <span>
                               {seg.distanceKm} km · {formatTravelDuration(seg.durationMinutes, copy)}
@@ -1028,22 +1019,21 @@ export function DesktopWorkspace({
                           </div>
                         )}
 
-                        <div className="rounded-[16px] border border-white/85 bg-white/78 p-3 shadow-xs">
+                        <div className="rounded-[16px] border border-slate-200/80 bg-white/85 p-3 shadow-xs">
                           <div className="flex items-start justify-between gap-2">
                             <button
                               type="button"
                               onClick={() => handleOpenInspector(place.id)}
-                              className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                              className="flex min-w-0 flex-1 items-start gap-2 text-left cursor-pointer"
                             >
                               <span
-                                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white ${
-                                  isCafe ? 'bg-[#EA580C]' : 'bg-[#1D4ED8]'
-                                }`}
+                                className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white"
+                                style={{ backgroundColor: isCafe ? '#EA580C' : '#2563EB' }}
                               >
                                 {sIdx + 1}
                               </span>
                               <div className="min-w-0 flex-1">
-                                <div className="truncate text-xs font-bold text-slate-900 hover:text-blue-700">
+                                <div className="truncate text-xs font-bold text-slate-900 hover:text-[#0284C7]">
                                   {getPlaceName(place, lang)}
                                 </div>
                                 <div className="truncate text-[10.5px] text-slate-500">
@@ -1058,7 +1048,7 @@ export function DesktopWorkspace({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={copy.external}
-                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-blue-700 hover:bg-blue-50"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-600 hover:border-sky-300 hover:text-[#0284C7]"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </a>
@@ -1067,7 +1057,7 @@ export function DesktopWorkspace({
                                 disabled={sIdx === 0}
                                 onClick={() => onMoveStop(activeDayIdx, sIdx, -1)}
                                 aria-label={copy.moveUp}
-                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-slate-600 hover:text-slate-900 disabled:opacity-35"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-600 hover:text-[#0284C7] disabled:opacity-30"
                               >
                                 <ArrowUp className="h-3.5 w-3.5" />
                               </button>
@@ -1076,7 +1066,7 @@ export function DesktopWorkspace({
                                 disabled={sIdx === activeDay.stops.length - 1}
                                 onClick={() => onMoveStop(activeDayIdx, sIdx, 1)}
                                 aria-label={copy.moveDown}
-                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-slate-600 hover:text-slate-900 disabled:opacity-35"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-600 hover:text-[#0284C7] disabled:opacity-30"
                               >
                                 <ArrowDown className="h-3.5 w-3.5" />
                               </button>
@@ -1084,7 +1074,7 @@ export function DesktopWorkspace({
                                 type="button"
                                 onClick={() => onRemoveStop(activeDayIdx, sIdx)}
                                 aria-label={copy.remove}
-                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-rose-500 hover:border-rose-300 hover:text-rose-600"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -1108,16 +1098,16 @@ export function DesktopWorkspace({
           {rightPanel === 'courses' && (
             <motion.div
               key="panel-courses"
-              initial={{ opacity: 0, x: 14, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, x: -10, filter: 'blur(4px)' }}
+              initial={{ opacity: 0, x: 14 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
               transition={COLUMN_TRANSITION}
               className="flex h-full w-full flex-col overflow-hidden"
               data-testid="desktop-courses-panel"
             >
-              <div className="shrink-0 border-b border-white/65 px-4 pb-3 pt-3.5">
+              <div className="shrink-0 border-b border-slate-200/70 px-4 pb-3 pt-3.5">
                 <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-                  <Route className="h-4 w-4 text-orange-600" />
+                  <Route className="h-4 w-4 text-[#0284C7]" />
                   <span>{copy.curatedRoutesTitle}</span>
                 </h2>
                 <p className="mt-0.5 text-[11px] text-slate-500">
@@ -1136,18 +1126,18 @@ export function DesktopWorkspace({
                       onClick={() =>
                         setPreviewCourseId((curr) => (curr === course.id ? null : course.id))
                       }
-                      className={`cursor-pointer rounded-[18px] border p-3.5 transition-all ${
+                      className={`cursor-pointer rounded-[18px] border p-3.5 transition-colors ${
                         isPreviewing
-                          ? 'border-orange-500/85 bg-orange-50/80 shadow-[0_10px_24px_rgba(234,88,12,0.16)]'
-                          : 'border-white/85 bg-white/75 hover:bg-white/95'
+                          ? 'border-[#38BDF8] bg-[#EFF6FF] shadow-xs'
+                          : 'border-slate-200/80 bg-white/80 hover:border-sky-300'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             isPreviewing
-                              ? 'bg-orange-600 text-white'
-                              : 'bg-blue-500/12 text-blue-700'
+                              ? 'bg-[#2563EB] text-white'
+                              : 'border border-sky-200 bg-sky-50 text-[#0284C7]'
                           }`}
                         >
                           {course.regionLabel[lang]} · {course.durationLabel[lang]}
@@ -1168,40 +1158,39 @@ export function DesktopWorkspace({
                 })}
               </div>
 
-              {/* Smoked Dark Glass Course Comparison + Confirm CTA Footer */}
               {previewCourse && courseComparison && (
                 <div
                   data-testid="desktop-course-comparison"
-                  className="glass-smoke-card m-3 mt-0 shrink-0 rounded-[20px] p-3.5 space-y-2.5"
+                  className="m-3 mt-0 shrink-0 rounded-[20px] border border-[#38BDF8]/60 bg-[#EFF6FF]/85 p-3.5 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold text-orange-300">
+                    <span className="text-[11px] font-extrabold text-[#0284C7]">
                       {previewCourse.title[lang]}
                     </span>
                     <button
                       type="button"
                       onClick={() => setPreviewCourseId(null)}
-                      className="text-[10.5px] font-semibold text-slate-300 hover:text-white"
+                      className="text-[10.5px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
                     >
                       {copy.cancelPreviewAction}
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 rounded-[14px] bg-white/10 p-2.5 text-[11px]">
+                  <div className="grid grid-cols-2 gap-2 rounded-[14px] border border-white/90 bg-white/85 p-2.5 text-[11px]">
                     <div>
-                      <div className="text-[10px] font-semibold text-slate-300">
+                      <div className="text-[10px] font-semibold text-slate-500">
                         {copy.compareCurrentRouteLabel}
                       </div>
-                      <div className="mt-0.5 font-bold text-white tabular-nums">
+                      <div className="mt-0.5 font-bold text-slate-900 tabular-nums">
                         {courseComparison.current.totalStops} {copy.kpiUnitStops} ·{' '}
                         {courseComparison.current.totalDistanceKm} km
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-semibold text-orange-300">
+                      <div className="text-[10px] font-semibold text-[#0284C7]">
                         {copy.comparePreviewRouteLabel}
                       </div>
-                      <div className="mt-0.5 font-bold text-white tabular-nums">
+                      <div className="mt-0.5 font-bold text-slate-900 tabular-nums">
                         {courseComparison.preview.totalStops} {copy.kpiUnitStops} ·{' '}
                         {courseComparison.preview.totalDistanceKm} km
                       </div>
@@ -1214,9 +1203,9 @@ export function DesktopWorkspace({
                     whileTap={{ scale: IOS_TAP_SCALE }}
                     transition={IOS_SPRING}
                     onClick={handleConfirmPreviewCourse}
-                    className="glass-smoke-cta flex w-full items-center justify-center gap-1.5 rounded-[14px] px-4 py-2.5 text-xs font-extrabold"
+                    className="lg-cta-sky flex w-full items-center justify-center gap-1.5 rounded-[14px] px-4 py-2.5 text-xs font-extrabold cursor-pointer"
                   >
-                    <Check className="h-4 w-4 text-emerald-400" />
+                    <Check className="h-4 w-4 text-white" />
                     <span>{copy.confirmRouteAction}</span>
                   </motion.button>
                 </div>
@@ -1227,15 +1216,15 @@ export function DesktopWorkspace({
           {rightPanel === 'tips' && (
             <motion.div
               key={`panel-tips-${activeCountry}`}
-              initial={{ opacity: 0, x: 14, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, x: -10, filter: 'blur(4px)' }}
+              initial={{ opacity: 0, x: 14 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
               transition={COLUMN_TRANSITION}
               className="flex h-full w-full flex-col overflow-hidden"
               data-testid="desktop-tips-panel"
             >
-              <div className="shrink-0 border-b border-white/65 px-4 pb-3 pt-3.5">
-                <h2 className="text-sm font-extrabold text-slate-900">
+              <div className="shrink-0 border-b border-slate-200/70 px-4 pb-3 pt-3.5">
+                <h2 className="font-serif-display text-lg text-slate-900">
                   {activeGuide.title}
                 </h2>
                 <p className="mt-0.5 text-[11px] text-slate-500">
@@ -1244,12 +1233,14 @@ export function DesktopWorkspace({
               </div>
 
               <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
-                {activeGuide.items.map((item) => (
+                {activeGuide.items.map((item: TravelGuideItem, idx: number) => (
                   <div
                     key={item.id}
-                    className="rounded-[18px] border border-white/85 bg-white/75 p-3.5 space-y-1.5"
+                    className="rounded-[18px] border border-slate-200/80 bg-white/85 p-3.5 space-y-1.5 shadow-xs"
                   >
-                    <div className="text-xs font-extrabold text-blue-800">{item.label}</div>
+                    <div className="font-mono-meta text-[10px] text-[#0284C7] tabular-nums">
+                      {String(idx + 1).padStart(2, '0')} · {item.label}
+                    </div>
                     <p className="text-xs leading-relaxed text-slate-700">{item.body}</p>
                   </div>
                 ))}

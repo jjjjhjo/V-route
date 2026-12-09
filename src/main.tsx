@@ -1,7 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
-import { LiquidGlassFilter } from './components/LiquidGlassFilter.tsx';
 import './index.css';
 
 if (import.meta.env.DEV && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
@@ -16,10 +15,7 @@ if (import.meta.env.DEV && typeof navigator !== 'undefined' && 'serviceWorker' i
 }
 
 createRoot(document.getElementById('root')!).render(
-  <>
-    <LiquidGlassFilter />
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </>
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>
 );

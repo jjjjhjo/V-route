@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ChevronDown, Globe, Globe2, Info } from 'lucide-react';
 import { COPY, LANGUAGES } from '../data/copy';
-import type { CountryCode, LanguageCode } from '../types/kroute';
+import { CONTINENT_COUNTRY_ORDER } from '../data/countryRegistry';
+import type { ContinentGroup, CountryCode, LanguageCode } from '../types/kroute';
 import { IOS_SPRING, IOS_TAP_SCALE } from '../utils/motionConfig';
 import { COUNTRY_CATALOG } from '../utils/multilingualSearch';
 
@@ -14,7 +15,6 @@ interface HeaderProps {
   onSelectCountry: (country: CountryCode) => void;
   onGoLanding: () => void;
   onOpenAppInfo: () => void;
-  onNotify?: (message: string, tone?: 'success' | 'info') => void;
 }
 
 export function Header({
@@ -25,7 +25,6 @@ export function Header({
   onSelectCountry,
   onGoLanding,
   onOpenAppInfo,
-  onNotify,
 }: HeaderProps) {
   const [langOpen, setLangOpen] = useState(false);
   const [countryOpen, setCountryOpen] = useState(false);
@@ -131,7 +130,21 @@ export function Header({
                         ? copy.countryHongKong
                         : activeCountry === 'MO'
                           ? copy.countryMacau
-                          : copy.countryKorea}
+                          : activeCountry === 'TW'
+                            ? copy.countryTaiwan
+                            : activeCountry === 'TH'
+                              ? copy.countryThailand
+                              : activeCountry === 'VN'
+                                ? copy.countryVietnam
+                                : activeCountry === 'PH'
+                                  ? copy.countryPhilippines
+                                  : activeCountry === 'AU'
+                                    ? copy.countryAustralia
+                                    : activeCountry === 'FR'
+                                      ? copy.countryFrance
+                                      : activeCountry === 'IT'
+                                        ? copy.countryItaly
+                                        : copy.countryKorea}
               </span>
               <ChevronDown
                 className={`h-3 w-3 shrink-0 opacity-75 transition-transform duration-300 ease-out ${
@@ -154,48 +167,60 @@ export function Header({
               }
               transition={IOS_SPRING}
               style={{ pointerEvents: countryOpen ? 'auto' : 'none', transformOrigin: 'top left' }}
-              className="language-menu ios-glass-sheet is-floating-panel absolute left-0 top-full mt-2 w-60 sm:w-64 max-h-[65dvh] overflow-y-auto rounded-[20px] p-1.5 z-50"
+              className="language-menu ios-glass-sheet is-floating-panel absolute left-0 top-full mt-2 w-64 sm:w-72 max-h-[65dvh] overflow-y-auto rounded-[20px] p-2 z-50 space-y-2"
             >
-              {COUNTRY_CATALOG.map((country) => {
-                const label = country.labelByLang[lang] || country.labelByLang.en;
-                const isSelected = country.id === activeCountry;
+              {(['EAST_ASIA', 'SOUTHEAST_ASIA', 'EURASIA_EUROPE', 'OCEANIA'] as ContinentGroup[]).map((group) => {
+                const groupTitle =
+                  group === 'EAST_ASIA'
+                    ? copy.continentEastAsia
+                    : group === 'SOUTHEAST_ASIA'
+                      ? copy.continentSoutheastAsia
+                      : group === 'OCEANIA'
+                        ? copy.continentOceania
+                        : copy.continentEurasiaEurope;
+                const countryIds = CONTINENT_COUNTRY_ORDER[group];
                 return (
-                  <button
-                    key={country.id}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    data-country-option={country.id}
-                    onClick={() => {
-                      if (country.active) {
-                        onSelectCountry(country.id as CountryCode);
-                        setCountryOpen(false);
-                      } else {
-                        onNotify?.(`${label} · ${copy.globalComingSoon}`, 'info');
-                      }
-                    }}
-                    className={`glass-interactive flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[14px] px-3 py-2 text-left text-[13px] ${
-                      isSelected
-                        ? 'bg-[rgba(29,78,216,0.1)] text-[#1D4ED8] font-bold'
-                        : country.active
-                          ? 'text-slate-900 font-bold hover:bg-slate-900/5'
-                          : 'text-slate-700 font-semibold hover:bg-slate-900/5'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span className="whitespace-nowrap">{label}</span>
-                    </span>
-                    {country.active ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#1D4ED8]">
-                        <span>{copy.countryActiveBadge}</span>
-                        {isSelected && <Check className="h-3.5 w-3.5" />}
-                      </span>
-                    ) : (
-                      <span className="shrink-0 text-[11px] font-medium text-slate-500">
-                        {copy.countryComingSoonShort}
-                      </span>
-                    )}
-                  </button>
+                  <div key={group} data-continent-group={group} className="space-y-1">
+                    <div className="px-2.5 pt-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                      {groupTitle}
+                    </div>
+                    {countryIds.map((countryId) => {
+                      const country = COUNTRY_CATALOG.find((c) => c.id === countryId);
+                      if (!country) return null;
+                      const label = country.labelByLang[lang] || country.labelByLang.en;
+                      const isSelected = country.id === activeCountry;
+                      return (
+                        <button
+                          key={country.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          data-country-option={country.id}
+                          onClick={() => {
+                            if (country.active) {
+                              onSelectCountry(country.id as CountryCode);
+                              setCountryOpen(false);
+                            }
+                          }}
+                          className={`glass-interactive flex min-h-[42px] w-full items-center justify-between gap-2 rounded-[14px] px-3 py-1.5 text-left text-[13px] ${
+                            isSelected
+                              ? 'bg-[rgba(29,78,216,0.1)] text-[#1D4ED8] font-bold'
+                              : 'text-slate-900 font-bold hover:bg-slate-900/5'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span className="whitespace-nowrap">{label}</span>
+                          </span>
+                          {country.active && (
+                            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#1D4ED8]">
+                              <span>{copy.countryActiveBadge}</span>
+                              {isSelected && <Check className="h-3.5 w-3.5" />}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </motion.div>

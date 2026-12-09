@@ -122,9 +122,9 @@ export function CalendarExportPopover({
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpenState(!open)}
-        className="glass-subsurface glass-interactive glass-elastic min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] whitespace-nowrap"
+        className="min-h-[44px] inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/85 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-sky-300 hover:bg-sky-50/70 hover:text-blue-700 whitespace-nowrap transition-colors shadow-xs"
       >
-        <Calendar className="h-3.5 w-3.5 shrink-0" />
+        <Calendar className="h-3.5 w-3.5 shrink-0 text-[#0284C7]" />
         <span>{copy.addToCalendar}</span>
         <ChevronDown
           className={`h-3 w-3 shrink-0 opacity-75 transition-transform duration-300 ease-out ${
@@ -150,20 +150,20 @@ export function CalendarExportPopover({
           pointerEvents: open ? 'auto' : 'none',
           transformOrigin: align === 'left' ? 'top left' : 'top right',
         }}
-        className={`ios-glass-sheet is-floating-panel absolute top-full mt-2 w-[min(84vw,320px)] rounded-2xl p-3.5 z-50 ${
+        className={`ios-glass-sheet is-floating-panel absolute top-full mt-2 w-[min(84vw,320px)] rounded-2xl p-3.5 z-50 text-slate-900 ${
           align === 'left' ? 'left-0' : 'left-0 sm:left-auto sm:right-0'
         }`}
       >
         <div className="space-y-3">
           {/* Departure Date Selector */}
-          <div className="glass-subsurface rounded-xl p-2.5">
+          <div className="rounded-xl border border-slate-200/80 bg-white/75 p-2.5">
             <label className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 mb-1.5">
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+                <Calendar className="h-3.5 w-3.5 text-[#0284C7] shrink-0" />
                 <span>{copy.calendarStartDateShort}</span>
               </span>
-              <span className="text-[11px] font-medium text-slate-500 tabular-nums">
-                Asia/Seoul
+              <span className="font-mono-meta text-[10px] text-slate-500 tabular-nums">
+                {Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'}
               </span>
             </label>
             <input
@@ -175,7 +175,7 @@ export function CalendarExportPopover({
                   onChangeStartDate(event.target.value);
                 }
               }}
-              className="glass-subsurface-subtle w-full rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-900 tabular-nums focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 tabular-nums focus:border-[#0284C7] focus:outline-none"
             />
             {days.length > 0 && (
               <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-600 tabular-nums">
@@ -190,12 +190,11 @@ export function CalendarExportPopover({
           </div>
 
           {totalStops === 0 ? (
-            <p className="rounded-xl bg-slate-900/5 px-3 py-2 text-center text-[11.5px] font-medium text-slate-600">
+            <p className="rounded-xl border border-slate-200/75 bg-white/75 px-3 py-2 text-center text-[11.5px] font-medium text-slate-600">
               {copy.calendarEmptyToast}
             </p>
           ) : (
             <>
-              {/* 1. Google Calendar Direct Open (Whole Trip + Per-Day) */}
               <div className="space-y-2">
                 <a
                   href={fullTripGoogleUrl}
@@ -203,7 +202,7 @@ export function CalendarExportPopover({
                   rel="noopener noreferrer"
                   data-action="open-google-calendar-trip"
                   onClick={() => setOpenState(false)}
-                  className="lg-cta-sky glass-interactive glass-elastic min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-[12px] px-3.5 py-2 text-xs font-bold whitespace-nowrap"
+                  className="lg-cta-sky min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-[12px] px-3.5 py-2 text-xs font-bold whitespace-nowrap"
                 >
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                   <span>{copy.calendarGoogleFullTrip}</span>
@@ -229,7 +228,7 @@ export function CalendarExportPopover({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setOpenState(false)}
-                            className="glass-subsurface-subtle glass-interactive glass-elastic min-h-[40px] inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold text-[#1D4ED8] whitespace-nowrap tabular-nums"
+                            className="min-h-[40px] inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#2563EB] hover:border-sky-300 hover:bg-sky-50/70 whitespace-nowrap tabular-nums transition-colors"
                           >
                             <span>{formatDayLabel(lang, idx + 1)}</span>
                             <span className="text-slate-500">({formatShortDateLabel(dateIso)})</span>
@@ -242,14 +241,13 @@ export function CalendarExportPopover({
                 )}
               </div>
 
-              {/* 2. RFC 5545 .ics Download */}
               <button
                 type="button"
                 data-action="download-ics-popover"
                 onClick={handleDownloadIcs}
-                className="glass-subsurface glass-interactive glass-elastic min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-[12px] px-3.5 py-2 text-xs font-bold text-slate-900 hover:text-[#1D4ED8] whitespace-nowrap"
+                className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-[12px] border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-sky-300 hover:bg-sky-50/70 hover:text-blue-700 whitespace-nowrap transition-colors"
               >
-                <Download className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]" />
+                <Download className="h-3.5 w-3.5 shrink-0 text-[#0284C7]" />
                 <span>{copy.calendarDownloadIcsShort}</span>
               </button>
             </>

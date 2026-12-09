@@ -70,4 +70,34 @@ test('generateSmartOfflineItinerary routes Hong Kong and Macau prompts exclusive
       assert.equal(getPlace(stop.placeId)?.countryCode, 'MO');
     }
   }
+
+  await ensureCountryLoaded('TW');
+  const twResult = generateSmartOfflineItinerary('타이베이 101 야시장과 지우펀 2일', 2, ALL_PLACES, ALL_PROVINCES, getPlace, 'ko', 'TW');
+  assert.equal(twResult.days.length, 2);
+  for (const day of twResult.days) {
+    assert.ok(day.stops.length >= 2);
+    for (const stop of day.stops) {
+      assert.equal(getPlace(stop.placeId)?.countryCode, 'TW');
+    }
+  }
+
+  await ensureCountryLoaded('TH');
+  const thResult = generateSmartOfflineItinerary('방콕 왕궁과 치앙마이 카페 2일', 2, ALL_PLACES, ALL_PROVINCES, getPlace, 'ko', 'TH');
+  assert.equal(thResult.days.length, 2);
+  for (const day of thResult.days) {
+    assert.ok(day.stops.length >= 2);
+    for (const stop of day.stops) {
+      assert.equal(getPlace(stop.placeId)?.countryCode, 'TH');
+    }
+  }
+
+  await ensureCountryLoaded('VN');
+  const vnResult = generateSmartOfflineItinerary('다낭 바나힐과 호이안 카페 2일', 2, ALL_PLACES, ALL_PROVINCES, getPlace, 'ko', 'VN');
+  assert.equal(vnResult.days.length, 2);
+  for (const day of vnResult.days) {
+    assert.ok(day.stops.length >= 2);
+    for (const stop of day.stops) {
+      assert.equal(getPlace(stop.placeId)?.countryCode, 'VN');
+    }
+  }
 });
